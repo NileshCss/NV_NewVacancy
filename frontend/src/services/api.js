@@ -1326,17 +1326,17 @@ export const aiSuggestMockTestQuestions = async (testId, context) =>
 
 export const fetchStudentMockTests = async (params = {}) => {
   const query = new URLSearchParams(params).toString()
-  const res = await adminFetch(`/exam/mock-tests/student/list?${query}`, { method: 'GET' })
+  const res = await adminFetch(`/exam/mock-tests/student/list?${query}`, { method: 'GET', timeout: 10000 })
   return res?.data || []
 }
 
 export const fetchStudentMockTestDetail = async (id) => {
-  const res = await adminFetch(`/exam/mock-tests/student/${id}/detail`, { method: 'GET' })
+  const res = await adminFetch(`/exam/mock-tests/student/${id}/detail`, { method: 'GET', timeout: 10000 })
   return res?.data || null
 }
 
 export const startMockTestAttempt = async (id, { retest = false } = {}) =>
-  adminFetch(`/exam/mock-tests/student/${id}/start${retest ? '?retest=true' : ''}`, { method: 'POST' })
+  adminFetch(`/exam/mock-tests/student/${id}/start${retest ? '?retest=true' : ''}`, { method: 'POST', timeout: 15000 })
 
 export const saveMockTestAnswer = async (attemptId, payload) =>
   adminFetch(`/exam/mock-tests/student/attempts/${attemptId}/save-answer`, {
@@ -1348,15 +1348,15 @@ export const logMockTestTabSwitch = async (attemptId) =>
   adminFetch(`/exam/mock-tests/student/attempts/${attemptId}/tab-switch`, { method: 'POST' })
 
 export const submitMockTest = async (attemptId) =>
-  adminFetch(`/exam/mock-tests/student/attempts/${attemptId}/submit`, { method: 'POST' })
+  adminFetch(`/exam/mock-tests/student/attempts/${attemptId}/submit`, { method: 'POST', timeout: 20000 })
 
 export const fetchMockTestResult = async (attemptId) => {
-  const res = await adminFetch(`/exam/mock-tests/student/attempts/${attemptId}/result`, { method: 'GET' })
+  const res = await adminFetch(`/exam/mock-tests/student/attempts/${attemptId}/result`, { method: 'GET', timeout: 15000 })
   return res?.data || null
 }
 
 export const fetchMockTestLeaderboard = async (id) => {
-  const res = await adminFetch(`/exam/mock-tests/student/${id}/leaderboard`, { method: 'GET' })
+  const res = await adminFetch(`/exam/mock-tests/student/${id}/leaderboard`, { method: 'GET', timeout: 10000 })
   return res?.data || null
 }
 
