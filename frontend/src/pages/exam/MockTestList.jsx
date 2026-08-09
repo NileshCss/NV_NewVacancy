@@ -186,18 +186,11 @@ export default function MockTestList() {
         className="bg-[var(--bg-card)] rounded-2xl p-4 border border-[var(--border)] mb-8 shadow-sm"
         style={{ animation: 'slideUp .3s ease forwards' }}
       >
-        {/* Grid layout: search takes 2 columns worth on desktop, dropdowns share remaining */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-            gap: '0.75rem',
-            alignItems: 'end',
-          }}
-        >
+        {/* Grid layout: responsive columns */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
 
-          {/* Search — spans 2 columns on wider screens */}
-          <div style={{ gridColumn: 'span 2' }}>
+          {/* Search — spans 2 columns on wider screens, 1 on mobile */}
+          <div className="col-span-full sm:col-span-2">
             <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Search</label>
             <div className="relative">
               <input
@@ -207,11 +200,12 @@ export default function MockTestList() {
                 onChange={e => setSearchInput(e.target.value)}
                 className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl pl-9 pr-9 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all duration-200"
               />
-              <Search className="absolute left-3 top-[31%] -translate-y-1/2 text-[var(--text-muted)] w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] w-4 h-4" />
               {searchInput && (
                 <button
+                  type="button"
                   onClick={() => setSearchInput('')}
-                  className="absolute right-3 top-[31%] -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-0.5 rounded"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-0.5 rounded"
                   aria-label="Clear search"
                 >
                   <X size={13} />

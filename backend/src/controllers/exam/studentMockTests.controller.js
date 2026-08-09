@@ -94,7 +94,7 @@ exports.listMockTests = async (req, res) => {
     } else if (attemptStatusFilter === 'in_progress') {
       filtered = testsWithAttempts.filter(t => t.latest_attempt?.status === 'in_progress');
     } else if (attemptStatusFilter === 'completed') {
-      filtered = testsWithAttempts.filter(t => t.latest_attempt?.status === 'completed');
+      filtered = testsWithAttempts.filter(t => !!t.completed_attempt);
     }
 
     res.json({ success: true, data: filtered });

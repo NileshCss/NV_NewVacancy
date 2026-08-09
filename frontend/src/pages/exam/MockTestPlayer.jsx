@@ -559,36 +559,36 @@ export default function MockTestPlayer() {
       </div>
 
       {/* Footer Nav Bar */}
-      <footer className="sticky bottom-0 bg-[var(--bg-card)] border-t border-[var(--border)] p-4 flex justify-between items-center gap-2 flex-wrap">
+      <footer className="sticky bottom-0 bg-[var(--bg-card)] border-t border-[var(--border)] p-3 sm:p-4 flex flex-wrap justify-between items-center gap-2">
         <div className="flex gap-2">
           <button 
             disabled={currentIdx === 0}
             onClick={handlePrev}
-            className="p-3 bg-[var(--bg-surface)] hover:bg-[var(--border)] text-[var(--text-primary)] rounded-xl border border-[var(--border)] transition-colors disabled:opacity-40"
+            className="p-2.5 sm:p-3 bg-[var(--bg-surface)] hover:bg-[var(--border)] text-[var(--text-primary)] rounded-xl border border-[var(--border)] transition-colors disabled:opacity-40"
           >
             <ChevronLeft size={20} />
           </button>
           
           <button 
             onClick={handleClearResponse}
-            className="px-4 py-3 bg-[var(--bg-surface)] hover:bg-[var(--border)] text-red-500 hover:text-red-600 rounded-xl border border-[var(--border)] transition-colors font-bold text-sm flex items-center gap-1.5"
+            className="px-3 sm:px-4 py-2.5 sm:py-3 bg-[var(--bg-surface)] hover:bg-[var(--border)] text-red-500 hover:text-red-600 rounded-xl border border-[var(--border)] transition-colors font-bold text-xs sm:text-sm flex items-center gap-1.5"
           >
-            <Trash2 size={16} /> Clear Response
+            <Trash2 size={16} /> <span className="hidden sm:inline">Clear Response</span><span className="sm:hidden">Clear</span>
           </button>
         </div>
 
         <div className="flex gap-2">
           <button 
             onClick={handleMarkReview}
-            className="px-4 py-3 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/20 dark:hover:bg-purple-900/40 text-purple-600 dark:text-purple-400 rounded-xl border border-purple-200 dark:border-purple-900/30 transition-colors font-bold text-sm flex items-center gap-1.5"
+            className="px-3 sm:px-4 py-2.5 sm:py-3 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/20 dark:hover:bg-purple-900/40 text-purple-600 dark:text-purple-400 rounded-xl border border-purple-200 dark:border-purple-900/30 transition-colors font-bold text-xs sm:text-sm flex items-center gap-1.5"
           >
-            <Eye size={16} /> {isMarked ? 'Unmark Review' : 'Mark for Review & Next'}
+            <Eye size={16} /> {isMarked ? 'Unmark' : <><span className="hidden sm:inline">Mark for Review & Next</span><span className="sm:hidden">Review</span></>}
           </button>
 
           <button 
             onClick={handleNext}
             disabled={currentIdx === questions.length - 1}
-            className="px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors font-bold text-sm flex items-center gap-1.5 shadow-lg shadow-blue-500/25 disabled:opacity-40"
+            className="px-4 sm:px-5 py-2.5 sm:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-blue-500/25 disabled:opacity-40"
           >
             Save & Next <ChevronRight size={16} />
           </button>
@@ -597,7 +597,7 @@ export default function MockTestPlayer() {
         {/* Mobile Toggle Palette button */}
         <button 
           onClick={() => setPaletteOpen(!paletteOpen)}
-          className="lg:hidden p-3 bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl text-[var(--text-secondary)]"
+          className="lg:hidden p-2.5 sm:p-3 bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl text-[var(--text-secondary)]"
         >
           <Menu size={20} />
         </button>
