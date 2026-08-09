@@ -12,6 +12,17 @@ export default function AdminLayout({ currentSection, onSelectSection, sectionTi
     setMobileNavOpen(false)
   }, [currentSection])
 
+  // Close mobile drawer automatically if window is resized to desktop breakpoint
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileNavOpen(false)
+      }
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
   // Prevent background body scrolling while mobile nav drawer is open
   useEffect(() => {
     if (mobileNavOpen) {

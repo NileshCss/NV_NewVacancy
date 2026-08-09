@@ -80,7 +80,7 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
       className={`
         lg:hidden fixed top-0 left-0 z-[70]
         w-[85vw] max-w-xs h-screen
-        bg-[var(--bg-card)] border-r border-[var(--border)]
+        bg-[var(--bg-surface)] border-r border-[var(--border)]
         flex flex-col transition-transform duration-300 ease-in-out select-none shadow-2xl
         ${isOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'}
       `}
@@ -91,7 +91,7 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
       {/* Clean Drawer Header */}
       <div className="p-4 border-b border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2 font-bold text-sm text-[var(--text-primary)]">
-          <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center text-xs font-extrabold shadow-xs">
+          <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center text-xs font-extrabold shadow-sm">
             NV
           </div>
           <div className="flex items-baseline gap-1 font-bold text-sm text-[var(--text-primary)] tracking-tight">
@@ -104,9 +104,9 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
 
         {/* High Contrast Reliable Close Button */}
         <button
+          type="button"
           onClick={handleCloseTrigger}
-          onTouchEnd={handleCloseTrigger}
-          className="w-9 h-9 rounded-xl bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-primary)] hover:bg-orange-500 hover:text-white transition flex items-center justify-center cursor-pointer shadow-xs"
+          className="w-9 h-9 rounded-xl bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-primary)] hover:bg-orange-500 hover:text-white transition flex items-center justify-center cursor-pointer shadow-xs shrink-0"
           aria-label="Close Navigation Menu"
         >
           <X size={20} />
@@ -128,16 +128,13 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
                 if (item.isAction) {
                   return (
                     <button
+                      type="button"
                       key={item.id}
                       onClick={(e) => {
                         handleCloseTrigger(e)
                         navigate('home')
                       }}
-                      onTouchEnd={(e) => {
-                        handleCloseTrigger(e)
-                        navigate('home')
-                      }}
-                      className="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] border border-[var(--border)] transition flex items-center justify-between cursor-pointer"
+                      className="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] border border-[var(--border)] transition flex items-center justify-between cursor-pointer"
                     >
                       <span className="flex items-center gap-3">
                         <Icon size={18} className="text-orange-500" />
@@ -150,12 +147,9 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
 
                 return (
                   <button
+                    type="button"
                     key={item.id}
                     onClick={(e) => {
-                      onSelectSection(item.id)
-                      handleCloseTrigger(e)
-                    }}
-                    onTouchEnd={(e) => {
                       onSelectSection(item.id)
                       handleCloseTrigger(e)
                     }}
@@ -164,7 +158,7 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
                       flex items-center gap-3 transition-all cursor-pointer
                       ${isActive
                         ? 'bg-orange-500/10 text-orange-500 font-bold border border-orange-500/20 shadow-xs'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] border border-transparent'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] border border-transparent'
                       }
                     `}
                   >

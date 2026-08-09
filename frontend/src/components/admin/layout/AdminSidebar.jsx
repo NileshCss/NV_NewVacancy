@@ -60,7 +60,7 @@ export default function AdminSidebar({ currentSection, onSelectSection }) {
   const { navigate } = useRouter()
 
   return (
-    <aside className="hidden lg:flex sticky top-[57px] left-0 z-30 w-64 h-[calc(100vh-57px)] bg-[var(--bg-card)] border-r border-[var(--border)] flex-col select-none">
+    <aside className="hidden lg:flex sticky top-16 left-0 z-30 w-64 shrink-0 h-[calc(100vh-4rem)] bg-[var(--bg-card)] border-r border-[var(--border)] flex-col select-none">
       {/* Scrollable Desktop Navigation Sections */}
       <div className="flex-1 overflow-y-auto p-3.5 space-y-5">
         {SIDEBAR_SECTIONS.map((sec, idx) => (
@@ -76,6 +76,7 @@ export default function AdminSidebar({ currentSection, onSelectSection }) {
                 if (item.isAction) {
                   return (
                     <button
+                      type="button"
                       key={item.id}
                       onClick={() => navigate('home')}
                       className="w-full px-2.5 py-2 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] border border-[var(--border)] transition flex items-center justify-between cursor-pointer"
@@ -91,6 +92,7 @@ export default function AdminSidebar({ currentSection, onSelectSection }) {
 
                 return (
                   <button
+                    type="button"
                     key={item.id}
                     onClick={() => onSelectSection(item.id)}
                     className={`

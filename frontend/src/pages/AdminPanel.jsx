@@ -376,36 +376,92 @@ export default function AdminPanel() {
         {/* DASHBOARD */}
         {section === 'dashboard' && (
           <>
-            <div className="admin-header">
-              <div className="admin-title" style={{ color: 'var(--text-primary)' }}>📊 Dashboard</div>
-              <div style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>Welcome, {profile?.full_name || 'Admin'} ⚡</div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">📊 Dashboard</h1>
+              <div className="text-xs sm:text-sm font-semibold text-[var(--text-muted)]">Welcome, {profile?.full_name || 'Admin'} ⚡</div>
             </div>
-            <div className="admin-cards">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               {STATS.map(s => (
-                <div key={s.label} className="admin-stat-card" style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                  <div className="admin-stat-icon">{s.icon}</div>
-                  <div className="admin-stat-val" style={{ color: 'var(--text-primary)' }}>{s.val}</div>
-                  <div className="admin-stat-label" style={{ color: 'var(--text-muted)' }}>{s.label}</div>
+                <div key={s.label} className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border)] shadow-xs flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-2xl">{s.icon}</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-500 border border-orange-500/20">
+                      Stats
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                      {s.val}
+                    </div>
+                    <div className="text-xs font-semibold text-[var(--text-muted)] mt-1">
+                      {s.label}
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
-            <div className="admin-form-grid" style={{ gap: '1rem' }}>
-              <div className="admin-stat-card" style={{ background: 'var(--bg-card)' }}>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1rem' }}>🎁 Top Affiliates</div>
-                {[...affs].sort((a,b) => (b.click_count||0)-(a.click_count||0)).slice(0,4).map((a,i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '.5rem 0', borderBottom: '1px solid var(--border)' }}>
-                    <span style={{ fontSize: '.85rem', color: 'var(--text-secondary)' }}>{a.emoji} {a.name}</span>
-                    <span style={{ fontSize: '.78rem', color: 'var(--brand)', fontWeight: 700 }}>{(a.click_count||0).toLocaleString()} clicks</span>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+              {/* Top Affiliates */}
+              <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border)] shadow-xs flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between font-bold text-sm text-[var(--text-primary)] mb-4 pb-2 border-b border-[var(--border)]">
+                    <span>🎁 Top Affiliates</span>
+                    <span className="text-xs text-[var(--text-muted)] font-normal">By Clicks</span>
                   </div>
-                ))}
-                {affs.length === 0 && <div style={{ color: 'var(--text-muted)', fontSize: '.85rem' }}>No affiliates yet</div>}
+                  <div className="space-y-3">
+                    {[...affs].sort((a,b) => (b.click_count||0)-(a.click_count||0)).slice(0,4).map((a,i) => (
+                      <div key={i} className="flex items-center justify-between py-1.5 border-b border-[var(--border)] last:border-0 gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-secondary)] truncate flex items-center gap-2">
+                          <span>{a.emoji || '📚'}</span>
+                          <span className="truncate">{a.name}</span>
+                        </span>
+                        <span className="text-xs font-bold text-orange-500 bg-orange-500/10 px-2.5 py-0.5 rounded-full border border-orange-500/20 shrink-0">
+                          {(a.click_count||0).toLocaleString()} clicks
+                        </span>
+                      </div>
+                    ))}
+                    {affs.length === 0 && (
+                      <div className="text-xs text-[var(--text-muted)] py-4 text-center">No affiliates created yet</div>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div className="admin-stat-card" style={{ background: 'var(--bg-card)' }}>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1rem' }}>📈 Quick Actions</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '.5rem' }}>
-                  <button className="btn btn-primary btn-sm" onClick={() => { setSection('jobs');       openAddJob() }}>+ Add Job</button>
-                  <button className="btn btn-ghost btn-sm"   onClick={() => { setSection('news');       openAddNews() }}>+ Add News</button>
-                  <button className="btn btn-ghost btn-sm"   onClick={() => { setSection('affiliates'); openAddAff() }}>+ Add Affiliate</button>
+
+              {/* Quick Actions */}
+              <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border)] shadow-xs flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between font-bold text-sm text-[var(--text-primary)] mb-4 pb-2 border-b border-[var(--border)]">
+                    <span>📈 Quick Actions</span>
+                    <span className="text-xs text-[var(--text-muted)] font-normal">Shortcuts</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => { setSection('jobs'); openAddJob() }}
+                      className="p-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex flex-col items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                    >
+                      <span className="text-lg">💼</span>
+                      <span>+ Add Job</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setSection('news'); openAddNews() }}
+                      className="p-3.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--border)] text-[var(--text-primary)] border border-[var(--border)] font-bold text-xs flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <span className="text-lg">📰</span>
+                      <span>+ Add News</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setSection('affiliates'); openAddAff() }}
+                      className="p-3.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--border)] text-[var(--text-primary)] border border-[var(--border)] font-bold text-xs flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <span className="text-lg">🎁</span>
+                      <span>+ Add Affiliate</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -440,7 +496,7 @@ export default function AdminPanel() {
                 <button className="btn btn-primary btn-sm" onClick={openAddJob}>+ Add Job</button>
               </div>
             </div>
-            <div className="admin-table-wrap" style={{ background: 'var(--bg-card)' }}>
+            <div className="admin-table-wrap overflow-x-auto" style={{ background: 'var(--bg-card)' }}>
               <table className="admin-table">
                 <thead><tr>
                   <th>Title</th><th>Org</th><th>Cat</th>
@@ -502,7 +558,7 @@ export default function AdminPanel() {
                 💡 After promoting a user to Admin, they must <strong>sign out and sign back in</strong> to activate dashboard access.
               </div>
             )}
-            <div className="admin-table-wrap" style={{ background: 'var(--bg-card)' }}>
+            <div className="admin-table-wrap overflow-x-auto" style={{ background: 'var(--bg-card)' }}>
               <table className="admin-table">
                 <thead><tr><th>Name</th><th>Email</th><th>Role</th><th className="admin-col-hide-xs">Provider</th><th className="admin-col-hide-xs">Profile</th><th>Status</th><th className="admin-col-hide-xs">Joined</th><th>Actions</th></tr></thead>
                 <tbody>
