@@ -624,13 +624,10 @@ exports.getMockTestLeaderboard = async (req, res) => {
     const studentId = req.user.id;
     const client = getClientForRequest(req);
 
-    // Fetch top 50 attempts
+    // Fetch top 50 attempts (without embedded profile join — avoids schema cache error)
     const { data: topAttempts, error: topErr } = await client
       .from('student_attempts')
-      .select(`
-        id, student_id, score, time_taken_seconds, completed_at,
-        profiles:student_id(full_name, email)
-      `)
+      .select('id, student_id, score, time_taken_seconds, completed_at')
       .eq('mock_test_id', mock_test_id)
       .eq('status', 'completed')
       .order('score', { ascending: false })
@@ -639,9 +636,25 @@ exports.getMockTestLeaderboard = async (req, res) => {
 
     if (topErr) throw topErr;
 
-    // Format top attempts (masking/display name processing)
+    // Fetch all student profiles in a single batch query
+    const studentIds = [...new Set((topAttempts || []).map(a => a.student_id))];
+    let profilesMap = {};
+
+    if (studentIds.length > 0) {
+      const { data: profiles } = await client
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', studentIds);
+
+      if (profiles) {
+        profiles.forEach(p => { profilesMap[p.id] = p; });
+      }
+    }
+
+    // Format top attempts with display names
     const leaderboard = (topAttempts || []).map((att, idx) => {
-      const name = att.profiles?.full_name || att.profiles?.email?.split('@')[0] || 'Anonymous';
+      const profile = profilesMap[att.student_id];
+      const name = profile?.full_name || profile?.email?.split('@')[0] || 'Anonymous';
       return {
         rank: idx + 1,
         student_id: att.student_id,
@@ -652,7 +665,7 @@ exports.getMockTestLeaderboard = async (req, res) => {
       };
     });
 
-    // Find current student's best rank
+    // Find current student's best rank across all attempts
     const { data: allAttempts, error: allErr } = await client
       .from('student_attempts')
       .select('id, student_id, score, time_taken_seconds')
