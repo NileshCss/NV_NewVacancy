@@ -141,15 +141,22 @@ export default function MockTestList() {
     }
 
     const latest = test.latest_attempt
-    if (latest) {
-      if (latest.status === 'in_progress') {
-        navigate(`mock-tests/take/${test.id}`)
-      } else {
-        navigate(`mock-tests/result/${latest.id}`)
-      }
+    if (latest && latest.status === 'in_progress') {
+      navigate(`mock-tests/take/${test.id}`)
+    } else if (test.completed_attempt) {
+      navigate(`mock-tests/result/${test.completed_attempt.id}`)
     } else {
       navigate(`mock-tests/take/${test.id}`)
     }
+  }
+
+  const handleRetestClick = (test) => {
+    if (!user) {
+      toast.error('Please sign in to take mock tests')
+      navigate('login')
+      return
+    }
+    navigate(`mock-tests/take/${test.id}?retest=true`)
   }
 
   return (
@@ -283,9 +290,9 @@ export default function MockTestList() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {tests.map(test => {
             const attempt = test.latest_attempt
-            const hasStarted = !!attempt
-            const isCompleted = attempt?.status === 'completed'
+            const completedAttempt = test.completed_attempt
             const isInProgress = attempt?.status === 'in_progress'
+            const isCompleted = !!completedAttempt
 
             return (
               <div
@@ -295,20 +302,20 @@ export default function MockTestList() {
                 {/* Upper portion */}
                 <div className="p-6">
                   {/* Exam badge + Attempt status */}
-                  <div className="flex justify-between items-start mb-4">
-                    <span className="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 rounded-lg text-xs font-semibold">
+                  <div className="flex justify-between items-start mb-4 gap-2 flex-wrap">
+                    <span className="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 rounded-lg text-xs font-semibold shrink-0">
                       {test.exams?.name || 'Exam Prep'}
                     </span>
-                    {isCompleted ? (
-                      <span className="px-2.5 py-0.5 bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400 rounded-lg text-xs font-bold flex items-center gap-1">
-                        <CheckCircle size={11} /> Score: {attempt.score}/{test.total_marks}
-                      </span>
-                    ) : isInProgress ? (
-                      <span className="px-2.5 py-0.5 bg-yellow-50 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-400 rounded-lg text-xs font-bold animate-pulse">
+                    {isInProgress ? (
+                      <span className="px-2.5 py-0.5 bg-yellow-50 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-400 rounded-lg text-xs font-bold animate-pulse shrink-0">
                         ⏳ In Progress
                       </span>
+                    ) : isCompleted ? (
+                      <span className="px-2.5 py-0.5 bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0">
+                        <CheckCircle size={11} /> Score: {completedAttempt.score}/{test.total_marks}
+                      </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 bg-[var(--bg-surface)] text-[var(--text-muted)] rounded-lg text-xs font-medium">
+                      <span className="px-2.5 py-0.5 bg-[var(--bg-surface)] text-[var(--text-muted)] rounded-lg text-xs font-medium shrink-0">
                         Not Started
                       </span>
                     )}
@@ -344,26 +351,43 @@ export default function MockTestList() {
                   </div>
                 </div>
 
-                {/* Footer action */}
-                <div className="px-6 pb-6">
-                  <button
-                    onClick={() => handleActionClick(test)}
-                    className={`w-full py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 text-sm ${
-                      isCompleted
-                        ? 'bg-[var(--bg-surface)] hover:bg-[var(--border)] border border-[var(--border)] text-[var(--text-primary)]'
-                        : isInProgress
-                        ? 'bg-yellow-500 hover:bg-yellow-600 text-white shadow-lg shadow-yellow-500/25'
-                        : 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25'
-                    }`}
-                  >
-                    {isCompleted ? (
-                      <><BarChart2 size={15} /> View Scorecard & Solutions</>
-                    ) : isInProgress ? (
-                      <><Play size={15} /> Resume Test</>
-                    ) : (
-                      <><Play size={15} /> Start Mock Test</>
-                    )}
-                  </button>
+                {/* Footer actions */}
+                <div className="px-6 pb-6 space-y-2">
+                  {isInProgress ? (
+                    <button
+                      type="button"
+                      onClick={() => handleActionClick(test)}
+                      className="w-full py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 text-sm bg-yellow-500 hover:bg-yellow-600 text-white shadow-lg shadow-yellow-500/25 cursor-pointer"
+                    >
+                      <Play size={15} /> Resume Test
+                    </button>
+                  ) : isCompleted ? (
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleActionClick(test)}
+                        className="flex-1 py-2.5 px-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-1.5 text-xs bg-[var(--bg-surface)] hover:bg-[var(--border)] border border-[var(--border)] text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <BarChart2 size={14} /> Scorecard & Solutions
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRetestClick(test)}
+                        className="py-2.5 px-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20 cursor-pointer shrink-0"
+                        title="Start a new test attempt"
+                      >
+                        <RefreshCw size={13} /> Retest
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleActionClick(test)}
+                      className="w-full py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 text-sm bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25 cursor-pointer"
+                    >
+                      <Play size={15} /> Start Mock Test
+                    </button>
+                  )}
                 </div>
               </div>
             )

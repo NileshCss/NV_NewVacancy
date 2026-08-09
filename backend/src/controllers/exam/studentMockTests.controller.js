@@ -72,18 +72,16 @@ exports.listMockTests = async (req, res) => {
       // Find attempts for this test
       const testAttempts = (attempts || []).filter(a => a.mock_test_id === test.id);
       
-      // Sort attempts: completed preferred, then latest started_at
-      testAttempts.sort((a, b) => {
-        if (a.status === 'completed' && b.status !== 'completed') return -1;
-        if (a.status !== 'completed' && b.status === 'completed') return 1;
-        return new Date(b.started_at) - new Date(a.started_at);
-      });
+      // Sort attempts by latest started_at descending so the most recent attempt is always first
+      testAttempts.sort((a, b) => new Date(b.started_at) - new Date(a.started_at));
 
       const latestAttempt = testAttempts[0] || null;
+      const latestCompletedAttempt = testAttempts.find(a => a.status === 'completed') || null;
 
       return {
         ...test,
         latest_attempt: latestAttempt,
+        completed_attempt: latestCompletedAttempt,
         all_attempts: testAttempts
       };
     });
@@ -151,6 +149,7 @@ exports.startMockTestAttempt = async (req, res) => {
     const { id: mock_test_id } = req.params;
     const studentId = req.user.id;
     const client = getClientForRequest(req);
+    const isRetest = req.query.retest === 'true';
 
     // 1. Fetch test
     const { data: test, error: testErr } = await client
@@ -174,21 +173,32 @@ exports.startMockTestAttempt = async (req, res) => {
     let attempt = null;
 
     if (existingAttempts && existingAttempts.length > 0) {
-      attempt = existingAttempts[0];
-      
-      // Verify if remaining time is expired
-      const remainingMs = (test.duration_minutes * 60 * 1000) - (new Date() - new Date(attempt.started_at));
-      if (remainingMs <= 0) {
-        // Auto-submit backend check: force close the attempt
-        const submitResult = await forceSubmitAttempt(client, attempt.id, test.duration_minutes);
-        return res.status(400).json({
-          success: false,
-          error: 'Test time has already expired. Attempt has been auto-submitted.',
-          code: 'TIME_EXPIRED',
-          attempt: submitResult
+      if (isRetest) {
+        // For retest: auto-submit the stale in_progress attempt before starting fresh
+        const staleAttempt = existingAttempts[0];
+        await forceSubmitAttempt(client, staleAttempt.id, test.duration_minutes).catch(err => {
+          logger.warn('[StudentMockTests] Could not auto-submit stale attempt on retest:', err.message);
         });
+        // Fall through to create new attempt below
+      } else {
+        attempt = existingAttempts[0];
+        
+        // Verify if remaining time is expired
+        const remainingMs = (test.duration_minutes * 60 * 1000) - (new Date() - new Date(attempt.started_at));
+        if (remainingMs <= 0) {
+          // Auto-submit backend check: force close the attempt
+          const submitResult = await forceSubmitAttempt(client, attempt.id, test.duration_minutes);
+          return res.status(400).json({
+            success: false,
+            error: 'Test time has already expired. Attempt has been auto-submitted.',
+            code: 'TIME_EXPIRED',
+            attempt: submitResult
+          });
+        }
       }
-    } else {
+    }
+
+    if (!attempt) {
       // Create new attempt
       const { data: newAttempt, error: insErr } = await client
         .from('student_attempts')

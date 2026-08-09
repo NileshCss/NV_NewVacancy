@@ -80,26 +80,36 @@ function getInitialPage() {
 
 export function RouterProvider({ children }) {
   const [page, setPage] = useState(getInitialPage)
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search))
 
   /**
-   * navigate(pageKey, { replace = false } = {})
+   * navigate(pageKey, { replace = false, query: queryStr = '' } = {})
    *
    * - Updates React state (re-renders the correct page component).
    * - Syncs window.location via pushState so F5 / deep-links work.
-   * - Scrolls to top only on explicit user-initiated navigation
-   *   (replace:true is used internally for auth redirects where we
-   *   don't want an extra history entry but still want the URL to
-   *   update — it also skips the scroll-to-top to avoid jarring jumps).
+   * - Scrolls to top only on explicit user-initiated navigation.
+   * - Optional queryStr (e.g. 'retest=true') appended to URL.
    */
-  const navigate = useCallback((pageKey, { replace = false } = {}) => {
-    const safePage = pathnameToPage(pageToPathname(pageKey)) // normalise
+  const navigate = useCallback((pageKey, { replace = false, query: queryStr = '' } = {}) => {
+    // Extract query string if embedded in pageKey (e.g. 'mock-tests/take/123?retest=true')
+    let cleanPageKey = pageKey
+    let embeddedQuery = queryStr
+    const qIdx = pageKey.indexOf('?')
+    if (qIdx !== -1) {
+      cleanPageKey = pageKey.slice(0, qIdx)
+      embeddedQuery = pageKey.slice(qIdx + 1)
+    }
+
+    const safePage = pathnameToPage(pageToPathname(cleanPageKey)) // normalise
     setPage(safePage)
+    setQuery(new URLSearchParams(embeddedQuery))
 
     const pathname = pageToPathname(safePage)
+    const search = embeddedQuery ? '?' + embeddedQuery : ''
     if (replace) {
-      window.history.replaceState({ page: safePage }, '', pathname)
+      window.history.replaceState({ page: safePage }, '', pathname + search)
     } else {
-      window.history.pushState({ page: safePage }, '', pathname)
+      window.history.pushState({ page: safePage }, '', pathname + search)
       // Only scroll to top on genuine forward navigation, not on restore.
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
@@ -115,6 +125,7 @@ export function RouterProvider({ children }) {
     const onPopState = (e) => {
       const restoredPage = e.state?.page || pathnameToPage(window.location.pathname)
       setPage(restoredPage)
+      setQuery(new URLSearchParams(window.location.search))
       // Do NOT scroll to top on Back/Forward — the browser restores scroll
       // position natively and we should not interfere.
     }
@@ -124,7 +135,7 @@ export function RouterProvider({ children }) {
   }, [])
 
   return (
-    <RouterCtx.Provider value={{ page, navigate }}>
+    <RouterCtx.Provider value={{ page, navigate, query }}>
       {children}
     </RouterCtx.Provider>
   )

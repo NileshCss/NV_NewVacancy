@@ -1335,8 +1335,8 @@ export const fetchStudentMockTestDetail = async (id) => {
   return res?.data || null
 }
 
-export const startMockTestAttempt = async (id) =>
-  adminFetch(`/exam/mock-tests/student/${id}/start`, { method: 'POST' })
+export const startMockTestAttempt = async (id, { retest = false } = {}) =>
+  adminFetch(`/exam/mock-tests/student/${id}/start${retest ? '?retest=true' : ''}`, { method: 'POST' })
 
 export const saveMockTestAnswer = async (attemptId, payload) =>
   adminFetch(`/exam/mock-tests/student/attempts/${attemptId}/save-answer`, {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from '../../context/RouterContext'
 import { fetchMockTestResult, fetchMockTestLeaderboard } from '../../services/api'
-import { Loader2, AlertCircle, CheckCircle2, XCircle, Clock, Award, BarChart2, BookOpen, Share2, Printer, ChevronDown, ChevronRight, HelpCircle, Eye } from 'lucide-react'
+import { Loader2, AlertCircle, CheckCircle2, XCircle, Clock, Award, BarChart2, BookOpen, Share2, Printer, ChevronDown, ChevronRight, HelpCircle, Eye, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 export default function MockTestResult() {
@@ -124,19 +124,27 @@ export default function MockTestResult() {
           </p>
         </div>
 
-        <div className="flex gap-3 print:hidden">
+        <div className="flex flex-wrap gap-2 sm:gap-3 print:hidden">
           <button 
             onClick={handlePrint}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[var(--bg-surface)] hover:bg-[var(--border)] border border-[var(--border)] text-[var(--text-primary)] font-bold rounded-xl transition-colors text-sm"
+            className="flex items-center gap-2 px-4 py-2.5 bg-[var(--bg-surface)] hover:bg-[var(--border)] border border-[var(--border)] text-[var(--text-primary)] font-bold rounded-xl transition-colors text-sm"
           >
             <Printer size={16} /> Download PDF
           </button>
           
           <button 
             onClick={handleShareWhatsApp}
-            className="flex items-center gap-2 px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition-all text-sm shadow-md shadow-green-500/20"
+            className="flex items-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition-all text-sm shadow-md shadow-green-500/20"
           >
             <Share2 size={16} /> Share on WhatsApp
+          </button>
+
+          <button
+            onClick={() => navigate(`mock-tests/take/${attempt.mock_test_id}?retest=true`)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all text-sm shadow-md shadow-blue-500/20"
+            title="Start a fresh new attempt"
+          >
+            <RefreshCw size={16} /> Retest
           </button>
         </div>
       </div>

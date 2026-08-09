@@ -30,6 +30,12 @@ export default function Navbar() {
   const [dropOpen,   setDropOpen]   = useState(false)
   const dropRef = useRef(null)
 
+  // ── Auto-close mobile menu when route changes ───────────
+  useEffect(() => {
+    setMobileOpen(false)
+    setDropOpen(false)
+  }, [page])
+
   // ── Close dropdown on outside click ─────────────────
   useEffect(() => {
     const onOutside = (e) => {

@@ -5,9 +5,10 @@ import { Loader2, AlertTriangle, Clock, CheckCircle, ChevronLeft, ChevronRight, 
 import toast from 'react-hot-toast'
 
 export default function MockTestPlayer() {
-  const { page, navigate } = useRouter()
+  const { page, navigate, query } = useRouter()
   // URL format: "mock-tests/take/:id"
   const testId = page.split('/')[2]
+  const isRetest = query?.get('retest') === 'true'
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -45,31 +46,36 @@ export default function MockTestPlayer() {
     async function loadTest() {
       try {
         setLoading(true)
-        const res = await startMockTestAttempt(testId)
+        const res = await startMockTestAttempt(testId, { retest: isRetest })
         if (res.success) {
           const { test: testData, attempt: attemptData, questions: qList, answers: savedAns } = res.data
           setTest(testData)
           setAttempt(attemptData)
           setQuestions(qList)
 
-          // Load already saved answers
+          // For a retest, we intentionally ignore any previously saved answers
+          // (the backend will have created a fresh attempt with 0 answers)
           const answersMap = {}
-          savedAns.forEach(ans => {
-            answersMap[ans.question_id] = {
-              selected_answer: ans.selected_answer,
-              marked_for_review: ans.marked_for_review,
-              time_spent_seconds: ans.time_spent_seconds || 0
-            }
-          })
+          if (!isRetest) {
+            savedAns.forEach(ans => {
+              answersMap[ans.question_id] = {
+                selected_answer: ans.selected_answer,
+                marked_for_review: ans.marked_for_review,
+                time_spent_seconds: ans.time_spent_seconds || 0
+              }
+            })
+          }
           setAnswers(answersMap)
 
           // Mark previously answered questions as visited
           const visitedSet = new Set([0])
-          savedAns.forEach(ans => {
-            if (ans.selected_answer !== null && ans.selected_answer !== undefined) {
-              visitedSet.add(qList.findIndex(q => q.id === ans.question_id))
-            }
-          })
+          if (!isRetest) {
+            savedAns.forEach(ans => {
+              if (ans.selected_answer !== null && ans.selected_answer !== undefined) {
+                visitedSet.add(qList.findIndex(q => q.id === ans.question_id))
+              }
+            })
+          }
           setVisited(visitedSet)
 
           // Calculate remaining time from server started_at
@@ -85,8 +91,8 @@ export default function MockTestPlayer() {
             setTimeLeft(remainingSec)
             setTabSwitches(attemptData.tab_switch_count || 0)
             
-            // If already in_progress and resuming, bypass instructions screen
-            if (attemptData.status === 'in_progress' && elapsedSec > 5) {
+            // Auto-bypass instructions only when resuming (not retesting)
+            if (!isRetest && attemptData.status === 'in_progress' && elapsedSec > 5) {
               setStarted(true)
             }
           }
@@ -99,7 +105,7 @@ export default function MockTestPlayer() {
     }
 
     loadTest()
-  }, [testId])
+  }, [testId, isRetest])
 
   // Timer countdown hook
   useEffect(() => {
