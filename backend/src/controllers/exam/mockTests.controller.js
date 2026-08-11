@@ -1,6 +1,6 @@
-'use strict';
+﻿'use strict';
 
-const { supabaseAdmin } = require('../../middleware/rbac');
+const { supabaseAdmin, getClientForRequest } = require('../../middleware/rbac');
 const logger = require('../../utils/logger');
 
 
@@ -16,10 +16,9 @@ try {
 exports.listMockTests = async (req, res) => {
   try {
     const { exam_id, status, search } = req.query;
+    const client = getClientForRequest(req);
 
-    // Use supabaseAdmin (service-role) to bypass RLS — route is already
-    // protected by requireAdmin middleware so auth is verified.
-    let query = supabaseAdmin
+    let query = client
       .from('mock_tests')
       .select(`
         id, name, difficulty, duration_minutes, total_questions, total_marks,
@@ -48,7 +47,9 @@ exports.listMockTests = async (req, res) => {
 exports.getMockTest = async (req, res) => {
   try {
     const { id } = req.params;
-    const { data: test, error: testErr } = await supabaseAdmin
+    const client = getClientForRequest(req);
+
+    const { data: test, error: testErr } = await client
       .from('mock_tests')
       .select(`
         *,
@@ -63,7 +64,7 @@ exports.getMockTest = async (req, res) => {
     if (!test) return res.status(404).json({ success: false, error: 'Mock test not found' });
 
     // Fetch associated questions with their details
-    const { data: testQuestions, error: qErr } = await supabaseAdmin
+    const { data: testQuestions, error: qErr } = await client
       .from('mock_test_questions')
       .select(`
         id, display_order, marks,
@@ -87,6 +88,7 @@ exports.getMockTest = async (req, res) => {
 // ── POST /api/exam/mock-tests ─────────────────────────────────────────────────
 exports.createMockTest = async (req, res) => {
   try {
+    const client = getClientForRequest(req);
     const payload = {
       name: req.body.name,
       exam_id: req.body.exam_id || null,
@@ -111,7 +113,7 @@ exports.createMockTest = async (req, res) => {
       return res.status(400).json({ success: false, error: 'Test name is required' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await client
       .from('mock_tests')
       .insert([payload])
       .select()
@@ -130,8 +132,10 @@ exports.createMockTest = async (req, res) => {
 exports.updateMockTest = async (req, res) => {
   try {
     const { id } = req.params;
+    const client = getClientForRequest(req);
+
     // Prevent edits to published tests that have active attempts (soft-lock)
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await client
       .from('mock_tests')
       .select('status, attempts_count')
       .eq('id', id)
@@ -155,7 +159,7 @@ exports.updateMockTest = async (req, res) => {
     // Ensure status can't be directly set here (use publish endpoint)
     delete payload.status;
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await client
       .from('mock_tests')
       .update(payload)
       .eq('id', id)
@@ -175,7 +179,9 @@ exports.updateMockTest = async (req, res) => {
 exports.deleteMockTest = async (req, res) => {
   try {
     const { id } = req.params;
-    const { data: existing } = await supabaseAdmin
+    const client = getClientForRequest(req);
+
+    const { data: existing } = await client
       .from('mock_tests')
       .select('status, attempts_count, name')
       .eq('id', id)
@@ -189,7 +195,7 @@ exports.deleteMockTest = async (req, res) => {
       });
     }
 
-    const { error } = await supabaseAdmin.from('mock_tests').delete().eq('id', id);
+    const { error } = await client.from('mock_tests').delete().eq('id', id);
     if (error) throw error;
 
     res.json({ success: true, message: 'Mock test deleted' });
@@ -203,8 +209,10 @@ exports.deleteMockTest = async (req, res) => {
 exports.publishMockTest = async (req, res) => {
   try {
     const { id } = req.params;
+    const client = getClientForRequest(req);
+
     // Fetch test with full question list
-    const { data: test, error: testErr } = await supabaseAdmin
+    const { data: test, error: testErr } = await client
       .from('mock_tests')
       .select('*, mock_test_questions(question_id, questions:question_id(status, marks))')
       .eq('id', id)
@@ -246,7 +254,7 @@ exports.publishMockTest = async (req, res) => {
     }
 
     // All good — publish
-    const { data: published, error: pubErr } = await supabaseAdmin
+    const { data: published, error: pubErr } = await client
       .from('mock_tests')
       .update({
         status: 'published',
@@ -276,8 +284,10 @@ exports.addQuestion = async (req, res) => {
       return res.status(400).json({ success: false, error: 'question_id is required' });
     }
 
+    const client = getClientForRequest(req);
+
     // Check it's approved
-    const { data: q } = await supabaseAdmin
+    const { data: q } = await client
       .from('questions')
       .select('id, status')
       .eq('id', question_id)
@@ -291,14 +301,14 @@ exports.addQuestion = async (req, res) => {
     // Get next display_order if not provided
     let order = display_order;
     if (order === undefined || order === null) {
-      const { count } = await supabaseAdmin
+      const { count } = await client
         .from('mock_test_questions')
         .select('id', { count: 'exact' })
         .eq('mock_test_id', mock_test_id);
       order = (count || 0);
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await client
       .from('mock_test_questions')
       .insert([{ mock_test_id, question_id, display_order: order, marks: marks || 1 }])
       .select()
@@ -322,7 +332,9 @@ exports.addQuestion = async (req, res) => {
 exports.removeQuestion = async (req, res) => {
   try {
     const { id: mock_test_id, qid } = req.params;
-    const { error } = await supabaseAdmin
+    const client = getClientForRequest(req);
+
+    const { error } = await client
       .from('mock_test_questions')
       .delete()
       .eq('mock_test_id', mock_test_id)
@@ -347,12 +359,12 @@ exports.reorderQuestions = async (req, res) => {
       return res.status(400).json({ success: false, error: 'items must be an array of { question_id, display_order }' });
     }
 
-
+    const client = getClientForRequest(req);
 
     // Batch update display_order
     await Promise.all(
       items.map(item =>
-        supabaseAdmin
+        client
           .from('mock_test_questions')
           .update({ display_order: item.display_order })
           .eq('mock_test_id', mock_test_id)
@@ -377,10 +389,10 @@ exports.batchSyncQuestions = async (req, res) => {
       return res.status(400).json({ success: false, error: 'questions must be an array' });
     }
 
-
+    const client = getClientForRequest(req);
 
     // 1. Fetch current questions
-    const { data: current, error: currentErr } = await supabaseAdmin
+    const { data: current, error: currentErr } = await client
       .from('mock_test_questions')
       .select('question_id')
       .eq('mock_test_id', mock_test_id);
@@ -393,7 +405,7 @@ exports.batchSyncQuestions = async (req, res) => {
     // 2. Identify deletions
     const toDelete = (current || []).filter(q => !newIds.has(q.question_id)).map(q => q.question_id);
     if (toDelete.length > 0) {
-      const { error: delErr } = await supabaseAdmin
+      const { error: delErr } = await client
         .from('mock_test_questions')
         .delete()
         .eq('mock_test_id', mock_test_id)
@@ -410,7 +422,7 @@ exports.batchSyncQuestions = async (req, res) => {
     }));
 
     if (upsertRows.length > 0) {
-      const { error: upsertErr } = await supabaseAdmin
+      const { error: upsertErr } = await client
         .from('mock_test_questions')
         .upsert(upsertRows, { onConflict: 'mock_test_id,question_id' });
       if (upsertErr) throw upsertErr;
@@ -434,8 +446,10 @@ exports.generateRandomQuestions = async (req, res) => {
       return res.status(400).json({ success: false, error: 'rules must be a non-empty array' });
     }
 
+    const client = getClientForRequest(req);
+
     // Fetch the test to know its exam_id
-    const { data: test } = await supabaseAdmin
+    const { data: test } = await client
       .from('mock_tests')
       .select('id, exam_id')
       .eq('id', mock_test_id)
@@ -451,7 +465,7 @@ exports.generateRandomQuestions = async (req, res) => {
       if (ruleCount < 1) continue;
 
       // Build query for approved questions matching this rule
-      let q = supabaseAdmin
+      let q = client
         .from('question_exam_map')
         .select('question_id, questions!inner(id, question_text, question_type, difficulty, status, marks)')
         .eq('questions.status', 'approved');
@@ -506,10 +520,10 @@ exports.aiSuggestQuestions = async (req, res) => {
     const { id: mock_test_id } = req.params;
     const { context } = req.body; // Optional: exam context, topics, objectives
 
-
+    const client = getClientForRequest(req);
 
     // Fetch test details
-    const { data: test } = await supabaseAdmin
+    const { data: test } = await client
       .from('mock_tests')
       .select('*, exams:exam_id(name), subjects:subject_id(name)')
       .eq('id', mock_test_id)

@@ -1266,14 +1266,49 @@ export const adminTogglePremium = async (studentId, enable, reason) =>
 // ── MOCK TESTS ADMIN API ───────────────────────────────────────────────────────
 
 export const fetchMockTests = async (params = {}) => {
-  const query = new URLSearchParams(params).toString()
-  const res = await adminFetch(`/exam/mock-tests?${query}`, { method: 'GET' })
-  return res?.data || []
+  try {
+    const query = new URLSearchParams(params).toString()
+    const res = await adminFetch(`/exam/mock-tests?${query}`, { method: 'GET' })
+    if (res && res.success) return res.data || []
+  } catch (err) {
+    console.warn('[fetchMockTests] Backend offline or error, falling back to direct Supabase select:', err.message)
+  }
+  // Direct Supabase fallback — bypasses backend entirely
+  let query = supabase
+    .from('mock_tests')
+    .select('id, name, difficulty, duration_minutes, total_questions, total_marks, status, publish_date, expiry_date, attempts_count, question_selection_mode, created_at, updated_at, exams:exam_id(id, name), subjects:subject_id(id, name)')
+    .order('created_at', { ascending: false })
+  if (params.exam_id) query = query.eq('exam_id', params.exam_id)
+  if (params.status) query = query.eq('status', params.status)
+  if (params.search) query = query.ilike('name', `%${params.search}%`)
+  const { data, error } = await query
+  if (error) throw dbError(error)
+  return data || []
 }
 
 export const fetchMockTest = async (id) => {
-  const res = await adminFetch(`/exam/mock-tests/${id}`, { method: 'GET' })
-  return res?.data || null
+  try {
+    const res = await adminFetch(`/exam/mock-tests/${id}`, { method: 'GET' })
+    if (res && res.success) return res.data || null
+  } catch (err) {
+    console.warn('[fetchMockTest] Backend offline or error, falling back to direct Supabase select:', err.message)
+  }
+  // Direct Supabase fallback
+  const { data: test, error: testErr } = await supabase
+    .from('mock_tests')
+    .select('*, exams:exam_id(id, name), subjects:subject_id(id, name), chapters:chapter_id(id, name)')
+    .eq('id', id)
+    .single()
+  if (testErr) throw dbError(testErr)
+  if (!test) return null
+  // Fetch associated questions
+  const { data: questions, error: qErr } = await supabase
+    .from('mock_test_questions')
+    .select('id, display_order, marks, question_id, questions:question_id(id, question_text, question_type, options, correct_answer, difficulty, status, explanation, marks, negative_marks, tags)')
+    .eq('mock_test_id', id)
+    .order('display_order', { ascending: true })
+  if (qErr) console.warn('[fetchMockTest] Failed to fetch questions:', qErr.message)
+  return { ...test, questions: questions || [] }
 }
 
 export const createMockTest = async (payload) =>
