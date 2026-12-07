@@ -5,6 +5,8 @@ import HierarchySkeleton from './HierarchySkeleton'
 export default function HierarchyTree({
   exams,
   loadingExams,
+  loadError,
+  onRetry,
   search,
   subjectsMap,
   chaptersMap,
@@ -27,6 +29,23 @@ export default function HierarchyTree({
 
   if (loadingExams) {
     return <HierarchySkeleton />
+  }
+
+  if (loadError) {
+    return (
+      <div className="p-6 text-center space-y-2.5">
+        <div className="text-xs text-red-500 font-medium">{loadError}</div>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer"
+          >
+            ↻ Retry
+          </button>
+        )}
+      </div>
+    )
   }
 
   if (!exams || exams.length === 0) {

@@ -35,25 +35,29 @@ const INPUT_STYLE = {
 }
 
 const BUTTON_STYLE = {
-  background: 'var(--accent)',
+  background: 'var(--brand, #f97316)',
   color: '#fff',
   border: 'none',
-  padding: '8px 16px',
-  borderRadius: '6px',
+  padding: '9px 16px',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontSize: '14px',
-  fontWeight: '500',
+  fontWeight: '600',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '6px',
 }
 
-const Spinner = () => (
+const Spinner = ({ onSurface = false }) => (
   <span style={{
-    width: 14,
-    height: 14,
-    border: '2px solid rgba(255,255,255,.4)',
-    borderTopColor: '#fff',
+    width: 16,
+    height: 16,
+    border: onSurface ? '2px solid var(--border)' : '2px solid rgba(255,255,255,.4)',
+    borderTopColor: onSurface ? 'var(--brand, #f97316)' : '#fff',
     borderRadius: '50%',
     animation: 'spin .7s linear infinite',
     display: 'inline-block',
+    verticalAlign: 'middle',
   }} />
 )
 
@@ -69,9 +73,16 @@ export default function AffiliatesManager() {
   const [uploadingImage, setUploadingImage] = useState(false)
 
   // Queries
-  const { data: affiliates = [], isLoading: isLoadingAffiliates } = useQuery({
+  const {
+    data: affiliates = [],
+    isLoading: isLoadingAffiliates,
+    isError: isAffError,
+    error: affError,
+    refetch: refetchAffiliates,
+  } = useQuery({
     queryKey: ['admin_affiliates', filters],
     queryFn: () => fetchAffiliates(filters),
+    retry: 1,
   })
 
   // Mutations
@@ -228,8 +239,15 @@ export default function AffiliatesManager() {
 
       {/* Affiliates Table */}
       {isLoadingAffiliates ? (
-        <div style={{ textAlign: 'center', padding: '40px' }}>
-          <Spinner /> Loading affiliates...
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+          <Spinner onSurface /> <span>Loading affiliates...</span>
+        </div>
+      ) : isAffError ? (
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
+          <div style={{ color: 'var(--red)', fontWeight: 600, marginBottom: '12px' }}>
+            ⚠️ {affError?.message || 'Failed to load affiliates.'}
+          </div>
+          <button type="button" style={BUTTON_STYLE} onClick={() => refetchAffiliates()}>↻ Retry</button>
         </div>
       ) : affiliates.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>

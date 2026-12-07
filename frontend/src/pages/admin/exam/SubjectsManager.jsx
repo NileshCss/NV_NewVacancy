@@ -35,6 +35,7 @@ export default function SubjectsManager() {
   const [selectedExamId, setSelectedExamId] = useState('')
   const [subjects, setSubjects] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingSubject, setEditingSubject] = useState(null)
   
@@ -46,21 +47,36 @@ export default function SubjectsManager() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
-  useEffect(() => {
-    fetchExams().then(data => {
+  const loadExams = () => {
+    setLoading(true)
+    setLoadError(null)
+    fetchExams().then(raw => {
+      const data = Array.isArray(raw) ? raw : []
       setExams(data)
-      if (data.length > 0) setSelectedExamId(data[0].id)
-      setLoading(false)
-    }).catch(() => {
+      if (data.length > 0) setSelectedExamId(prev => prev && data.some(e => e.id === prev) ? prev : data[0].id)
+      else setLoading(false)
+    }).catch((err) => {
+      setLoadError(err?.message || 'Failed to load exams.')
       toast.error('Failed to load exams')
       setLoading(false)
     })
+  }
+
+  useEffect(() => {
+    loadExams()
   }, [])
 
   useEffect(() => {
     if (!selectedExamId) return
     setLoading(true)
-    fetchSubjects(selectedExamId).then(data => setSubjects(data)).catch(() => toast.error('Failed to load subjects')).finally(() => setLoading(false))
+    setLoadError(null)
+    fetchSubjects(selectedExamId)
+      .then(raw => setSubjects(Array.isArray(raw) ? raw : []))
+      .catch((err) => {
+        setLoadError(err?.message || 'Failed to load subjects.')
+        toast.error('Failed to load subjects')
+      })
+      .finally(() => setLoading(false))
   }, [selectedExamId])
 
   const handleDragEnd = async (event) => {
@@ -150,8 +166,18 @@ export default function SubjectsManager() {
       </div>
 
       <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-hidden">
-        {loading && exams.length > 0 ? (
-          <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-gray-500" /></div>
+        {loading ? (
+          <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+            <Loader2 className="animate-spin text-orange-500" size={22} />
+            <span>Loading subjects...</span>
+          </div>
+        ) : loadError ? (
+          <div className="p-8 text-center space-y-3">
+            <div className="text-sm text-red-500 font-semibold">⚠️ {loadError}</div>
+            <button type="button" onClick={loadExams} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
+              ↻ Retry
+            </button>
+          </div>
         ) : subjects.length === 0 ? (
           <div className="p-8 text-center text-[var(--text-muted)]">No subjects found for this exam.</div>
         ) : (

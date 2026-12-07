@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { Briefcase, Newspaper, Gift, Users, TrendingUp, LayoutDashboard } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useRouter } from '../context/RouterContext'
 import { useToast } from '../context/ToastContext'
@@ -265,10 +266,10 @@ export default function AdminPanel() {
     { id: 'whatsapp',        label: 'WhatsApp' },
   ]
   const STATS = [
-    { icon: '💼', val: dashStats.totalJobs,       label: 'Total Jobs' },
-    { icon: '📰', val: dashStats.totalNews,       label: 'News Articles' },
-    { icon: '🎁', val: dashStats.totalAffiliates, label: 'Affiliates' },
-    { icon: '👥', val: dashStats.totalUsers,      label: 'Total Users' },
+    { icon: Briefcase, val: dashStats.totalJobs,       label: 'Total Jobs' },
+    { icon: Newspaper, val: dashStats.totalNews,       label: 'News Articles' },
+    { icon: Gift,      val: dashStats.totalAffiliates, label: 'Affiliates' },
+    { icon: Users,     val: dashStats.totalUsers,      label: 'Total Users' },
   ]
 
   // ── Sub-components ────────────────────────────────────────────
@@ -391,29 +392,37 @@ export default function AdminPanel() {
         {section === 'dashboard' && (
           <>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">📊 Dashboard</h1>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight flex items-center gap-2.5">
+                <LayoutDashboard size={22} className="text-[var(--brand)] shrink-0" aria-hidden="true" />
+                <span>Dashboard</span>
+              </h1>
               <div className="text-xs sm:text-sm font-semibold text-[var(--text-muted)]">Welcome, {profile?.full_name || 'Admin'} ⚡</div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              {STATS.map(s => (
-                <div key={s.label} className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border)] shadow-xs flex flex-col justify-between">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-2xl">{s.icon}</span>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-500 border border-orange-500/20">
-                      Stats
-                    </span>
-                  </div>
-                  <div>
-                    <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-                      {s.val}
+              {STATS.map(s => {
+                const StatIcon = s.icon
+                return (
+                  <div key={s.label} className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border)] shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="w-10 h-10 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-center text-[var(--text-secondary)]">
+                        <StatIcon size={20} strokeWidth={1.9} aria-hidden="true" />
+                      </span>
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-500 border border-orange-500/20">
+                        Stats
+                      </span>
                     </div>
-                    <div className="text-xs font-semibold text-[var(--text-muted)] mt-1">
-                      {s.label}
+                    <div>
+                      <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                        {s.val}
+                      </div>
+                      <div className="text-xs font-semibold text-[var(--text-muted)] mt-1">
+                        {s.label}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
@@ -421,21 +430,27 @@ export default function AdminPanel() {
               <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border)] shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between font-bold text-sm text-[var(--text-primary)] mb-4 pb-2 border-b border-[var(--border)]">
-                    <span>🎁 Top Affiliates</span>
+                    <span className="flex items-center gap-2">
+                      <Gift size={16} strokeWidth={2} className="text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
+                      <span>Top Affiliates</span>
+                    </span>
                     <span className="text-xs text-[var(--text-muted)] font-normal">By Clicks</span>
                   </div>
                   <div className="space-y-3">
-                    {[...affs].sort((a,b) => (b.click_count||0)-(a.click_count||0)).slice(0,4).map((a,i) => (
-                      <div key={i} className="flex items-center justify-between py-1.5 border-b border-[var(--border)] last:border-0 gap-2">
-                        <span className="text-xs font-semibold text-[var(--text-secondary)] truncate flex items-center gap-2">
-                          <span>{a.emoji || '📚'}</span>
-                          <span className="truncate">{a.name}</span>
-                        </span>
-                        <span className="text-xs font-bold text-orange-500 bg-orange-500/10 px-2.5 py-0.5 rounded-full border border-orange-500/20 shrink-0">
-                          {(a.click_count||0).toLocaleString()} clicks
-                        </span>
-                      </div>
-                    ))}
+                    {[...affs].sort((a,b) => (b.click_count||0)-(a.click_count||0)).slice(0,4).map((a,i) => {
+                      const clickCount = Number(a.click_count || 0)
+                      return (
+                        <div key={a.id || i} className="flex items-center justify-between py-1.5 border-b border-[var(--border)] last:border-0 gap-2">
+                          <span className="text-xs font-semibold text-[var(--text-secondary)] truncate flex items-center gap-2">
+                            <Gift size={14} strokeWidth={1.9} className="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                            <span className="truncate">{a.name}</span>
+                          </span>
+                          <span className="text-xs font-bold text-orange-500 bg-orange-500/10 px-2.5 py-0.5 rounded-full border border-orange-500/20 shrink-0">
+                            {clickCount.toLocaleString()} {clickCount === 1 ? 'click' : 'clicks'}
+                          </span>
+                        </div>
+                      )
+                    })}
                     {affs.length === 0 && (
                       <div className="text-xs text-[var(--text-muted)] py-4 text-center">No affiliates created yet</div>
                     )}
@@ -447,7 +462,10 @@ export default function AdminPanel() {
               <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border)] shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between font-bold text-sm text-[var(--text-primary)] mb-4 pb-2 border-b border-[var(--border)]">
-                    <span>📈 Quick Actions</span>
+                    <span className="flex items-center gap-2">
+                      <TrendingUp size={16} strokeWidth={2} className="text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
+                      <span>Quick Actions</span>
+                    </span>
                     <span className="text-xs text-[var(--text-muted)] font-normal">Shortcuts</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -456,7 +474,7 @@ export default function AdminPanel() {
                       onClick={() => { setSection('jobs'); openAddJob() }}
                       className="p-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex flex-col items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
                     >
-                      <span className="text-lg">💼</span>
+                      <Briefcase size={18} strokeWidth={2} aria-hidden="true" />
                       <span>+ Add Job</span>
                     </button>
                     <button
@@ -464,7 +482,7 @@ export default function AdminPanel() {
                       onClick={() => { setSection('news'); openAddNews() }}
                       className="p-3.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--border)] text-[var(--text-primary)] border border-[var(--border)] font-bold text-xs flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
-                      <span className="text-lg">📰</span>
+                      <Newspaper size={18} strokeWidth={2} className="text-[var(--text-secondary)]" aria-hidden="true" />
                       <span>+ Add News</span>
                     </button>
                     <button
@@ -472,7 +490,7 @@ export default function AdminPanel() {
                       onClick={() => { setSection('affiliates'); openAddAff() }}
                       className="p-3.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--border)] text-[var(--text-primary)] border border-[var(--border)] font-bold text-xs flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
-                      <span className="text-lg">🎁</span>
+                      <Gift size={18} strokeWidth={2} className="text-[var(--text-secondary)]" aria-hidden="true" />
                       <span>+ Add Affiliate</span>
                     </button>
                   </div>
@@ -598,11 +616,15 @@ export default function AdminPanel() {
                           {isTargetSuper && <span style={{ fontSize: '.7rem', color: '#f59e0b', marginLeft: '.4rem', fontWeight: 700 }}>👑</span>}
                         </td>
                         <td style={{ color: 'var(--text-secondary)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || u.id}</td>
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap', wordBreak: 'keep-all' }}>
                           <span className={`badge ${
                             targetRole === 'super_admin' ? '' :
                             targetRole === 'admin'       ? 'badge-blue' : 'badge-green'
-                          }`} style={targetRole === 'super_admin' ? { background: 'rgba(245,158,11,.15)', color: '#f59e0b', border: '1px solid rgba(245,158,11,.3)' } : {}}>
+                          }`} style={{
+                            whiteSpace: 'nowrap',
+                            wordBreak: 'keep-all',
+                            ...(targetRole === 'super_admin' ? { background: 'rgba(245,158,11,.15)', color: '#d97706', border: '1px solid rgba(245,158,11,.35)' } : {}),
+                          }}>
                             {targetRole === 'super_admin' ? '👑 Super Admin' : targetRole}
                           </span>
                         </td>
@@ -635,32 +657,33 @@ export default function AdminPanel() {
                           }
                         </td>
                         <td className="admin-col-hide-xs" style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{new Date(u.created_at).toLocaleDateString()}</td>
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
                           {isTargetSuper ? (
                             // Super admin row — no actions allowed, ever
                             <span style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>—</span>
                           ) : (
-                            <div style={{ display: 'flex', gap: '.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', alignItems: 'center', minWidth: 'max-content' }}>
 
                               {/* Promote/Demote — SUPER ADMIN ONLY */}
                               {isSuperAdmin && !isSelf && (
                                 targetRole !== 'admin'
-                                  ? <button className="action-btn action-edit" onClick={() => confirmDel('Promote this user to admin?', () => roleMut.mutate({ id: u.id, role: 'admin' }))}>👑 Promote</button>
-                                  : <button className="action-btn" style={{ background: 'rgba(249,115,22,.1)', color: '#f97316', border: '1px solid rgba(249,115,22,.25)' }} onClick={() => confirmDel('Remove admin rights?', () => roleMut.mutate({ id: u.id, role: 'user' }))}>↓ Demote</button>
+                                  ? <button type="button" className="action-btn action-edit" onClick={() => confirmDel('Promote this user to admin?', () => roleMut.mutate({ id: u.id, role: 'admin' }))}>👑 Promote</button>
+                                  : <button type="button" className="action-btn" style={{ background: 'rgba(249,115,22,.12)', color: '#ea580c', border: '1px solid rgba(249,115,22,.3)' }} onClick={() => confirmDel('Remove admin rights?', () => roleMut.mutate({ id: u.id, role: 'user' }))}>↓ Demote</button>
                               )}
 
                               {/* Block/Unblock — strictly super_admin only */}
                               {!isSelf && isSuperAdmin && (
                                 u.is_blocked
-                                  ? <button className="action-btn action-edit" disabled={blockMut.isPending} onClick={() => confirmDel('Unblock this user?', () => blockMut.mutate({ id: u.id, isBlocked: false }))}>✅ Unblock</button>
-                                  : <button className="action-btn" style={{ background: 'rgba(234,179,8,.1)', color: '#eab308', border: '1px solid rgba(234,179,8,.25)' }} disabled={blockMut.isPending} onClick={() => confirmDel('Block this user?', () => blockMut.mutate({ id: u.id, isBlocked: true }))}>🚫 Block</button>
+                                  ? <button type="button" className="action-btn action-edit" disabled={blockMut.isPending} onClick={() => confirmDel('Unblock this user?', () => blockMut.mutate({ id: u.id, isBlocked: false }))}>✅ Unblock</button>
+                                  : <button type="button" className="action-btn" style={{ background: 'rgba(234,179,8,.14)', color: '#b45309', border: '1px solid rgba(234,179,8,.35)' }} disabled={blockMut.isPending} onClick={() => confirmDel('Block this user?', () => blockMut.mutate({ id: u.id, isBlocked: true }))}>🚫 Block</button>
                               )}
 
                               {/* Subscription panel — admin and super_admin */}
                               {!isTargetSuper && (
                                 <button
+                                  type="button"
                                   className="action-btn"
-                                  style={{ background: 'rgba(168,85,247,.1)', color: '#a855f7', border: '1px solid rgba(168,85,247,.25)', whiteSpace: 'nowrap' }}
+                                  style={{ background: 'rgba(168,85,247,.12)', color: '#9333ea', border: '1px solid rgba(168,85,247,.3)', whiteSpace: 'nowrap' }}
                                   onClick={() => setSubscriptionUserId(u.id)}
                                   title="Manage subscription"
                                 >
@@ -670,7 +693,7 @@ export default function AdminPanel() {
 
                               {/* Delete — strictly super_admin only */}
                               {!isSelf && isSuperAdmin && (
-                                <button className="action-btn action-del" disabled={delUserMut.isPending} onClick={() => confirmDel('⚠️ Permanently delete this user?', () => delUserMut.mutate(u.id))}>
+                                <button type="button" className="action-btn action-del" disabled={delUserMut.isPending} onClick={() => confirmDel('⚠️ Permanently delete this user?', () => delUserMut.mutate(u.id))}>
                                   {delUserMut.isPending ? '...' : '🗑️ Delete'}
                                 </button>
                               )}

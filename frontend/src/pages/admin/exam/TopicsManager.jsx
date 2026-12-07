@@ -42,6 +42,7 @@ export default function TopicsManager() {
   const [selectedSubjectId, setSelectedSubjectId] = useState('')
   const [selectedChapterId, setSelectedChapterId] = useState('')
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingTopic, setEditingTopic] = useState(null)
@@ -53,28 +54,69 @@ export default function TopicsManager() {
 
   const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
 
+  const loadExams = () => {
+    setLoading(true)
+    setLoadError(null)
+    fetchExams()
+      .then(raw => {
+        const data = Array.isArray(raw) ? raw : []
+        setExams(data)
+        if (data.length > 0) {
+          setSelectedExamId(prev => prev && data.some(e => e.id === prev) ? prev : data[0].id)
+        } else {
+          setSelectedExamId('')
+          setSubjects([])
+          setSelectedSubjectId('')
+          setChapters([])
+          setSelectedChapterId('')
+          setTopics([])
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        setLoadError(err?.message || 'Failed to load exams.')
+        setLoading(false)
+      })
+  }
+
   useEffect(() => {
-    fetchExams().then(data => {
-      setExams(data)
-      if (data.length) setSelectedExamId(data[0].id)
-      else setLoading(false)
-    }).catch(() => setLoading(false))
+    loadExams()
   }, [])
 
   useEffect(() => {
-    if (!selectedExamId) return
-    fetchSubjects(selectedExamId).then(data => {
-      setSubjects(data)
-      if (data.length) {
-        setSelectedSubjectId(data[0].id)
-      } else {
+    if (!selectedExamId) {
+      setSubjects([])
+      setSelectedSubjectId('')
+      setChapters([])
+      setSelectedChapterId('')
+      setTopics([])
+      return
+    }
+    setLoading(true)
+    setLoadError(null)
+    fetchSubjects(selectedExamId)
+      .then(raw => {
+        const data = Array.isArray(raw) ? raw : []
+        setSubjects(data)
+        if (data.length > 0) {
+          setSelectedSubjectId(data[0].id)
+        } else {
+          setSelectedSubjectId('')
+          setSelectedChapterId('')
+          setChapters([])
+          setTopics([])
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        setLoadError(err?.message || 'Failed to load subjects.')
+        setSubjects([])
         setSelectedSubjectId('')
-        setSelectedChapterId('')
         setChapters([])
+        setSelectedChapterId('')
         setTopics([])
         setLoading(false)
-      }
-    })
+      })
   }, [selectedExamId])
 
   useEffect(() => {
@@ -85,16 +127,27 @@ export default function TopicsManager() {
       setLoading(false)
       return
     }
-    fetchChapters(selectedSubjectId).then(data => {
-      setChapters(data)
-      if (data.length) {
-        setSelectedChapterId(data[0].id)
-      } else {
+    setLoading(true)
+    setLoadError(null)
+    fetchChapters(selectedSubjectId)
+      .then(raw => {
+        const data = Array.isArray(raw) ? raw : []
+        setChapters(data)
+        if (data.length > 0) {
+          setSelectedChapterId(data[0].id)
+        } else {
+          setSelectedChapterId('')
+          setTopics([])
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        setLoadError(err?.message || 'Failed to load chapters.')
+        setChapters([])
         setSelectedChapterId('')
         setTopics([])
         setLoading(false)
-      }
-    }).catch(() => setLoading(false))
+      })
   }, [selectedSubjectId])
 
   useEffect(() => {
@@ -104,7 +157,14 @@ export default function TopicsManager() {
       return
     }
     setLoading(true)
-    fetchTopics(selectedChapterId).then(data => setTopics(data)).catch(() => toast.error('Error loading topics')).finally(() => setLoading(false))
+    setLoadError(null)
+    fetchTopics(selectedChapterId)
+      .then(raw => setTopics(Array.isArray(raw) ? raw : []))
+      .catch((err) => {
+        setLoadError(err?.message || 'Failed to load topics.')
+        toast.error('Error loading topics')
+      })
+      .finally(() => setLoading(false))
   }, [selectedChapterId])
 
   const handleDragEnd = async (event) => {
@@ -175,33 +235,75 @@ export default function TopicsManager() {
           <h2 className="text-xl font-bold text-[var(--text-primary)]">Topics</h2>
           <p className="text-sm text-[var(--text-muted)]">Manage syllabus topics and study material.</p>
         </div>
-        <button onClick={() => handleOpenModal()} disabled={!selectedChapterId} className="btn-primary flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 text-sm">
+        <button
+          type="button"
+          onClick={() => handleOpenModal()}
+          disabled={!selectedChapterId}
+          style={{
+            background: selectedChapterId ? 'var(--brand, #f97316)' : '#64748b',
+            color: '#ffffff',
+            opacity: selectedChapterId ? 1 : 0.72,
+          }}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition cursor-pointer disabled:cursor-not-allowed shadow-xs"
+        >
           <Plus size={18} /> Add Topic
         </button>
       </div>
 
       <div className="flex flex-wrap gap-2 items-center bg-[var(--bg-card)] p-3 rounded-xl border border-[var(--border)] text-sm">
-        <select className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2 flex-1 min-w-[150px] text-[var(--text-primary)]" value={selectedExamId} onChange={e => setSelectedExamId(e.target.value)}>
-          <option value="" disabled>Select Exam</option>
+        <select
+          aria-label="Select Exam"
+          className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2 flex-1 min-w-[150px] text-[var(--text-primary)]"
+          value={selectedExamId}
+          onChange={e => setSelectedExamId(e.target.value)}
+          disabled={!exams.length}
+        >
+          <option value="" disabled>{exams.length ? 'Select Exam' : 'No Exams'}</option>
           {exams.map(ex => <option key={ex.id} value={ex.id}>{ex.name}</option>)}
         </select>
         <ChevronRight size={16} className="text-[var(--text-muted)] hidden sm:block" />
-        <select className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2 flex-1 min-w-[150px] text-[var(--text-primary)]" value={selectedSubjectId} onChange={e => setSelectedSubjectId(e.target.value)} disabled={!subjects.length}>
-          <option value="" disabled>{subjects.length ? "Select Subject" : "No Subjects"}</option>
+        <select
+          aria-label="Select Subject"
+          className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2 flex-1 min-w-[150px] text-[var(--text-primary)]"
+          value={selectedSubjectId}
+          onChange={e => setSelectedSubjectId(e.target.value)}
+          disabled={!subjects.length}
+        >
+          <option value="" disabled>{subjects.length ? 'Select Subject' : 'No Subjects'}</option>
           {subjects.map(sub => <option key={sub.id} value={sub.id}>{sub.name}</option>)}
         </select>
         <ChevronRight size={16} className="text-[var(--text-muted)] hidden sm:block" />
-        <select className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2 flex-1 min-w-[150px] text-[var(--text-primary)]" value={selectedChapterId} onChange={e => setSelectedChapterId(e.target.value)} disabled={!chapters.length}>
-          <option value="" disabled>{chapters.length ? "Select Chapter" : "No Chapters"}</option>
+        <select
+          aria-label="Select Chapter"
+          className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2 flex-1 min-w-[150px] text-[var(--text-primary)]"
+          value={selectedChapterId}
+          onChange={e => setSelectedChapterId(e.target.value)}
+          disabled={!chapters.length}
+        >
+          <option value="" disabled>{chapters.length ? 'Select Chapter' : 'No Chapters'}</option>
           {chapters.map(ch => <option key={ch.id} value={ch.id}>{ch.name}</option>)}
         </select>
       </div>
 
       <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-hidden">
         {loading ? (
-          <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-gray-500" /></div>
+          <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+            <Loader2 className="animate-spin text-orange-500" size={22} />
+            <span>Loading topics...</span>
+          </div>
+        ) : loadError ? (
+          <div className="p-8 text-center space-y-3">
+            <div className="text-sm text-red-500 font-medium">{loadError}</div>
+            <button type="button" onClick={loadExams} className="px-4 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
+              ↻ Retry
+            </button>
+          </div>
+        ) : !exams.length ? (
+          <div className="p-8 text-center text-[var(--text-muted)]">No exams available yet. Create an exam first.</div>
+        ) : !subjects.length ? (
+          <div className="p-8 text-center text-[var(--text-muted)]">No subjects found for this exam. Add a subject first.</div>
         ) : !selectedChapterId ? (
-          <div className="p-8 text-center text-[var(--text-muted)]">Please select a chapter.</div>
+          <div className="p-8 text-center text-[var(--text-muted)]">No chapters available for this subject. Please create or select a chapter.</div>
         ) : topics.length === 0 ? (
           <div className="p-8 text-center text-[var(--text-muted)]">No topics found. Add one above.</div>
         ) : (

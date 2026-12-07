@@ -8,6 +8,7 @@
 /* ══ NIGHT MODE (default) ══ */
 :root{
   --brand:   #f97316;
+  --accent:  #f97316;
   --brand-d: #ea6c0a;
   --brand-l: #fdba74;
   --navy-9:  #080e1a;
@@ -49,6 +50,7 @@
 :root.day{
   /* Brand */
   --brand:   #FF7A00;
+  --accent:  #FF7A00;
   --brand-d: #E66A00;
   --brand-l: #FF7A00;
   /* Layout backgrounds */
@@ -584,7 +586,8 @@ img{max-width:100%}
 .admin-table th{text-align:left;padding:.65rem 1rem;font-size:.72rem;color:var(--grey-5);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--white-8)}
 .admin-table td{padding:.8rem 1rem;font-size:.85rem;color:var(--grey-3);border-bottom:1px solid rgba(255,255,255,.04)}
 .admin-table tr:hover td{background:var(--white-5)}
-.admin-table-wrap{background:rgba(22,32,50,.6);border:1px solid var(--white-8);border-radius:16px;overflow:hidden}
+.admin-table-wrap{background:rgba(22,32,50,.6);border:1px solid var(--white-8);border-radius:16px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.admin-table .badge{white-space:nowrap;word-break:keep-all;flex-shrink:0}
 .admin-form{background:rgba(22,32,50,.6);border:1px solid var(--white-8);border-radius:16px;padding:1.5rem}
 .admin-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 @media(max-width:640px){.admin-form-grid{grid-template-columns:1fr}}
@@ -595,10 +598,10 @@ img{max-width:100%}
 .badge-red{background:rgba(239,68,68,.1);color:#fca5a5}
 .action-btn{padding:.35rem .65rem;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;min-height:32px;display:inline-flex;align-items:center;gap:.25rem;white-space:nowrap}
 .action-btn:disabled{opacity:.45;cursor:not-allowed}
-.action-edit{background:rgba(59,130,246,.12);color:#93c5fd}
-.action-edit:hover:not(:disabled){background:rgba(59,130,246,.22)}
-.action-del{background:rgba(239,68,68,.1);color:#fca5a5}
-.action-del:hover:not(:disabled){background:rgba(239,68,68,.2)}
+.action-edit{background:rgba(59,130,246,.14);color:#93c5fd;border:1px solid rgba(59,130,246,.28)}
+.action-edit:hover:not(:disabled){background:rgba(59,130,246,.24)}
+.action-del{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.action-del:hover:not(:disabled){background:rgba(239,68,68,.24)}
 @media(max-width:767px){.action-btn{min-height:36px;padding:.4rem .7rem;font-size:.72rem}}
 
 /* ── MODAL ── */
@@ -846,6 +849,10 @@ img{max-width:100%}
 :root.day .admin-stat-val{color:#0F172A;font-size:28px;font-weight:700;}
 :root.day .admin-stat-label{color:#94A3B8;font-size:14px;}
 :root.day .admin-table-wrap{background:#FFFFFF;border:1px solid #E2E8F0;}
+:root.day .action-edit{background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;}
+:root.day .action-edit:hover:not(:disabled){background:#DBEAFE;}
+:root.day .action-del{background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;}
+:root.day .action-del:hover:not(:disabled){background:#FEE2E2;}
 :root.day .admin-table th{color:#94A3B8;border-bottom:1px solid #E2E8F0;font-size:14px;}
 :root.day .admin-table td{color:#334155;border-bottom:1px solid #F1F5F9;font-size:14px;}
 :root.day .admin-table tr:hover td{background:#F8FAFC;}

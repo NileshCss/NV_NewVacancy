@@ -717,6 +717,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
 export default function MockTestsManager() {
   const [tests, setTests] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [filters, setFilters] = useState({ exam_id: '', status: '', search: '' })
   const [exams, setExams] = useState([])
   const [builderTestId, setBuilderTestId] = useState(undefined)   // undefined = list, null = create, string = edit
@@ -724,15 +725,18 @@ export default function MockTestsManager() {
 
   const loadTests = async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       const params = {}
       if (filters.exam_id) params.exam_id = filters.exam_id
       if (filters.status) params.status = filters.status
       if (filters.search) params.search = filters.search
       const data = await fetchMockTests(params)
-      setTests(data)
-    } catch { toast.error('Failed to load mock tests') }
-    finally { setLoading(false) }
+      setTests(Array.isArray(data) ? data : [])
+    } catch (err) {
+      setLoadError(err?.message || 'Failed to load mock tests.')
+      toast.error('Failed to load mock tests')
+    } finally { setLoading(false) }
   }
 
   useEffect(() => { fetchExams().then(setExams).catch(() => {}) }, [])
@@ -816,7 +820,17 @@ export default function MockTestsManager() {
       {/* Table */}
       <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-hidden">
         {loading ? (
-          <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-gray-500" size={24} /></div>
+          <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+            <Loader2 className="animate-spin text-orange-500" size={24} />
+            <span>Loading mock tests...</span>
+          </div>
+        ) : loadError ? (
+          <div className="p-10 text-center space-y-3">
+            <div className="text-sm text-red-500 font-semibold">⚠️ {loadError}</div>
+            <button type="button" onClick={loadTests} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
+              ↻ Retry
+            </button>
+          </div>
         ) : tests.length === 0 ? (
           <div className="p-10 text-center">
             <div className="text-4xl mb-3">📋</div>

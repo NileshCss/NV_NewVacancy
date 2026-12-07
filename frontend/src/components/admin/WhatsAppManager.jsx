@@ -9,17 +9,29 @@ async function waFetch(path, options = {}) {
   const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '')
   const url     = apiBase.endsWith('/api') ? `${apiBase}/admin/whatsapp${path}` : `${apiBase}/api/admin/whatsapp${path}`
 
-  const res  = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization:  `Bearer ${token}`,
-      ...(options.headers || {}),
-    },
-  })
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`)
-  return json
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 8000)
+  try {
+    const res  = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization:  `Bearer ${token}`,
+        ...(options.headers || {}),
+      },
+      signal: controller.signal,
+    })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`)
+    return json
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('WhatsApp service request timed out. Backend may be offline.')
+    }
+    throw err
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
 
 // ── Status badge ─────────────────────────────────────────────────────────────
@@ -70,6 +82,7 @@ export default function WhatsAppManager() {
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [error,         setError]         = useState(null)
   const [logError,      setLogError]      = useState(null)
+  const [qrEmptyPolls,  setQrEmptyPolls]  = useState(0)
 
   const pollingRef = useRef(null)
   const logPollRef = useRef(null)
@@ -83,6 +96,7 @@ export default function WhatsAppManager() {
       ])
       setStatus(sRes.data || null)
       setQr(qRes.qr || null)
+      setQrEmptyPolls(qRes.qr ? 0 : (prev) => prev + 1)
       setError(null)
     } catch (err) {
       setError(err.message)
@@ -165,11 +179,9 @@ export default function WhatsAppManager() {
   const meta      = STATE_META[stateKey] || defaultMeta
   const connected = stateKey === 'connected'
 
-  // Show QR panel when: we have a QR, or when we're in any non-connected,
-  // non-disabled state (disconnected/needs_reauth/connecting) — so the
-  // "Waiting for QR…" spinner appears immediately after a phone-side logout
-  // before Baileys has had time to generate the first QR event.
-  const showQRPanel = !connected && stateKey !== 'disabled' && (
+  // Show QR panel only when backend responded cleanly (no error & status loaded)
+  // and bot is in a non-connected, non-disabled state.
+  const showQRPanel = !error && !!status && !connected && stateKey !== 'disabled' && (
     qr || stateKey === 'needs_reauth' || stateKey === 'connecting' || stateKey === 'disconnected'
   )
 
@@ -313,6 +325,25 @@ export default function WhatsAppManager() {
                   style={{ width: 240, height: 240, display: 'block', borderRadius: 8 }}
                 />
               </div>
+            </div>
+          ) : qrEmptyPolls >= 3 ? (
+            <div style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center',
+              gap: '.75rem', padding: '1.75rem', textAlign: 'center',
+              color: 'var(--text-muted)', fontSize: '.85rem',
+            }}>
+              <div>QR code is not available yet. The WhatsApp bot session may still be initializing or paused on the server.</div>
+              <button
+                type="button"
+                onClick={() => { setQrEmptyPolls(0); fetchStatus() }}
+                style={{
+                  padding: '.45rem .95rem', borderRadius: 10,
+                  background: 'var(--brand, #f97316)', color: '#fff',
+                  border: 'none', fontSize: '.8rem', fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                ↻ Check for QR Code
+              </button>
             </div>
           ) : (
             <div style={{

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 export default function ExamCategoriesManager() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCat, setEditingCat] = useState(null)
   
@@ -15,9 +16,11 @@ export default function ExamCategoriesManager() {
   const loadData = async () => {
     try {
       setLoading(true)
+      setLoadError(null)
       const data = await fetchExamCategories()
-      setCategories(data)
+      setCategories(Array.isArray(data) ? data : [])
     } catch (err) {
+      setLoadError(err?.message || 'Failed to load exam categories.')
       toast.error('Failed to load categories')
     } finally {
       setLoading(false)
@@ -73,7 +76,25 @@ export default function ExamCategoriesManager() {
     }
   }
 
-  if (loading) return <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-gray-500" /></div>
+  if (loading) {
+    return (
+      <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+        <Loader2 className="animate-spin text-orange-500" size={22} />
+        <span>Loading exam categories...</span>
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div className="p-8 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl text-center space-y-3">
+        <div className="text-sm text-red-500 font-semibold">⚠️ {loadError}</div>
+        <button type="button" onClick={loadData} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
+          ↻ Retry
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

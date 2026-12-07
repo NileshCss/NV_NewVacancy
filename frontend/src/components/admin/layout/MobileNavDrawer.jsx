@@ -48,12 +48,6 @@ const SIDEBAR_SECTIONS = [
       { id: 'scraper', label: 'AI Scraper', icon: Cpu },
     ]
   },
-  {
-    title: 'Utility',
-    items: [
-      { id: 'back_to_site', label: 'Back to Site', icon: ExternalLink, isAction: true },
-    ]
-  }
 ]
 
 export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSelectSection }) {
@@ -114,7 +108,7 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
       </div>
 
       {/* Scrollable Navigation Items (44px min tap targets) */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-5">
+      <nav aria-label="Mobile admin navigation" className="flex-1 min-h-0 overflow-y-auto p-4 pb-6 space-y-4">
         {SIDEBAR_SECTIONS.map((sec, idx) => (
           <div key={idx} className="space-y-1.5">
             <div className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
@@ -124,26 +118,6 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
               {sec.items.map(item => {
                 const Icon = item.icon
                 const isActive = currentSection === item.id
-
-                if (item.isAction) {
-                  return (
-                    <button
-                      type="button"
-                      key={item.id}
-                      onClick={(e) => {
-                        handleCloseTrigger(e)
-                        navigate('home')
-                      }}
-                      className="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] border border-[var(--border)] transition flex items-center justify-between cursor-pointer"
-                    >
-                      <span className="flex items-center gap-3">
-                        <Icon size={18} className="text-orange-500" />
-                        <span>{item.label}</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-[var(--text-muted)]">↵</span>
-                    </button>
-                  )
-                }
 
                 return (
                   <button
@@ -162,7 +136,7 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
                       }
                     `}
                   >
-                    <Icon size={18} className={isActive ? 'text-orange-500' : 'text-[var(--text-muted)]'} />
+                    <Icon size={18} className={isActive ? 'text-orange-500 shrink-0' : 'text-[var(--text-muted)] shrink-0'} />
                     <span className="truncate">{item.label}</span>
                   </button>
                 )
@@ -170,6 +144,24 @@ export default function MobileNavDrawer({ isOpen, onClose, currentSection, onSel
             </div>
           </div>
         ))}
+      </nav>
+
+      {/* Pinned Utility Footer */}
+      <div className="shrink-0 p-3.5 border-t border-[var(--border)] bg-[var(--bg-surface)]">
+        <button
+          type="button"
+          onClick={(e) => {
+            handleCloseTrigger(e)
+            navigate('home')
+          }}
+          className="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] border border-[var(--border)] transition flex items-center justify-between cursor-pointer"
+        >
+          <span className="flex items-center gap-3">
+            <ExternalLink size={18} className="text-orange-500 shrink-0" />
+            <span>Back to Site</span>
+          </span>
+          <span className="text-[10px] font-mono text-[var(--text-muted)]">↵</span>
+        </button>
       </div>
     </aside>
   )

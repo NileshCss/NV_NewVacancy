@@ -14,14 +14,18 @@ const INPUT_STYLE = {
 }
 
 const BUTTON_STYLE = {
-  background: 'var(--accent)',
+  background: 'var(--brand, #f97316)',
   color: '#fff',
   border: 'none',
-  padding: '8px 16px',
-  borderRadius: '6px',
+  padding: '10px 18px',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontSize: '14px',
-  fontWeight: '500',
+  fontWeight: '600',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '8px',
 }
 
 const Spinner = () => (
@@ -140,8 +144,8 @@ export default function AdminAIAssistant() {
         <div>
           {/* Action Selector */}
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500', fontSize: '14px' }}>
-              AI Mode
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px', color: 'var(--text-primary)', letterSpacing: '0.01em' }}>
+              {'AI Mode'}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
               {['answer', 'content', 'analyze'].map((a) => (

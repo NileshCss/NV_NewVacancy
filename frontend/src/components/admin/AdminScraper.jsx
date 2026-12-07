@@ -18,12 +18,16 @@ async function getToken() {
 export default function AdminScraper() {
   const [logs, setLogs]       = useState([])
   const [loading, setLoading] = useState(true)
+  const [fetchError, setFetchError] = useState(null)
   const [stats, setStats]     = useState(null)
   const [running, setRunning] = useState(false)
   const [runMsg, setRunMsg]   = useState(null)  // { type: 'success'|'error', text }
 
   const fetchData = useCallback(async () => {
     setLoading(true)
+    setFetchError(null)
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 8000)
     try {
       const token   = await getToken()
       const apiBase = getApiBase()
@@ -34,23 +38,33 @@ export default function AdminScraper() {
 
       // Fetch dashboard stats + scrape logs in parallel
       const [statsRes, logsRes] = await Promise.allSettled([
-        fetch(`${apiBase}/admin/dashboard-stats`, { headers }),
-        fetch(`${apiBase}/admin/scrape-logs`,     { headers }),
+        fetch(`${apiBase}/admin/dashboard-stats`, { headers, signal: controller.signal }),
+        fetch(`${apiBase}/admin/scrape-logs`,     { headers, signal: controller.signal }),
       ])
 
+      let anySucceeded = false
       if (statsRes.status === 'fulfilled' && statsRes.value.ok) {
         const statsJson = await statsRes.value.json()
-        if (statsJson.success) setStats(statsJson.data)
+        if (statsJson.success) { setStats(statsJson.data); anySucceeded = true }
       }
 
       if (logsRes.status === 'fulfilled' && logsRes.value.ok) {
         const logsJson = await logsRes.value.json()
-        if (logsJson.success) setLogs(logsJson.data || [])
+        if (logsJson.success) { setLogs(logsJson.data || []); anySucceeded = true }
+      }
+
+      if (!anySucceeded) {
+        setFetchError('Could not reach the scraper backend service. Ensure the backend server is running and try again.')
       }
     } catch (err) {
       console.error('[AdminScraper] fetchData error:', err.message)
+      setFetchError(err.name === 'AbortError'
+        ? 'Scraper status request timed out. Please retry.'
+        : (err.message || 'Failed to load scraper logs.'))
+    } finally {
+      clearTimeout(timeoutId)
+      setLoading(false)
     }
-    setLoading(false)
   }, [])
 
   useEffect(() => {
@@ -135,27 +149,50 @@ export default function AdminScraper() {
         </div>
       )}
 
+      {/* Fetch error banner */}
+      {fetchError && (
+        <div style={{
+          margin: '0 0 16px',
+          padding: '10px 16px',
+          borderRadius: '10px',
+          fontSize: '13px',
+          background: 'rgba(239,68,68,0.08)',
+          border: '1px solid rgba(239,68,68,0.3)',
+          color: 'var(--red)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}>
+          <span>⚠️ {fetchError}</span>
+          <button type="button" className="btn btn-sm" style={{ border: '1px solid rgba(239,68,68,0.35)', color: 'var(--red)' }} onClick={fetchData}>
+            ↻ Retry
+          </button>
+        </div>
+      )}
+
       {/* Stat cards */}
       <div className="admin-cards" style={{ marginBottom: '2rem' }}>
         <div className="admin-stat-card">
           <div className="admin-stat-icon">📥</div>
-          <div className="admin-stat-val">{loading ? '…' : scrapedToday}</div>
+          <div className="admin-stat-val">{scrapedToday.toLocaleString()}</div>
           <div className="admin-stat-label">Jobs Scraped Today</div>
         </div>
         <div className="admin-stat-card">
           <div className="admin-stat-icon">🚩</div>
-          <div className="admin-stat-val">{loading ? '…' : flaggedJobs}</div>
+          <div className="admin-stat-val">{Number(flaggedJobs || 0).toLocaleString()}</div>
           <div className="admin-stat-label">Flagged Jobs</div>
         </div>
         <div className="admin-stat-card">
           <div className="admin-stat-icon">🗂️</div>
-          <div className="admin-stat-val">{loading ? '…' : logs.length}</div>
+          <div className="admin-stat-val">{logs.length.toLocaleString()}</div>
           <div className="admin-stat-label">Total Runs Logged</div>
         </div>
         <div className="admin-stat-card">
           <div className="admin-stat-icon">✅</div>
           <div className="admin-stat-val">
-            {loading ? '…' : logs.reduce((s, l) => s + (l.jobs_inserted || 0), 0)}
+            {logs.reduce((s, l) => s + (l.jobs_inserted || 0), 0).toLocaleString()}
           </div>
           <div className="admin-stat-label">Total Jobs Inserted</div>
         </div>
@@ -184,7 +221,16 @@ export default function AdminScraper() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Loading…</td></tr>
+              <tr><td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px' }}>Loading recent scrape runs…</td></tr>
+            ) : fetchError ? (
+              <tr>
+                <td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px' }}>
+                  Unable to load scrape runs.{' '}
+                  <button type="button" onClick={fetchData} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+                    Retry
+                  </button>
+                </td>
+              </tr>
             ) : logs.length === 0 ? (
               <tr>
                 <td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px' }}>

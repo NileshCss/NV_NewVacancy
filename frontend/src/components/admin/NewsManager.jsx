@@ -37,25 +37,29 @@ const INPUT_STYLE = {
 }
 
 const BUTTON_STYLE = {
-  background: 'var(--accent)',
+  background: 'var(--brand, #f97316)',
   color: '#fff',
   border: 'none',
-  padding: '8px 16px',
-  borderRadius: '6px',
+  padding: '9px 16px',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontSize: '14px',
-  fontWeight: '500',
+  fontWeight: '600',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '6px',
 }
 
-const Spinner = () => (
+const Spinner = ({ onSurface = false }) => (
   <span style={{
-    width: 14,
-    height: 14,
-    border: '2px solid rgba(255,255,255,.4)',
-    borderTopColor: '#fff',
+    width: 16,
+    height: 16,
+    border: onSurface ? '2px solid var(--border)' : '2px solid rgba(255,255,255,.4)',
+    borderTopColor: onSurface ? 'var(--brand, #f97316)' : '#fff',
     borderRadius: '50%',
     animation: 'spin .7s linear infinite',
     display: 'inline-block',
+    verticalAlign: 'middle',
   }} />
 )
 
@@ -72,9 +76,16 @@ export default function NewsManager() {
   const [tagInput, setTagInput] = useState('')
 
   // Queries
-  const { data: newsList = [], isLoading: isLoadingNews } = useQuery({
+  const {
+    data: newsList = [],
+    isLoading: isLoadingNews,
+    isError: isNewsError,
+    error: newsError,
+    refetch: refetchNews,
+  } = useQuery({
     queryKey: ['admin_news', filters],
     queryFn: () => fetchNews(filters),
+    retry: 1,
   })
 
   // Mutations
@@ -241,8 +252,15 @@ export default function NewsManager() {
 
       {/* News Table */}
       {isLoadingNews ? (
-        <div style={{ textAlign: 'center', padding: '40px' }}>
-          <Spinner /> Loading articles...
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+          <Spinner onSurface /> <span>Loading articles...</span>
+        </div>
+      ) : isNewsError ? (
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
+          <div style={{ color: 'var(--red)', fontWeight: 600, marginBottom: '12px' }}>
+            ⚠️ {newsError?.message || 'Failed to load news articles.'}
+          </div>
+          <button type="button" style={BUTTON_STYLE} onClick={() => refetchNews()}>↻ Retry</button>
         </div>
       ) : newsList.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
@@ -291,12 +309,12 @@ export default function NewsManager() {
                         fontWeight: '600',
                         backgroundColor:
                           article.status === 'published' ? 'rgba(34, 197, 94, 0.2)' :
-                          article.status === 'draft' ? 'rgba(107, 114, 128, 0.2)' :
-                          'rgba(239, 68, 68, 0.2)',
+                            article.status === 'draft' ? 'rgba(107, 114, 128, 0.2)' :
+                              'rgba(239, 68, 68, 0.2)',
                         color:
                           article.status === 'published' ? '#22c55e' :
-                          article.status === 'draft' ? '#6b7280' :
-                          '#ef4444',
+                            article.status === 'draft' ? '#6b7280' :
+                              '#ef4444',
                       }}
                     >
                       {article.status}

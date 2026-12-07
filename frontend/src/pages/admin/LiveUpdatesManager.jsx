@@ -30,10 +30,11 @@ const LiveUpdatesManager = () => {
   })
 
   // QUERIES & MUTATIONS
-  const { data: updates = [], isLoading } = useQuery({
+  const { data: updates = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['live_updates_admin'],
     queryFn: fetchAllLiveUpdatesAdmin,
-    refetchInterval: 30000
+    refetchInterval: 30000,
+    retry: 1,
   })
 
   const addMutation = useMutation({
@@ -188,18 +189,33 @@ const LiveUpdatesManager = () => {
       />
 
       {/* Workspace Table / Cards / Empty State */}
-      <LiveUpdatesTable
-        updates={filteredUpdates}
-        isLoading={isLoading}
-        onEdit={handleOpenModal}
-        onDelete={handleDelete}
-        onToggleStatus={handleToggle}
-        onAddClick={() => handleOpenModal()}
-        getTypeIcon={getTypeIcon}
-        getTypeLabel={getTypeLabel}
-        getPriorityStyles={getPriorityStyles}
-        getExpiryStatus={getExpiryStatus}
-      />
+      {isError ? (
+        <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-3">
+          <div className="text-sm text-red-500 font-semibold">
+            ⚠️ {error?.message || 'Failed to load live updates.'}
+          </div>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer"
+          >
+            ↻ Retry
+          </button>
+        </div>
+      ) : (
+        <LiveUpdatesTable
+          updates={filteredUpdates}
+          isLoading={isLoading}
+          onEdit={handleOpenModal}
+          onDelete={handleDelete}
+          onToggleStatus={handleToggle}
+          onAddClick={() => handleOpenModal()}
+          getTypeIcon={getTypeIcon}
+          getTypeLabel={getTypeLabel}
+          getPriorityStyles={getPriorityStyles}
+          getExpiryStatus={getExpiryStatus}
+        />
+      )}
 
       {/* Create / Edit Modal */}
       {showModal && (
