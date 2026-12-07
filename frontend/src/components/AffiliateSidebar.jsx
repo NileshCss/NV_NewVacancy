@@ -21,16 +21,20 @@ export default function AffiliateSidebar() {
     window.open(aff.redirect_url, '_blank')
   }
 
+  // Hide the entire Sponsored slot when no sponsor creatives are present
+  if (!isLoading && (isError || items.length === 0)) {
+    return null
+  }
+
   return (
     <div>
       <div className="sidebar-title" style={{ color: 'var(--text-muted)' }}>Sponsored</div>
-      {isError && <div style={{ color: 'var(--red)', fontSize: '.82rem' }}>Failed to load partners</div>}
 
       {isLoading ? (
         <div className="aff-sidebar-grid">
           {[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 80, borderRadius: 12 }} />)}
         </div>
-      ) : items.length === 0 ? null : (
+      ) : (
         <div className="aff-sidebar-grid">
           {items.map(aff => (
             <div key={aff.id} className="aff-banner" style={{ background: 'var(--bg-card)' }} onClick={() => handleClick(aff)}>

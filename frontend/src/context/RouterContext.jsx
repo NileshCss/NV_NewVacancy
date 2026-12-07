@@ -9,7 +9,7 @@ const RouterCtx = createContext(null)
 // All valid single-segment routes. Unknown paths fall back to 'home'.
 const KNOWN_PAGES = new Set([
   'home', 'govt-jobs', 'private-jobs', 'internships', 'walk-ins',
-  'companies', 'assistant', 'news', 'affiliates', 'login', 'signup',
+  'companies', 'assistant', 'news', 'offers', 'affiliates', 'login', 'signup',
   'saved-jobs', 'smartmatch', 'admin', 'reset-password', 'exams', 'mock-tests',
   'auth/callback', 'auth/reset-password',
 ])

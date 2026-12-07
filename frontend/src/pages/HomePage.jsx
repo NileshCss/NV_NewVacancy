@@ -27,7 +27,10 @@ export default function HomePage() {
 
   const handleSearch = (e) => {
     e.preventDefault()
-    if (search.trim()) navigate('govt-jobs')
+    const q = search.trim()
+    if (q) {
+      navigate('govt-jobs', { query: `q=${encodeURIComponent(q)}` })
+    }
   }
 
   const handleApplyClick = (job, isSaved) => {

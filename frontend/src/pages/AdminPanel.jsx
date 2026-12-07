@@ -55,6 +55,7 @@ export default function AdminPanel() {
 
   // ── Expiry check state (super admin only) ──────────────────────────
   const [checkingExpiry, setCheckingExpiry] = useState(false)
+  const [expiryResult,   setExpiryResult]   = useState(null)   // last check summary
 
   // ── Subscription panel ────────────────────────────────────────────
   const [subscriptionUserId, setSubscriptionUserId] = useState(null)
@@ -130,16 +131,29 @@ export default function AdminPanel() {
   // ── Manual expiry check (super admin only) ───────────────────────
   const handleExpiryCheck = async () => {
     setCheckingExpiry(true)
+    setExpiryResult(null)
     try {
       const res = await triggerExpiryCheck()
-      if (res.success) {
-        const r = res.results
-        toast(`✅ Expiry check done! Checked: ${r.checked} | Expired: ${r.expired} | Errors: ${r.errors}`, 'success')
+      if (res && res.success) {
+        // Support both result shapes:
+        //   trigger-expiry-check → { checked, expired, errors, skipped }
+        //   run-expire            → { expired, triggeredBy }
+        const r = res.result || res.results || {}
+        const checked = r.checked ?? '?'
+        const expired = r.expired ?? 0
+        const errors  = r.errors  ?? 0
+        const msg = checked === '?'
+          ? `✅ Expiry check complete. ${expired} job(s) marked expired.`
+          : `✅ Checked: ${checked} jobs | Expired: ${expired} | Errors: ${errors}`
+        toast(msg, 'success')
+        setExpiryResult({ checked, expired, errors, ts: new Date().toLocaleTimeString() })
         queryClient.invalidateQueries({ queryKey: ['admin_jobs'] })
         queryClient.invalidateQueries({ queryKey: ['jobs'] })
+      } else {
+        toast((res && res.error) || 'Expiry check reported a failure. No jobs were changed.', 'error')
       }
     } catch (err) {
-      toast(err.message || 'Expiry check failed', 'error')
+      toast(`❌ ${err.message || 'Expiry check failed'}`, 'error')
     } finally {
       setCheckingExpiry(false)
     }
@@ -484,14 +498,24 @@ export default function AdminPanel() {
               <div className="admin-title" style={{ color: 'var(--text-primary)' }}>💼 Manage Jobs</div>
               <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center' }}>
                 {isSuperAdmin && (
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    onClick={handleExpiryCheck}
-                    disabled={checkingExpiry}
-                    title="Scan all scraped jobs and deactivate expired ones"
-                  >
-                    {checkingExpiry ? '🔄 Checking…' : '🗑 Check Expired'}
-                  </button>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '.2rem' }}>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={handleExpiryCheck}
+                      disabled={checkingExpiry}
+                      title="Scan all scraped jobs and deactivate expired ones. This may take up to 90 seconds."
+                      style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}
+                    >
+                      {checkingExpiry
+                        ? <><Spinner /> Checking…</>
+                        : '🗑 Check Expired'}
+                    </button>
+                    {expiryResult && !checkingExpiry && (
+                      <div style={{ fontSize: '.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                        Last run {expiryResult.ts}: {expiryResult.expired} expired
+                      </div>
+                    )}
+                  </div>
                 )}
                 <button className="btn btn-primary btn-sm" onClick={openAddJob}>+ Add Job</button>
               </div>

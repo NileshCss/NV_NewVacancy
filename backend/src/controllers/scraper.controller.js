@@ -21,6 +21,7 @@ const { generateSeoFields }  = require('../services/seo.service');
 const { runDuplicateCheck }  = require('../services/duplicate.service');
 const { detectFakeJob }      = require('../ai/fakeJobDetector.service');
 const { triggerManualCheck } = require('../jobs/expiryJob');
+const { runExpireJobs }       = require('../cron/expireJobs');
 
 // Service-role client for inserts (bypasses RLS)
 const supabase = createClient(
@@ -307,14 +308,57 @@ async function scrapeAndSave(req, res) {
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/admin/trigger-expiry-check
 // Manually run the nightly expiry checker (super-admin only).
+//
+// Runs two complementary expiry strategies:
+//   1. URL-based: re-scrapes source URLs for scraped jobs → detects HTTP 404/410
+//      and AI-detected "applications closed" content.
+//   2. Date-based: expires ALL jobs (scraped or manual) whose last_date < today
+//      in IST. This is the authoritative Supabase UPDATE used by the cron too.
+//
+// Both strategies are idempotent — already-expired jobs are skipped.
 // ─────────────────────────────────────────────────────────────────────────────
 async function manualExpiryCheck(req, res) {
   try {
-    const results = await triggerManualCheck();
-    if (results?.error) {
-      return res.status(409).json({ success: false, error: results.error });
+    const triggeredBy = req.user?.email || 'manual-admin';
+
+    // Strategy 1: URL-based scrape check (scraped jobs only)
+    let urlResults = { checked: 0, expired: 0, errors: 0, skipped: 0 };
+    try {
+      urlResults = await triggerManualCheck();
+      if (urlResults?.error) {
+        // Already running — treat as skipped
+        console.warn('[ExpiryCtrl] URL check skipped (already running):', urlResults.error);
+        urlResults = { checked: 0, expired: 0, errors: 0, skipped: 0, alreadyRunning: true };
+      }
+    } catch (urlErr) {
+      console.error('[ExpiryCtrl] URL-based check failed:', urlErr.message);
+      urlResults.errors = (urlResults.errors || 0) + 1;
     }
-    return res.json({ success: true, results });
+
+    // Strategy 2: Date-based check (ALL jobs with last_date < today IST)
+    let dateResults = { expired: 0 };
+    try {
+      dateResults = await runExpireJobs(triggeredBy);
+      if (dateResults?.error) {
+        console.error('[ExpiryCtrl] Date-based check error:', dateResults.error);
+        dateResults = { expired: 0, error: dateResults.error };
+      }
+    } catch (dateErr) {
+      console.error('[ExpiryCtrl] Date-based check failed:', dateErr.message);
+      dateResults = { expired: 0 };
+    }
+
+    const combined = {
+      checked:        urlResults.checked || 0,
+      expired:        (urlResults.expired || 0) + (dateResults.expired || 0),
+      url_expired:    urlResults.expired  || 0,
+      date_expired:   dateResults.expired || 0,
+      errors:         urlResults.errors   || 0,
+      skipped:        urlResults.skipped  || 0,
+    };
+
+    console.log('[ExpiryCtrl] Combined expiry result:', combined);
+    return res.json({ success: true, result: combined });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }

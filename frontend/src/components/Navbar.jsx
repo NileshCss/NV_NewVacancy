@@ -5,12 +5,12 @@ import { useToast }  from '../context/ToastContext'
 import ThemeToggle   from './ThemeToggle'
 
 const NAV_LINKS = [
-  { id: 'govt-jobs',    label: 'Govt Jobs',    badge: 'HOT' },
-  { id: 'private-jobs', label: 'Private Jobs', badge: null  },
-  { id: 'news',         label: 'News',         badge: null  },
-  { id: 'affiliates',   label: '🎁 Offers',    badge: 'NEW' },
-  { id: 'smartmatch',   label: '🧠 SmartMatch', badge: 'FREE' },
-  { id: 'mock-tests',   label: '📝 Mock Tests', badge: 'FREE' },
+  { id: 'govt-jobs',    icon: null, label: 'Govt Jobs',    badge: 'HOT'  },
+  { id: 'private-jobs', icon: null, label: 'Private Jobs', badge: null   },
+  { id: 'news',         icon: null, label: 'News',         badge: null   },
+  { id: 'offers',       icon: '🎁', label: 'Offers',       badge: 'NEW'  },
+  { id: 'smartmatch',   icon: '🧠', label: 'SmartMatch',   badge: 'FREE' },
+  { id: 'mock-tests',   icon: '📝', label: 'Mock Tests',   badge: 'FREE' },
 ]
 
 export default function Navbar() {
@@ -85,18 +85,24 @@ export default function Navbar() {
           {/* ── Desktop Nav Links ─────────────────────── */}
           <div className="nav-links">
             {NAV_LINKS.map(link => {
-              const isActive = page === link.id || page.startsWith(link.id + '/')
+              const isActive = page === link.id || page.startsWith(link.id + '/') || (link.id === 'offers' && page === 'affiliates')
               return (
-                <div
+                <a
                   key={link.id}
+                  href={`/${link.id}`}
                   className={`nav-link ${isActive ? 'active' : ''}`}
-                  onClick={() => goTo(link.id)}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                    e.preventDefault()
+                    goTo(link.id)
+                  }}
                 >
-                  {link.label}
+                  {link.icon && <span className="nav-link-icon" aria-hidden="true">{link.icon}</span>}
+                  <span className="nav-link-label">{link.label}</span>
                   {link.badge && (
                     <span className="nav-badge">{link.badge}</span>
                   )}
-                </div>
+                </a>
               )
             })}
           </div>
@@ -288,13 +294,20 @@ export default function Navbar() {
           {NAV_LINKS.map(link => {
             const isActive = page === link.id || page.startsWith(link.id + '/')
             return (
-              <div
+              <a
                 key={link.id}
+                href={`/${link.id}`}
                 className={`nav-link ${isActive ? 'active' : ''}`}
-                onClick={() => goTo(link.id)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                  e.preventDefault()
+                  goTo(link.id)
+                }}
               >
-                {link.label}
-              </div>
+                {link.icon && <span className="nav-link-icon" aria-hidden="true">{link.icon}</span>}
+                <span className="nav-link-label">{link.label}</span>
+                {link.badge && <span className="nav-badge">{link.badge}</span>}
+              </a>
             )
           })}
 

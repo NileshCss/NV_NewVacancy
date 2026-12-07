@@ -1,4 +1,5 @@
 import React from 'react'
+import { Bookmark } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { daysLeft, fmtDate, timeAgo } from '../utils/helpers'
@@ -41,18 +42,16 @@ export default function JobCard({ job, onApplyClick }) {
          onClick={() => onApplyClick?.(job, isSaved)}
     >
 
-      {/* Featured badge */}
-      {job.is_featured && (
-        <div className="job-featured-badge" style={{ background: 'var(--brand)' }}>Featured</div>
-      )}
-
-      {/* ── HEADER: category + save ── */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem', marginBottom: '.3rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap' }}>
+      {/* ── HEADER: category, featured badge, deadline + save ── */}
+      <div className="job-card-header">
+        <div className="job-card-badges">
           <span className={`job-cat-tag ${job.category}`}>
             <span className="job-cat-dot" />
             {job.category === 'govt' ? 'Govt Job' : 'Private Job'}
           </span>
+          {job.is_featured && (
+            <span className="job-featured-badge">★ Featured</span>
+          )}
           {dl !== null && dl <= 7 && dl > 0 && (
             <span className="deadline-warn" style={{ color: 'var(--red)' }}>⚡{dl}d left!</span>
           )}
@@ -61,12 +60,14 @@ export default function JobCard({ job, onApplyClick }) {
           )}
         </div>
         <button
+          type="button"
           className={`job-save-btn ${isSaved ? 'saved' : ''}`}
           onClick={handleSave}
-          title={isSaved ? 'Remove saved' : 'Save job'}
-          style={{ flexShrink: 0 }}
+          title={isSaved ? 'Remove from saved jobs' : 'Save job'}
+          aria-label={isSaved ? 'Remove from saved jobs' : 'Save job'}
+          aria-pressed={isSaved}
         >
-          {isSaved ? '🔖' : '🔗'}
+          <Bookmark size={17} strokeWidth={2} fill={isSaved ? 'currentColor' : 'none'} />
         </button>
       </div>
 
@@ -74,10 +75,10 @@ export default function JobCard({ job, onApplyClick }) {
       <div className="job-card-body">
 
         {/* Title — always 2-line clamped, min-height reserved */}
-        <div className="job-title" style={{ color: 'var(--text-primary)' }}>{job.title}</div>
+        <div className="job-title" style={{ color: 'var(--text-primary)' }} title={job.title}>{job.title}</div>
 
         {/* Organisation */}
-        <div className="job-org" style={{ color: 'var(--text-secondary)' }}>
+        <div className="job-org" style={{ color: 'var(--text-secondary)' }} title={[job.organization, job.department].filter(Boolean).join(' • ')}>
           <span>🏢</span>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{job.organization}</span>
           {job.department && (
@@ -88,22 +89,22 @@ export default function JobCard({ job, onApplyClick }) {
         {/* Meta grid — location, posts, date, qualification */}
         <div className="job-meta">
           {(job.state || job.location) && (
-            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }}>
+            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }} title={job.state || job.location}>
               <span>📍</span><span>{job.state || job.location}</span>
             </div>
           )}
           {job.vacancies && (
-            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }}>
+            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }} title={`${job.vacancies.toLocaleString()} posts`}>
               <span>👥</span><span>{job.vacancies.toLocaleString()} posts</span>
             </div>
           )}
           {job.last_date && (
-            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }}>
+            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }} title={`Last date: ${fmtDate(job.last_date)}`}>
               <span>📅</span><span>Last: {fmtDate(job.last_date)}</span>
             </div>
           )}
           {job.qualification && (
-            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }}>
+            <div className="job-meta-item job-meta-qual" style={{ color: 'var(--text-muted)' }} title={job.qualification}>
               <span>🎓</span><span>{job.qualification}</span>
             </div>
           )}

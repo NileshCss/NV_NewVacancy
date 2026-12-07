@@ -1,14 +1,35 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from '../context/RouterContext'
 
+// Re-use the same API base helper that all other frontend calls use.
+// This reads VITE_API_URL from the environment; falls back to localhost
+// in dev only. Detects missing config in production and surfaces a clear
+// error rather than silently failing.
+const getApiBase = () => {
+  let url = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+  url = url.replace(/\/+$/, '')
+  if (!url.endsWith('/api')) url += '/api'
+  return url
+}
+
+const isLocalhost = (url) =>
+  url.includes('localhost') || url.includes('127.0.0.1')
+
+const isProductionOrigin = () =>
+  typeof window !== 'undefined' &&
+  !window.location.hostname.includes('localhost') &&
+  !window.location.hostname.includes('127.0.0.1')
+
+
 export default function JobDetailPage() {
   const { page, navigate } = useRouter()
   // Extract slug from "jobs/:slug"
   const slug = page.split('/')[1]
   
-  const [job, setJob] = useState(null)
+  const [job,     setJob]     = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [error,   setError]   = useState('')
+  const [expired, setExpired] = useState(null)  // { title, organization, last_date }
 
   useEffect(() => {
     if (slug) fetchJob()
@@ -17,24 +38,48 @@ export default function JobDetailPage() {
   const fetchJob = async () => {
     setLoading(true)
     setError('')
+    setExpired(null)
     try {
-      const res = await fetch(`http://localhost:5000/api/jobs/${slug}`)
+      const apiBase = getApiBase()
+      // Guard: in production, if the API URL still points to localhost the
+      // backend is not configured. Show an actionable message instead of a
+      // silent network failure.
+      if (isLocalhost(apiBase) && isProductionOrigin()) {
+        setError(
+          'Job details are unavailable — the backend API is not configured for this environment. ' +
+          'Set VITE_API_URL in the Vercel project settings to your deployed backend URL.'
+        )
+        return
+      }
+
+      const res = await fetch(`${apiBase}/jobs/${slug}`)
       const data = await res.json()
+
+      if (res.status === 410 && data.isExpired) {
+        // Job exists but is expired — show dedicated expired UI
+        setExpired(data.data || {})
+        return
+      }
+
       if (data.success && data.data) {
         setJob(data.data)
       } else {
-        setError('Job not found')
+        setError(data.error || 'Job not found')
       }
     } catch (err) {
-      setError('Failed to fetch job details')
+      setError('Failed to fetch job details. Please check your connection and try again.')
     } finally {
       setLoading(false)
     }
   }
 
   const trackApply = async () => {
+    // Fire-and-forget apply tracking — never blocks the user from applying.
     if (job?.id) {
-      fetch(`http://localhost:5000/api/jobs/${job.id}/apply`, { method: 'POST' }).catch(() => {})
+      const apiBase = getApiBase()
+      if (!isLocalhost(apiBase) || !isProductionOrigin()) {
+        fetch(`${apiBase}/jobs/${job.id}/apply`, { method: 'POST' }).catch(() => {})
+      }
     }
     if (job?.apply_url) {
       window.open(job.apply_url, '_blank')
@@ -45,6 +90,36 @@ export default function JobDetailPage() {
     return (
       <div className="container" style={{ padding: '4rem 1rem' }}>
         <div className="skeleton" style={{ height: 400, borderRadius: 20 }} />
+      </div>
+    )
+  }
+
+  // ── Expired job: show informative message, no apply button ────────────────
+  if (expired !== null) {
+    return (
+      <div className="empty-state" style={{ marginTop: '5rem' }}>
+        <div className="empty-icon">⏰</div>
+        <h3 className="empty-title">This Vacancy Has Expired</h3>
+        {expired.title && (
+          <p style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '.25rem' }}>
+            {expired.title}
+          </p>
+        )}
+        {expired.organization && (
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '.5rem' }}>
+            {expired.organization}
+          </p>
+        )}
+        {expired.last_date && (
+          <p className="empty-text">
+            Application deadline was{' '}
+            <strong>{new Date(expired.last_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
+          </p>
+        )}
+        <p className="empty-text">Applications are no longer being accepted for this position.</p>
+        <button className="btn btn-primary" onClick={() => navigate('home')} style={{ marginTop: '1rem' }}>
+          Browse Open Jobs
+        </button>
       </div>
     )
   }

@@ -23,12 +23,13 @@ const getApiBase = () => {
 }
 
 // ── JOBS ───────────────────────────────────────────────────────
-// Public fetch — only active jobs shown to users
+// Public fetch — only active, non-expired jobs shown to users
 export const fetchJobs = async (category = null) => {
   let query = supabase
     .from('jobs')
     .select('*')
     .eq('is_active', true)
+    .neq('status', 'expired')        // double-guard: exclude jobs marked expired
     .order('posted_at', { ascending: false })
   if (category) query = query.eq('category', category)
   const { data, error } = await query
@@ -482,10 +483,48 @@ export const scrapeJobPreview = async (url) => {
 
 /**
  * Manually trigger the nightly expiry check (super-admin only).
+ *
+ * NOTE: This operation scrapes external URLs with 2-second delays between
+ * requests, so it can take minutes for large job sets. We use a dedicated
+ * 90-second fetch instead of the 2.5-second adminFetch to avoid triggering
+ * the offline-cache bypass and showing a false "Backend server is offline"
+ * warning.
+ *
  * @returns {Promise<{ success: boolean, results: object }>}
  */
-export const triggerExpiryCheck = async () =>
-  adminFetch('/admin/trigger-expiry-check', { method: 'POST' })
+export const triggerExpiryCheck = async () => {
+  const { data: { session } } = await supabase.auth.getSession()
+  const token = session?.access_token
+  const apiBase = getApiBase()
+
+  const controller = new AbortController()
+  // 90 seconds — enough for a reasonable job batch at 2s/job
+  const timeoutId = setTimeout(() => controller.abort(), 90000)
+
+  try {
+    const res = await fetch(`${apiBase}/admin/trigger-expiry-check`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      signal: controller.signal,
+    })
+    clearTimeout(timeoutId)
+
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(json.error || `Request failed (${res.status})`)
+    }
+    return json
+  } catch (err) {
+    clearTimeout(timeoutId)
+    if (err.name === 'AbortError') {
+      throw new Error('Expiry check timed out after 90 seconds. The backend may be processing a very large job set. Check scrape-logs for progress.')
+    }
+    throw err
+  }
+}
 
 
 /**

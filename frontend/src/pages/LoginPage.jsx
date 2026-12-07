@@ -56,6 +56,17 @@ export default function LoginPage() {
     return !!flag
   })
 
+  // Show contextual redirect banner when coming from a gated feature
+  const redirectContext = useMemo(() => {
+    const dest = sessionStorage.getItem('redirectAfterLogin') || ''
+    if (!dest) return null
+    if (dest === 'offers' || dest === 'affiliates') return '🎁 Offers & Deals'
+    if (dest === 'smartmatch') return '🧠 SmartMatch™ Resume Analyzer'
+    if (dest === 'mock-tests' || dest.startsWith('mock-tests/')) return '📝 Mock Tests'
+    if (dest === 'saved-jobs') return '🔖 Saved Jobs'
+    return null
+  }, [])
+
 
   // Redirect already-logged-in users.
   // IMPORTANT: wait for `initialized` + `profile` to be set before deciding
@@ -186,6 +197,14 @@ export default function LoginPage() {
         </div>
 
         <div className="auth-box">
+          {/* Gated feature redirect context banner */}
+          {redirectContext && (
+            <div className="auth-context-banner">
+              <span>🔒</span>
+              <span>Sign in to continue to <strong>{redirectContext}</strong></span>
+            </div>
+          )}
+
           {/* Password reset success banner */}
           {passwordResetSuccess && (
             <div style={{
@@ -208,8 +227,9 @@ export default function LoginPage() {
 
 
           <form onSubmit={handleLogin} noValidate>
-            <FormInput label="Email" error={errors.email}>
+            <FormInput label="Email" error={errors.email} htmlFor="login-email">
               <input
+                id="login-email"
                 className="form-input"
                 type="email"
                 autoComplete="email"
@@ -217,6 +237,7 @@ export default function LoginPage() {
                 value={form.email}
                 onChange={setField('email')}
                 disabled={submitting}
+                aria-invalid={!!errors.email}
                 style={{
                   background:   'var(--bg-input)',
                   color:        'var(--text-primary)',
@@ -227,24 +248,18 @@ export default function LoginPage() {
 
             {/* Password + Forgot-password link */}
             <div className="form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label className="form-label">Password</label>
+              <div className="form-label-row">
+                <label className="form-label" htmlFor="login-password">Password</label>
                 <button
                   type="button"
+                  className="forgot-password-link"
                   onClick={() => { setShowForgotPanel((p) => !p); setForgotEmail(normalizedEmail) }}
-                  style={{
-                    background: 'transparent',
-                    border:     'none',
-                    color:      'var(--brand)',
-                    fontSize:   '.72rem',
-                    cursor:     'pointer',
-                    padding:    0,
-                  }}
                 >
                   Forgot password?
                 </button>
               </div>
               <input
+                id="login-password"
                 className="form-input"
                 type="password"
                 autoComplete="current-password"
@@ -252,17 +267,16 @@ export default function LoginPage() {
                 value={form.password}
                 onChange={setField('password')}
                 disabled={submitting}
+                aria-invalid={!!errors.password}
                 style={{
                   background:  'var(--bg-input)',
                   color:       'var(--text-primary)',
                   borderColor: errors.password ? 'var(--red)' : undefined,
                 }}
               />
-              {errors.password && (
-                <div style={{ color: 'var(--red)', fontSize: '.75rem', marginTop: '.3rem' }}>
-                  {errors.password}
-                </div>
-              )}
+              <div className="form-error" role={errors.password ? 'alert' : undefined} aria-live="polite">
+                {errors.password || ''}
+              </div>
             </div>
 
             <SpinnerBtn loading={submitting} loadingText="Signing in...">

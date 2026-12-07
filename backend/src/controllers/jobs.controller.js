@@ -62,11 +62,12 @@ async function listJobs(req, res) {
       return res.json({ success: true, data: data || [], page: pageNum, limit: perPage });
     }
 
-    // Build filter query
+    // Build filter query — only published, active jobs visible publicly
     let query = supabase
       .from('jobs')
       .select(PUBLIC_JOB_COLUMNS)
       .eq('status', 'published')
+      .eq('is_active', true)           // defense-in-depth: always exclude inactive jobs
       .order('posted_at', { ascending: false })
       .range(offset, offset + perPage - 1);
 
@@ -96,16 +97,40 @@ async function getJobBySlug(req, res) {
   const { slug } = req.params;
 
   try {
-    const { data, error } = await supabase
+    // First, check if job exists at all (regardless of status)
+    const { data: jobAny, error: anyErr } = await supabase
       .from('jobs')
-      .select(PUBLIC_JOB_COLUMNS)
+      .select(PUBLIC_JOB_COLUMNS + ', status, is_active')
       .eq('slug', slug)
-      .eq('status', 'published')
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
+    if (anyErr) throw anyErr;
+
+    // Job does not exist at all
+    if (!jobAny) {
       return res.status(404).json({ success: false, error: 'Job not found' });
     }
+
+    // Job exists but is expired or inactive → 410 Gone
+    if (jobAny.status === 'expired' || jobAny.is_active === false) {
+      return res.status(410).json({
+        success: false,
+        isExpired: true,
+        error: 'This vacancy has expired. Applications are no longer being accepted.',
+        data: {
+          title:        jobAny.title,
+          organization: jobAny.organization,
+          last_date:    jobAny.last_date,
+        },
+      });
+    }
+
+    // Job exists but is pending review / draft → not found for public
+    if (jobAny.status !== 'published') {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+
+    const data = jobAny;
 
     // Increment view count (fire-and-forget)
     supabase.from('jobs')

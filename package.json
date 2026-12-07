@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node backend/src/server.js",
     "dev": "nodemon backend/src/server.js",
+    "test:expiry": "node --test backend/src/cron/expireJobs.test.js",
     "scan-qr": "node backend/scripts/scanQR.js",
     "get-chats": "node backend/scripts/getChats.js"
   },

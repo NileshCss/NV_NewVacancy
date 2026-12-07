@@ -50,16 +50,14 @@ export function GoogleButton({ onClick, disabled }) {
 }
 
 // ── Email / password form field with inline error ─────────────────────────────
-export function FormInput({ label, error, children }) {
+export function FormInput({ label, error, htmlFor, children }) {
   return (
     <div className="form-group">
-      {label && <label className="form-label">{label}</label>}
+      {label && <label className="form-label" htmlFor={htmlFor}>{label}</label>}
       {children}
-      {error && (
-        <div style={{ color: 'var(--red)', fontSize: '.75rem', marginTop: '.3rem' }}>
-          {error}
-        </div>
-      )}
+      <div className="form-error" role={error ? 'alert' : undefined} aria-live="polite">
+        {error || ''}
+      </div>
     </div>
   )
 }

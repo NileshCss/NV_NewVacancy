@@ -119,6 +119,7 @@ export default function App() {
       case 'companies':     return <CompanyDirectoryPage />
       case 'assistant':     return <AssistantPage />
       case 'news':          return <NewsPage />
+      case 'offers':
       case 'affiliates':    return <ProtectedRoute><AffiliatesPage /></ProtectedRoute>
       case 'login':         return <LoginPage />
       case 'signup':        return <SignupPage />
