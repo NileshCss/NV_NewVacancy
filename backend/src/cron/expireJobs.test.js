@@ -43,23 +43,29 @@ const mockSupabase = {
     }),
     update: (payload) => {
       lastUpdateArgs = payload;
-      return {
-        lt: (col, val) => ({
-          in: (col2, vals) => ({
-            not: (col3, op, v) => ({
-              select: (s) => ({
-                then: (cb) => {
-                  const matched = mockSelectData.filter(j => j.last_date && j.last_date < val);
-                  mockUpdateCount += matched.length;
-                  return Promise.resolve(cb({ data: matched, error: mockUpdateError }));
-                },
-              }),
+      const runMatch = (filterExpr) => ({
+        in: (col2, vals) => {
+          const execute = () => {
+            const todayMatch = String(filterExpr || '').match(/last_date\.lt\.(\d{4}-\d{2}-\d{2})/);
+            const cutoff = todayMatch ? todayMatch[1] : filterExpr;
+            const matched = mockSelectData.filter(j => j.last_date && j.last_date < cutoff);
+            mockUpdateCount += matched.length;
+            return { data: matched, error: mockUpdateError };
+          };
+          return {
+            not: () => ({
+              select: () => ({ then: (cb) => Promise.resolve(cb(execute())) }),
             }),
-          }),
-        }),
+            select: () => ({ then: (cb) => Promise.resolve(cb(execute())) }),
+          };
+        },
+      });
+      return {
+        or: (expr) => runMatch(expr),
+        lt: (col, val) => runMatch(val),
       };
     },
-    insert: () => ({ catch: () => {} }),
+    insert: () => Promise.resolve({ data: null, error: null }),
   }),
 };
 

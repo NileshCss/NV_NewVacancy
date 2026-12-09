@@ -39,14 +39,8 @@ async function extractFromPDF(buffer) {
       .replace(/\n{4,}/g, '\n\n\n')   // collapse excess blank lines
       .trim();
 
-    // Debug: log extraction result
-    console.log(
-      `[ResumeParser][PDF] Extracted ${text.length} chars | ` +
-      `Has2024: ${text.includes('2024')} | ` +
-      `HasAugust: ${text.includes('August') || text.includes('Aug')} | ` +
-      `HasPresent: ${/present|current/i.test(text)} | ` +
-      `Preview: ${text.substring(0, 120).replace(/\n/g, ' ')}`
-    );
+    // Log non-PII extraction stats only (never log raw resume text preview)
+    console.log(`[ResumeParser][PDF] Extracted ${text.length} chars`);
 
     if (!text || text.length < 30) {
       throw new Error(

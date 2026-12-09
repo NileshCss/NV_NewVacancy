@@ -31,11 +31,14 @@ router.get('/sitemap.xml', async (req, res) => {
       return res.send(sitemapCache);
     }
 
-    // Fetch all published job slugs
+    // Fetch all published, active, non-expired job slugs
+    const todayIST = new Date(Date.now() + 330 * 60 * 1000).toISOString().split('T')[0];
     const { data: jobs, error } = await supabase
       .from('jobs')
       .select('slug, updated_at')
       .eq('status', 'published')
+      .eq('is_active', true)
+      .or(`last_date.is.null,last_date.gte.${todayIST}`)
       .not('slug', 'is', null)
       .order('updated_at', { ascending: false })
       .limit(10000);

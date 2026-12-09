@@ -206,7 +206,7 @@ export default function AdminScraper() {
             Auto-refreshes every 60s
           </span>
         </div>
-        <table className="admin-table">
+        <table className="admin-table" style={{ minWidth: 680 }}>
           <thead>
             <tr>
               <th>Time (IST)</th>

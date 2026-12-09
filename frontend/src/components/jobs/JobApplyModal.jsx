@@ -119,6 +119,8 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
 
         {/* Close button */}
         <button
+          type="button"
+          aria-label="Close job details"
           onClick={onClose}
           style={{
             position: 'absolute',

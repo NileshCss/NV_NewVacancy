@@ -6,9 +6,9 @@
  * Uses axios for HTTP and cheerio for HTML parsing.
  */
 
-const axios   = require('axios');
 const cheerio = require('cheerio');
 const { cleanScrapedContent, validateContent } = require('./cleanerService');
+const { safeGet } = require('../utils/safeFetch');
 
 const USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36',
@@ -56,7 +56,7 @@ async function scrapeJobUrl(url) {
   }
 
   try {
-    const response = await axios.get(url, {
+    const response = await safeGet(url, {
       headers: {
         'User-Agent': randomAgent(),
         'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8',
@@ -68,7 +68,12 @@ async function scrapeJobUrl(url) {
       maxContentLength: 5 * 1024 * 1024,
     });
 
-    const rawText  = extractText(response.data);
+    const contentType = String(response.headers?.['content-type'] || '').toLowerCase();
+    if (contentType && !contentType.includes('text/') && !contentType.includes('html') && !contentType.includes('xml') && !contentType.includes('json')) {
+      return { success: false, content: '', error: 'Unsupported content type (expected HTML/text)', isLikelyExpired: false };
+    }
+
+    const rawText  = extractText(typeof response.data === 'string' ? response.data : String(response.data || ''));
     const content  = cleanScrapedContent(rawText);
     const validation = validateContent(content);
 

@@ -62,12 +62,14 @@ async function listJobs(req, res) {
       return res.json({ success: true, data: data || [], page: pageNum, limit: perPage });
     }
 
-    // Build filter query — only published, active jobs visible publicly
+    // Build filter query — only published, active, non-expired jobs visible publicly
+    const todayIST = new Date(Date.now() + 330 * 60 * 1000).toISOString().split('T')[0];
     let query = supabase
       .from('jobs')
       .select(PUBLIC_JOB_COLUMNS)
       .eq('status', 'published')
       .eq('is_active', true)           // defense-in-depth: always exclude inactive jobs
+      .or(`last_date.is.null,last_date.gte.${todayIST}`)
       .order('posted_at', { ascending: false })
       .range(offset, offset + perPage - 1);
 
@@ -111,8 +113,10 @@ async function getJobBySlug(req, res) {
       return res.status(404).json({ success: false, error: 'Job not found' });
     }
 
-    // Job exists but is expired or inactive → 410 Gone
-    if (jobAny.status === 'expired' || jobAny.is_active === false) {
+    // Job exists but is expired, inactive, or past last_date IST → 410 Gone
+    const todayIST = new Date(Date.now() + 330 * 60 * 1000).toISOString().split('T')[0];
+    const isPastDeadline = Boolean(jobAny.last_date && String(jobAny.last_date).slice(0, 10) < todayIST);
+    if (jobAny.status === 'expired' || jobAny.is_active === false || isPastDeadline) {
       return res.status(410).json({
         success: false,
         isExpired: true,
@@ -133,18 +137,21 @@ async function getJobBySlug(req, res) {
     const data = jobAny;
 
     // Increment view count (fire-and-forget)
-    supabase.from('jobs')
-      .update({ view_count: (data.view_count || 0) + 1 })
-      .eq('id', data.id)
-      .catch(() => {});
+    Promise.resolve(
+      supabase.from('jobs')
+        .update({ view_count: (data.view_count || 0) + 1 })
+        .eq('id', data.id)
+    ).catch(() => {});
 
     // Log analytics (fire-and-forget)
     const ip = req.ip || req.headers['x-forwarded-for'] || '';
-    supabase.from('analytics').insert({
-      event_type: 'view',
-      job_id:     data.id,
-      ip_hash:    ip.slice(0, 20),
-    }).catch(() => {});
+    Promise.resolve(
+      supabase.from('analytics').insert({
+        event_type: 'view',
+        job_id:     data.id,
+        ip_hash:    ip.slice(0, 20),
+      })
+    ).catch(() => {});
 
     res.json({ success: true, data });
 

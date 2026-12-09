@@ -23,6 +23,7 @@ async function handleExpiredJob(jobId, jobTitle, reason) {
     const { error } = await supabase
       .from('jobs')
       .update({
+        status:       'expired',
         is_active:    false,
         auto_expired: true,
         updated_at:   new Date().toISOString(),
@@ -70,11 +71,17 @@ async function checkAndExpireJobs() {
       try {
         const scrapeResult = await scrapeJobUrl(job.source_url);
 
-        // HTTP 404/410 → definitely expired
-        if (scrapeResult.isLikelyExpired || !scrapeResult.success) {
-          await handleExpiredJob(job.id, job.title, 'http_error');
+        // HTTP 404/410 → definitely expired; transient errors (403/429/5xx/timeouts) must NOT expire a live job
+        if (scrapeResult.isLikelyExpired) {
+          await handleExpiredJob(job.id, job.title, 'http_404_410');
           results.expired++;
-          await new Promise(r => setTimeout(r, 2000)); // respectful delay
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
+        if (!scrapeResult.success) {
+          console.warn(`[ExpiryChecker] Skipping transient fetch failure for "${job.title}": ${scrapeResult.error}`);
+          results.skipped++;
+          await new Promise(r => setTimeout(r, 1500));
           continue;
         }
 

@@ -25,10 +25,10 @@ export default function JobDetailPage() {
   const { page, navigate } = useRouter()
   // Extract slug from "jobs/:slug"
   const slug = page.split('/')[1]
-  
-  const [job,     setJob]     = useState(null)
+
+  const [job, setJob] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error,   setError]   = useState('')
+  const [error, setError] = useState('')
   const [expired, setExpired] = useState(null)  // { title, organization, last_date }
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export default function JobDetailPage() {
     if (job?.id) {
       const apiBase = getApiBase()
       if (!isLocalhost(apiBase) || !isProductionOrigin()) {
-        fetch(`${apiBase}/jobs/${job.id}/apply`, { method: 'POST' }).catch(() => {})
+        fetch(`${apiBase}/jobs/${job.id}/apply`, { method: 'POST' }).catch(() => { })
       }
     }
     if (job?.apply_url) {
@@ -110,7 +110,7 @@ export default function JobDetailPage() {
             {expired.organization}
           </p>
         )}
-        {expired.last_date && (
+        {expired.last_date && !Number.isNaN(new Date(expired.last_date).getTime()) && (
           <p className="empty-text">
             Application deadline was{' '}
             <strong>{new Date(expired.last_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
@@ -147,7 +147,7 @@ export default function JobDetailPage() {
             {job.is_internship && <span className="badge" style={{ background: 'rgba(168,85,247,0.1)', color: '#d8b4fe' }}>Internship</span>}
             <span className="badge badge-blue">{job.category === 'govt' ? 'Government' : 'Private'}</span>
           </div>
-          
+
           <h1 style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>{job.title}</h1>
           <div style={{ fontSize: '1.2rem', color: 'var(--brand-l)', fontWeight: 600, paddingLeft: '0', margin: 0 }}>
             🏢 {job.organization}
@@ -156,10 +156,10 @@ export default function JobDetailPage() {
       </div>
 
       <div className="container" style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '2rem', alignItems: 'start' }}>
-        
+
         {/* MAIN CONTENT */}
         <div style={{ background: 'rgba(22,32,50,0.6)', border: '1px solid var(--white-8)', borderRadius: '20px', padding: '2rem' }}>
-          
+
           {/* META GRID */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2.5rem', background: 'var(--white-5)', padding: '1.5rem', borderRadius: '16px' }}>
             <div>
@@ -222,7 +222,7 @@ export default function JobDetailPage() {
 
           <div style={{ background: 'rgba(22,32,50,0.6)', border: '1px solid var(--white-8)', borderRadius: '16px', padding: '1.5rem' }}>
             <h4 style={{ marginBottom: '1rem', fontSize: '0.9rem', color: 'var(--grey-4)', textTransform: 'uppercase' }}>Job Overview</h4>
-            
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.85rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: 'var(--grey-5)' }}>Posted</span>
@@ -246,7 +246,7 @@ export default function JobDetailPage() {
               </div>
             </div>
           </div>
-          
+
           {/* SEO JSON-LD injection */}
           {job.json_ld && (
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(job.json_ld) }} />

@@ -538,8 +538,17 @@ exports.getMockTestResult = async (req, res) => {
       .single();
 
     if (attErr || !attempt) return res.status(404).json({ success: false, error: 'Attempt not found' });
-    if (attempt.student_id !== studentId && !req.user.role === 'admin' && !req.user.role === 'super_admin') {
+
+    const isAdmin = ['admin', 'super_admin'].includes(req.user.role);
+    if (attempt.student_id !== studentId && !isAdmin) {
       return res.status(403).json({ success: false, error: 'Access denied' });
+    }
+    if (attempt.status !== 'completed' && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: 'Results and answer key are only available after submitting the test',
+        code: 'ATTEMPT_IN_PROGRESS',
+      });
     }
 
     // 2. Fetch all questions with correct answers & explanations

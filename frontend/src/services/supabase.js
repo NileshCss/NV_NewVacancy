@@ -8,10 +8,36 @@ export function isSupabaseConfigured() {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 }
 
+// Timeout-guarded fetch so no Supabase query or auth call can hang indefinitely
+const SUPABASE_FETCH_TIMEOUT_MS = 12000
+const fetchWithTimeout = (input, init = {}) => {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), SUPABASE_FETCH_TIMEOUT_MS)
+
+  if (init.signal) {
+    if (init.signal.aborted) {
+      clearTimeout(timeoutId)
+      controller.abort()
+    } else {
+      init.signal.addEventListener('abort', () => controller.abort(), { once: true })
+    }
+  }
+
+  return fetch(input, { ...init, signal: controller.signal })
+    .catch((err) => {
+      if (err?.name === 'AbortError') {
+        throw new Error('Database request timed out. Please check your connection and retry.')
+      }
+      throw err
+    })
+    .finally(() => clearTimeout(timeoutId))
+}
+
 // Create a real client only when configured; otherwise a dummy stub
 // so importing this module never crashes the app.
 export const supabase = isSupabaseConfigured()
   ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { fetch: fetchWithTimeout },
       auth: {
         autoRefreshToken:   true,
         persistSession:     true,
@@ -27,7 +53,7 @@ export const supabase = isSupabaseConfigured()
 export const createFreshClient = (accessToken) => {
   const headers = accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
   return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers },
+    global: { headers, fetch: fetchWithTimeout },
     auth: {
       persistSession: false, // Ephemeral client, don't overlap with global storage
       autoRefreshToken: false,

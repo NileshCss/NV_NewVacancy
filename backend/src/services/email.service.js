@@ -34,6 +34,9 @@ function getTransporter() {
     host:   process.env.SMTP_HOST || 'smtp.gmail.com',
     port:   parseInt(process.env.SMTP_PORT || '587', 10),
     secure: false,
+    connectionTimeout: 10000,
+    greetingTimeout:   10000,
+    socketTimeout:     20000,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
@@ -41,6 +44,24 @@ function getTransporter() {
   });
 
   return _transporter;
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeHref(url) {
+  try {
+    const p = new URL(url);
+    return ['http:', 'https:'].includes(p.protocol) ? p.toString() : SITE_URL;
+  } catch {
+    return SITE_URL;
+  }
 }
 
 /**
@@ -51,14 +72,15 @@ function buildDigestHtml(jobs, type = 'daily') {
   const title   = type === 'weekly' ? '📊 Weekly Job Digest' : '📢 Daily Job Digest';
 
   const jobRows = jobs.slice(0, 15).map(job => {
-    const jobUrl = job.slug ? `${SITE_URL}/jobs/${job.slug}` : (job.apply_url || SITE_URL);
+    const rawUrl = job.slug ? `${SITE_URL}/jobs/${encodeURIComponent(job.slug)}` : (job.apply_url || SITE_URL);
+    const jobUrl = escapeHtml(safeHref(rawUrl));
     return `
       <tr style="border-bottom:1px solid #e5e7eb">
         <td style="padding:12px 8px">
-          <a href="${jobUrl}" style="color:#6366f1;font-weight:bold;text-decoration:none">${job.title || ''}</a><br>
-          <span style="color:#6b7280;font-size:13px">${job.organization || ''} · ${job.location || ''}</span>
+          <a href="${jobUrl}" style="color:#6366f1;font-weight:bold;text-decoration:none">${escapeHtml(job.title)}</a><br>
+          <span style="color:#6b7280;font-size:13px">${escapeHtml(job.organization)} · ${escapeHtml(job.location)}</span>
         </td>
-        <td style="padding:12px 8px;color:#374151;font-size:13px">${job.salary_range || 'Not disclosed'}</td>
+        <td style="padding:12px 8px;color:#374151;font-size:13px">${escapeHtml(job.salary_range || 'Not disclosed')}</td>
         <td style="padding:12px 8px">
           <a href="${jobUrl}" style="background:#6366f1;color:#fff;padding:6px 14px;border-radius:6px;text-decoration:none;font-size:13px">Apply</a>
         </td>
@@ -115,9 +137,11 @@ async function sendDigestEmail(recipients, jobs, type = 'daily') {
     : `📢 ${jobs.length} New Jobs Today | NewVacancy Daily Digest`;
 
   try {
+    const fromAddr = process.env.EMAIL_FROM || `NewVacancy <${process.env.SMTP_USER}>`;
     await transporter.sendMail({
-      from:    process.env.EMAIL_FROM || `NewVacancy <${process.env.SMTP_USER}>`,
-      to:      recipients.join(', '),
+      from:    fromAddr,
+      to:      fromAddr,
+      bcc:     recipients,
       subject,
       html:    buildDigestHtml(jobs, type),
     });

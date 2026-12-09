@@ -281,8 +281,11 @@ export default function Navbar() {
 
             {/* Mobile menu toggle */}
             <button
+              type="button"
               className="mobile-menu-btn"
               onClick={() => setMobileOpen(o => !o)}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
             >
               {mobileOpen ? '✕' : '☰'}
             </button>

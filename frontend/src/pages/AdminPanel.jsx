@@ -83,7 +83,7 @@ export default function AdminPanel() {
     getDashboardStats()
       .then(stats => setDashStats(stats))
       .catch(err  => console.error('Stats error:', err.message))
-  }, [isAdmin])
+  }, [isAdmin, jobs.length, news.length, affs.length, users.length])
 
   // ─────────────────────────────────────────────────────
   // All hooks above – early returns are safe from here
@@ -265,11 +265,12 @@ export default function AdminPanel() {
     { id: 'scraper',         label: 'AI Scraper' },
     { id: 'whatsapp',        label: 'WhatsApp' },
   ]
+  const activeJobsCount = jobs.filter(j => j.is_active !== false).length
   const STATS = [
-    { icon: Briefcase, val: dashStats.totalJobs,       label: 'Total Jobs' },
-    { icon: Newspaper, val: dashStats.totalNews,       label: 'News Articles' },
-    { icon: Gift,      val: dashStats.totalAffiliates, label: 'Affiliates' },
-    { icon: Users,     val: dashStats.totalUsers,      label: 'Total Users' },
+    { icon: Briefcase, val: jobs.length || dashStats.totalJobs,       label: 'Total Jobs',    badge: activeJobsCount > 0 ? `${activeJobsCount} Active` : 'Jobs' },
+    { icon: Newspaper, val: news.length || dashStats.totalNews,       label: 'News Articles', badge: 'Published' },
+    { icon: Gift,      val: affs.length || dashStats.totalAffiliates, label: 'Affiliates',    badge: 'Partners' },
+    { icon: Users,     val: users.length || dashStats.totalUsers,     label: 'Total Users',   badge: 'Registered' },
   ]
 
   // ── Sub-components ────────────────────────────────────────────
@@ -409,7 +410,7 @@ export default function AdminPanel() {
                         <StatIcon size={20} strokeWidth={1.9} aria-hidden="true" />
                       </span>
                       <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-500 border border-orange-500/20">
-                        Stats
+                        {s.badge}
                       </span>
                     </div>
                     <div>
@@ -739,7 +740,7 @@ export default function AdminPanel() {
           <div className="modal" style={{ background: 'var(--bg-surface)' }}>
             <div className="modal-header">
               <div className="modal-title" style={{ color: 'var(--text-primary)' }}>{editNewsId ? '✏️ Edit Article' : '➕ Add Article'}</div>
-              <button className="modal-close" onClick={closeNewsModal}>✕</button>
+              <button type="button" className="modal-close" aria-label="Close modal" onClick={closeNewsModal}>✕</button>
             </div>
             <ErrBanner mut={newsMut} />
             <form onSubmit={saveNews}>

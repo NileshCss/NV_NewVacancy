@@ -22,14 +22,19 @@ const getApiBase = () => {
   return url
 }
 
+// Helper: current YYYY-MM-DD in Asia/Kolkata (IST = UTC+5:30)
+const getTodayIST = () => new Date(Date.now() + 330 * 60 * 1000).toISOString().split('T')[0]
+
 // ── JOBS ───────────────────────────────────────────────────────
-// Public fetch — only active, non-expired jobs shown to users
+// Public fetch — only published, active, non-expired jobs shown to users
 export const fetchJobs = async (category = null) => {
+  const todayIST = getTodayIST()
   let query = supabase
     .from('jobs')
     .select('*')
+    .eq('status', 'published')
     .eq('is_active', true)
-    .neq('status', 'expired')        // double-guard: exclude jobs marked expired
+    .or(`last_date.is.null,last_date.gte.${todayIST}`)
     .order('posted_at', { ascending: false })
   if (category) query = query.eq('category', category)
   const { data, error } = await query
@@ -62,12 +67,15 @@ export const fetchAllJobs = async (category = null) => {
   return data ?? []
 }
 
-// Lightweight fetch for AI analysis — only needed fields, max 50 jobs
+// Lightweight fetch for AI analysis — only published, active, non-expired jobs, max 50
 export const fetchJobsForAI = async (category = null) => {
+  const todayIST = getTodayIST()
   let query = supabase
     .from('jobs')
     .select('id, title, organization, category, location, salary_range, tags, last_date, apply_url, qualification, department')
+    .eq('status', 'published')
     .eq('is_active', true)
+    .or(`last_date.is.null,last_date.gte.${todayIST}`)
     .order('posted_at', { ascending: false })
     .limit(50)
   if (category) query = query.eq('category', category)

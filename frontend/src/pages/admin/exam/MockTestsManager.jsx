@@ -10,9 +10,9 @@ import toast from 'react-hot-toast'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 const STATUS_COLORS = {
-  draft:     { bg: 'bg-gray-100 dark:bg-gray-800',   text: 'text-gray-600 dark:text-gray-300' },
+  draft: { bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-gray-600 dark:text-gray-300' },
   published: { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-700 dark:text-green-300' },
-  expired:   { bg: 'bg-red-100 dark:bg-red-900/30',  text: 'text-red-700 dark:text-red-300' },
+  expired: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-700 dark:text-red-300' },
 }
 const fmtDate = (dt) => dt ? new Date(dt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 
@@ -116,12 +116,12 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
   const [publishErrors, setPublishErrors] = useState([])
 
   useEffect(() => {
-    fetchExams().then(setExams).catch(() => {})
+    fetchExams().then(setExams).catch(() => { })
   }, [])
 
   useEffect(() => {
     if (!form.exam_id) return
-    fetchSubjects(form.exam_id).then(setSubjects).catch(() => {})
+    fetchSubjects(form.exam_id).then(setSubjects).catch(() => { })
     // Only reset dependent fields when the user manually changes the exam (not during initial load)
     if (!isInitialLoad.current) {
       setForm(f => ({ ...f, subject_id: '', chapter_id: '' }))
@@ -130,7 +130,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
 
   useEffect(() => {
     if (!form.subject_id) return
-    fetchChapters(form.subject_id).then(setChapters).catch(() => {})
+    fetchChapters(form.subject_id).then(setChapters).catch(() => { })
     // Only reset chapter when user manually changes subject (not during initial load)
     if (!isInitialLoad.current) {
       setForm(f => ({ ...f, chapter_id: '' }))
@@ -218,7 +218,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
       toast.error('All visible questions are already added')
       return
     }
-    
+
     const totalNewCount = selectedQuestions.length + toAdd.length
     const targetCount = parseInt(form.total_questions) || 0
     if (targetCount > 0 && totalNewCount > targetCount) {
@@ -258,7 +258,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
   const moveQuestion = (index, direction) => {
     const newList = [...selectedQuestions]
     const swapIdx = direction === 'up' ? index - 1 : index + 1
-    ;[newList[index], newList[swapIdx]] = [newList[swapIdx], newList[index]]
+      ;[newList[index], newList[swapIdx]] = [newList[swapIdx], newList[index]]
     setSelectedQuestions(newList.map((q, i) => ({ ...q, display_order: i })))
   }
 
@@ -739,7 +739,7 @@ export default function MockTestsManager() {
     } finally { setLoading(false) }
   }
 
-  useEffect(() => { fetchExams().then(setExams).catch(() => {}) }, [])
+  useEffect(() => { fetchExams().then(setExams).catch(() => { }) }, [])
   useEffect(() => { if (builderTestId === undefined) loadTests() }, [filters, builderTestId])
 
   const handleDelete = async (id, name) => {
@@ -818,7 +818,7 @@ export default function MockTestsManager() {
       </div>
 
       {/* Table */}
-      <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-hidden">
+      <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-x-auto">
         {loading ? (
           <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
             <Loader2 className="animate-spin text-orange-500" size={24} />

@@ -56,7 +56,7 @@ export default function AdminSidebar({ currentSection, onSelectSection }) {
   return (
     <aside className="hidden lg:flex sticky top-16 left-0 z-30 w-64 shrink-0 h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] bg-[var(--bg-card)] border-r border-[var(--border)] flex-col select-none">
       {/* Scrollable Desktop Navigation Sections */}
-      <nav aria-label="Admin navigation" className="flex-1 min-h-0 overflow-y-auto px-3 py-3.5 pb-6 space-y-4">
+      <nav aria-label="Admin navigation" className="flex-1 min-h-0 overflow-y-auto px-3 py-3 pb-5 space-y-3">
         {SIDEBAR_SECTIONS.map((sec, idx) => (
           <div key={idx} className="space-y-1">
             <div className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
@@ -73,7 +73,7 @@ export default function AdminSidebar({ currentSection, onSelectSection }) {
                     key={item.id}
                     onClick={() => onSelectSection(item.id)}
                     className={`
-                      w-full px-2.5 py-2 rounded-xl text-xs font-semibold
+                      w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold
                       flex items-center gap-2.5 transition-all cursor-pointer
                       ${isActive
                         ? 'bg-orange-500/10 text-orange-500 font-bold border border-orange-500/20 shadow-xs'

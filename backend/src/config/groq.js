@@ -21,6 +21,8 @@ if (!process.env.GROQ_API_KEY) {
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY || '',
+  timeout: 30000,
+  maxRetries: 2,
 });
 
 // Best model for structured JSON extraction

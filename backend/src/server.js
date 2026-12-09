@@ -26,7 +26,6 @@ const mockTestsRoutes      = require('./routes/exam/mockTests.routes');
 const subscriptionRoutes   = require('./routes/subscription.routes');
 const sitemapRoutes    = require('./routes/sitemap');
 const whatsappService  = require('./services/whatsappService');
-const { startExpiryJob }          = require('./jobs/expiryJob');
 const { startScrapeJob }          = require('./cron/scrapeScheduler');
 const { startExpireJobsCron }     = require('./cron/expireJobs');
 const { startDailyDigestCron }    = require('./cron/dailyDigest');
@@ -52,15 +51,15 @@ app.use(cors({
     callback(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true,
-  methods:     ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods:     ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }));
 
 // ── Request logging ──────────────────────────────────────────────────────────
 app.use(morgan('[:date[iso]] :method :url :status :response-time ms'));
 
 // ── Body parsers ─────────────────────────────────────────────────────────────
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/api/smartmatch', smartmatchRoutes);
@@ -81,14 +80,13 @@ app.use('/api/exam/mock-tests',  mockTestsRoutes);
 app.use('/api/subscription',     subscriptionRoutes);
 app.use('/',               sitemapRoutes);   // /sitemap.xml, /robots.txt
 
-// ── Health check ──────────────────────────────────────────────────────────────
+// ── Health check (sanitized — no internal WhatsApp details on public endpoint) ─
 app.get('/health', (req, res) => {
   res.json({
     status:   'ok',
     service:  'NewVacancy Backend',
     version:  '2.1.0',
     time:     new Date().toISOString(),
-    whatsapp: whatsappService.getStatus(),
   });
 });
 
@@ -110,6 +108,9 @@ app.use((err, req, res, next) => {
   });
 });
 
+let httpServer = null;
+const cronTasks = [];
+
 // ── Start server ──────────────────────────────────────────────────────────────
 async function startServer() {
   // WhatsApp init is non-blocking — HTTP server starts regardless
@@ -119,31 +120,40 @@ async function startServer() {
     );
   }
 
-  app.listen(PORT, () => {
+  httpServer = app.listen(PORT, () => {
     logger.info(`[Server] NewVacancy Backend running on port ${PORT}`);
     logger.info(`[Server] Environment: ${process.env.NODE_ENV || 'development'}`);
     logger.info(`[Server] WhatsApp:    ${process.env.WHATSAPP_ENABLED === 'true' ? 'enabled' : 'disabled'}`);
     console.log(`\n🚀  NewVacancy API  →  http://localhost:${PORT}`);
     console.log(`📱  WhatsApp: ${process.env.WHATSAPP_ENABLED === 'true' ? 'initialising…' : 'disabled'}\n`);
 
-    // Start all cron jobs
-    startExpiryJob();           // legacy nightly expiry (keeps backward compat)
-    startExpireJobsCron();      // new enhanced expiry cron
-    startScrapeJob();           // hourly auto-scraper
-    startDailyDigestCron();     // 8 AM IST daily digest
-    startWeeklyDigestCron();    // Monday 9 AM IST weekly digest
+    // Start single canonical expiry cron + scrape & digest crons
+    const tasks = [
+      startExpireJobsCron(),      // canonical 12:05 AM IST date-based expiry
+      startScrapeJob(),           // hourly auto-scraper
+      startDailyDigestCron(),     // 8:00 AM IST daily digest
+      startWeeklyDigestCron(),    // Monday 9:00 AM IST weekly digest
+    ].filter(Boolean);
+    cronTasks.push(...tasks);
   });
 }
 
 // ── Graceful shutdown ─────────────────────────────────────────────────────────
 async function shutdown(signal) {
   logger.info(`[Server] ${signal} — shutting down gracefully…`);
+  cronTasks.forEach(t => { try { t.stop?.(); } catch {} });
+  if (httpServer) {
+    await new Promise(resolve => httpServer.close(resolve));
+  }
   await whatsappService.destroy();
   process.exit(0);
 }
 
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT',  () => shutdown('SIGINT'));
+process.on('unhandledRejection', (reason) => {
+  logger.error('[Server] Unhandled promise rejection', { error: reason?.message || String(reason) });
+});
 
 startServer();
 

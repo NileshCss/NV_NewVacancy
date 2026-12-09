@@ -18,19 +18,48 @@ async function authenticate(req, res, next) {
     }
 
     const token = header.slice(7);
+    let userId = null;
+    let userEmail = null;
 
     // Try Supabase JWT first
     const { data: { user }, error } =
       await supabase.auth.getUser(token);
 
     if (!error && user) {
-      req.user = { id: user.id, email: user.email };
-      return next();
+      userId = user.id;
+      userEmail = user.email;
+    } else if (process.env.JWT_SECRET) {
+      // Fallback: local JWT with explicit HS256 algorithm
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+      userId = decoded.sub || decoded.id;
+      userEmail = decoded.email;
+    } else {
+      throw new Error('Invalid or expired token');
     }
 
-    // Fallback: local JWT
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = { id: decoded.sub || decoded.id, email: decoded.email };
+    // Enforce account suspension (is_blocked)
+    const { data: profile, error: profErr } = await supabase
+      .from('profiles')
+      .select('id, role, is_blocked')
+      .eq('id', userId)
+      .single();
+
+    if (profErr && profErr.code !== 'PGRST116') {
+      return res.status(503).json({
+        success: false,
+        error:   'Unable to verify account status',
+        code:    'AUTH_UNAVAILABLE',
+      });
+    }
+    if (profile?.is_blocked) {
+      return res.status(403).json({
+        success: false,
+        error:   'Account suspended',
+        code:    'ACCOUNT_BLOCKED',
+      });
+    }
+
+    req.user = { id: userId, email: userEmail, role: profile?.role || 'user' };
     next();
 
   } catch (err) {
@@ -72,11 +101,17 @@ async function requireAdmin(req, res, next) {
     }
     const { data: profile } = await supabase
       .from('profiles')
-      .select('role')
+      .select('role, is_blocked')
       .eq('id', req.user.id)
       .single();
 
-    if (profile?.role !== 'admin') {
+    if (profile?.is_blocked) {
+      return res.status(403).json({
+        success: false, error: 'Account suspended', code: 'ACCOUNT_BLOCKED'
+      });
+    }
+
+    if (!['admin', 'super_admin'].includes(profile?.role)) {
       return res.status(403).json({
         success: false, error: 'Admin access required', code: 'FORBIDDEN'
       });
