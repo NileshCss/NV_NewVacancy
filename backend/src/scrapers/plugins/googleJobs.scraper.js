@@ -13,12 +13,9 @@
 const cheerio     = require('cheerio');
 const BaseScraper = require('../base/BaseScraper');
 
-const JSONLD_CAREER_PAGES = [
-  'https://boards.greenhouse.io/search#.json?q=fresher&country_codes%5B%5D=IN',
-  'https://jobs.lever.co/search?location=India',
-  'https://wellfound.com/jobs?role=software-engineer&location=India',
-  'https://www.linkedin.com/jobs/search/?keywords=fresher&location=India&f_E=1',
-];
+// Removed invalid Greenhouse fragment URL, 404 Lever search URL, and LinkedIn/Wellfound (ToS/bot-gated).
+// Add verified public pages embedding JSON-LD JobPosting schema here.
+const JSONLD_CAREER_PAGES = [];
 
 class GoogleJobsScraper extends BaseScraper {
   getSourceName() { return 'google-jobs-jsonld'; }
@@ -81,6 +78,10 @@ class GoogleJobsScraper extends BaseScraper {
   // Override run() to handle multiple JSON-LD jobs per page
   async run() {
     const sourceName = this.getSourceName();
+    if (JSONLD_CAREER_PAGES.length === 0) {
+      console.warn('[GoogleJobs] No active JSON-LD sources configured');
+      return { source: sourceName, urls: [], rawJobs: [], errors: 0 };
+    }
     const rawJobs    = [];
     let errors       = 0;
 

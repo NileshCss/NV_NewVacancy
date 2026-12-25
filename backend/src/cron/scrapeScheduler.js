@@ -219,6 +219,18 @@ async function runAllScrapers({ force = false } = {}) {
   const globalStats = { inserted: 0, skipped: 0, flagged: 0, errors: 0 };
 
   try {
+    // Preflight DB check: fail loudly instead of silently scraping when SUPABASE_SERVICE_KEY is invalid
+    // (Use GET .select('id').limit(1) rather than head:true so PostgREST returns the JSON error message)
+    const { error: dbCheckErr } = await supabase
+      .from('jobs')
+      .select('id')
+      .limit(1);
+    if (dbCheckErr) {
+      const msg = dbCheckErr.message || dbCheckErr.details || dbCheckErr.code || 'Invalid API key or database unavailable';
+      console.error('[ScrapeScheduler] Database credentials invalid — check SUPABASE_SERVICE_KEY:', msg);
+      return { skipped: true, reason: 'db_unavailable', error: msg };
+    }
+
     const scrapers = registry.getAll();
     if (scrapers.length === 0) {
       console.warn('[ScrapeScheduler] No scrapers registered');

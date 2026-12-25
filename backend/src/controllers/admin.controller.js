@@ -96,6 +96,22 @@ async function triggerScrapers(req, res) {
       });
     }
 
+    // Preflight DB check: surface invalid service-role key immediately instead of silent background failure
+    // (Use GET .select('id').limit(1) rather than head:true so PostgREST returns the JSON error message)
+    const { error: dbCheckErr } = await supabase
+      .from('jobs')
+      .select('id')
+      .limit(1);
+    if (dbCheckErr) {
+      const msg = dbCheckErr.message || dbCheckErr.details || dbCheckErr.code || 'Invalid API key';
+      console.error('[AdminCtrl] Scraper preflight DB check failed:', msg);
+      return res.status(503).json({
+        success: false,
+        code:    'DB_CREDENTIALS_INVALID',
+        error:   'Backend cannot write to the database. Update SUPABASE_SERVICE_KEY in the backend environment and restart.',
+      });
+    }
+
     res.json({ success: true, message: 'Scraper run started in background. Check /api/admin/scrape-logs for results.' });
     // Manual admin/workflow trigger runs even if hourly cron is paused (force: true)
     runAllScrapers({ force: true }).catch(err =>

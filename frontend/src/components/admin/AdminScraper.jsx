@@ -36,18 +36,24 @@ export default function AdminScraper() {
       ])
 
       let anySucceeded = false
+      let logsErrMsg = null
       if (statsRes.status === 'fulfilled' && statsRes.value.ok) {
-        const statsJson = await statsRes.value.json()
+        const statsJson = await statsRes.value.json().catch(() => ({}))
         if (statsJson.success) { setStats(statsJson.data); anySucceeded = true }
       }
 
-      if (logsRes.status === 'fulfilled' && logsRes.value.ok) {
-        const logsJson = await logsRes.value.json()
-        if (logsJson.success) { setLogs(logsJson.data || []); anySucceeded = true }
+      if (logsRes.status === 'fulfilled') {
+        const logsJson = await logsRes.value.json().catch(() => ({}))
+        if (logsRes.value.ok && logsJson.success) {
+          setLogs(logsJson.data || [])
+          anySucceeded = true
+        } else if (logsJson?.error) {
+          logsErrMsg = logsJson.error
+        }
       }
 
       if (!anySucceeded) {
-        setFetchError('Could not reach the scraper backend service. Ensure the backend server is running and try again.')
+        setFetchError(logsErrMsg || 'Could not reach the scraper backend service. Ensure the backend server is running and try again.')
       }
     } catch (err) {
       console.error('[AdminScraper] fetchData error:', err.message)

@@ -12,14 +12,13 @@
 const cheerio     = require('cheerio');
 const BaseScraper = require('../base/BaseScraper');
 
-// Public category URLs that appear in the sitemap
+// Active category listing URLs on Freshersworld
 const LISTING_URLS = [
-  'https://www.freshersworld.com/jobs/fresher-jobs',
-  'https://www.freshersworld.com/jobs/it-fresher-jobs',
-  'https://www.freshersworld.com/jobs/bca-fresher-jobs',
-  'https://www.freshersworld.com/jobs/mca-fresher-jobs',
-  'https://www.freshersworld.com/jobs/btech-fresher-jobs',
-  'https://www.freshersworld.com/jobs/off-campus-drives',
+  'https://www.freshersworld.com/jobs/category/it-software-job-vacancies',
+  'https://www.freshersworld.com/jobs/category/bsc-bca-bbm-job-vacancies',
+  'https://www.freshersworld.com/jobs/category/core-technical-job-vacancies',
+  'https://www.freshersworld.com/jobs/category/walkin-job-vacancies',
+  'https://www.freshersworld.com/jobs/category/internship-job-vacancies',
 ];
 
 class FreshersworldScraper extends BaseScraper {
@@ -39,14 +38,17 @@ class FreshersworldScraper extends BaseScraper {
         const html = await this.fetchHtml(listUrl);
         const $    = cheerio.load(html);
 
-        // Freshersworld job cards typically have links in this pattern
+        // Freshersworld detail links follow /jobs/<slug>-<numericId>
         const links = [];
-        $('a[href*="/jobs/jobdetail/"]').each((_, el) => {
-          const href = $(el).attr('href') || '';
+        $('a[href*="/jobs/"]').each((_, el) => {
+          const href = ($(el).attr('href') || '').trim();
+          if (!href) return;
           const full = href.startsWith('http')
             ? href
-            : `https://www.freshersworld.com${href}`;
-          if (!links.includes(full)) links.push(full);
+            : `https://www.freshersworld.com${href.startsWith('/') ? '' : '/'}${href}`;
+          if (/^https?:\/\/(?:www\.)?freshersworld\.com\/jobs\/[a-z0-9-]+-\d+\/?$/i.test(full) && !links.includes(full)) {
+            links.push(full);
+          }
         });
 
         console.log(`[Freshersworld] ${listUrl}: ${links.length} job links`);
@@ -74,13 +76,17 @@ class FreshersworldScraper extends BaseScraper {
     let text = '';
     for (const sel of selectors) {
       const el = $(sel).first();
-      if (el.length && el.text().trim().length > 100) {
-        text = el.text().trim();
+      const t = el.text().replace(/\s+/g, ' ').trim();
+      if (el.length && t.length > 300) {
+        text = t;
         break;
       }
     }
 
-    if (!text) text = $('body').text().replace(/\s+/g, ' ').trim();
+    if (text.length < 300) {
+      const bodyText = $('body').text().replace(/\s+/g, ' ').trim();
+      if (bodyText.length > text.length) text = bodyText;
+    }
     if (text.length < 80) return null;
 
     return { rawText: text.slice(0, 8000), url, sourceType: 'freshersworld' };

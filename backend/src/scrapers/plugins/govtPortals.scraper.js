@@ -17,22 +17,10 @@ const BaseScraper = require('../base/BaseScraper');
 
 const GOVT_SOURCES = [
   {
-    name:     'ncs.gov.in',
-    listUrl:  'https://www.ncs.gov.in/jobseeker/Pages/JobSearch.aspx',
-    linkSel:  'a[href*="JobDetail"]',
-    baseUrl:  'https://www.ncs.gov.in',
-  },
-  {
-    name:     'employment.gov.in',
-    listUrl:  'https://employment.gov.in/',
-    linkSel:  'a[href*="vacancy"], a[href*="jobs"], a.job-link',
-    baseUrl:  'https://employment.gov.in',
-  },
-  {
-    // Sarkari result — public aggregator, CC-indexed
+    // Sarkari result — public aggregator listing page
     name:    'sarkariresult',
-    listUrl: 'https://www.sarkariresult.com/',
-    linkSel: '.post-content a, .content a[href*="sarkariresult"]',
+    listUrl: 'https://www.sarkariresult.com/latestjob/',
+    linkSel: '.sarkari-quick-list a[href], #post a[href], ul li a[href]',
     baseUrl: 'https://www.sarkariresult.com',
   },
 ];
@@ -63,8 +51,12 @@ class GovtPortalsScraper extends BaseScraper {
           if (href.startsWith('/')) href = source.baseUrl + href;
           if (!href.startsWith('http')) return;
 
-          // Filter to job-related URLs only
-          if (/vacancy|jobs?|recruitment|notification|result|apply/i.test(href)) {
+          // Filter to current job-post URLs (year-prefixed posts like /2026/... or explicit vacancy/recruitment paths)
+          const isYearPost = /^https?:\/\/(?:www\.)?sarkariresult\.com\/202[5-9]\/[a-z0-9-]+\/?$/i.test(href);
+          const isJobPath  = /vacancy|jobs?|recruitment|notification|online-form|apply/i.test(href)
+            && !/\/(latestjob|result|admitcard|answerkey|syllabus|admission)\/?$/i.test(href)
+            && !/play\.google\.com|telegram|whatsapp|youtube|facebook|instagram|twitter/i.test(href);
+          if (isYearPost || isJobPath) {
             if (!links.includes(href)) links.push(href);
           }
         });
