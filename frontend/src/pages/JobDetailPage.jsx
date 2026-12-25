@@ -1,16 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from '../context/RouterContext'
-
-// Re-use the same API base helper that all other frontend calls use.
-// This reads VITE_API_URL from the environment; falls back to localhost
-// in dev only. Detects missing config in production and surfaces a clear
-// error rather than silently failing.
-const getApiBase = () => {
-  let url = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-  url = url.replace(/\/+$/, '')
-  if (!url.endsWith('/api')) url += '/api'
-  return url
-}
+import { getApiBase } from '../services/api'
 
 const isLocalhost = (url) =>
   url.includes('localhost') || url.includes('127.0.0.1')

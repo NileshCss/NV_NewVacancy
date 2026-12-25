@@ -3,6 +3,8 @@
 // Always load backend/.env regardless of invocation directory
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 
+const path         = require('path');
+const fs           = require('fs');
 const express      = require('express');
 const cors         = require('cors');
 const helmet       = require('helmet');
@@ -36,18 +38,26 @@ const app  = express();
 const PORT = process.env.PORT || 5000;
 
 // ── Security middleware ──────────────────────────────────────────────────────
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(helmet({
+  contentSecurityPolicy: false, // allow React SPA inline styles, Google Fonts, and Supabase calls
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
 
 const ALLOWED_ORIGINS = [
-  process.env.FRONTEND_URL || 'http://localhost:5173',
+  process.env.FRONTEND_URL,
+  'https://www.newvacancy.live',
+  'https://newvacancy.live',
+  `http://localhost:${PORT}`,
   'http://localhost:5173',
   'http://localhost:5174', // Vite fallback port when 5173 is occupied
-];
+].filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (curl, Postman) and whitelisted origins
-    if (!origin || ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+    // Allow same-origin/server-to-server requests (no origin) and whitelisted origins
+    if (!origin || ALLOWED_ORIGINS.includes(origin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
+      return callback(null, true);
+    }
     callback(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true,
@@ -90,7 +100,28 @@ app.get('/health', (req, res) => {
   });
 });
 
-// ── 404 handler ───────────────────────────────────────────────────────────────
+// ── Unified Single-Server Frontend Static Serving (frontend/dist) ─────────────
+const FRONTEND_DIST = path.join(__dirname, '../../frontend/dist');
+const FRONTEND_INDEX = path.join(FRONTEND_DIST, 'index.html');
+
+if (fs.existsSync(FRONTEND_INDEX)) {
+  app.use('/assets', express.static(path.join(FRONTEND_DIST, 'assets'), {
+    maxAge: '1y',
+    immutable: true,
+  }));
+  app.use(express.static(FRONTEND_DIST, { index: false }));
+
+  // Express 5-safe SPA fallback for all non-API GET routes
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path === '/api') {
+      return next();
+    }
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.sendFile(FRONTEND_INDEX);
+  });
+}
+
+// ── 404 handler (API routes or when frontend/dist is not built) ──────────────
 app.use((req, res) => {
   res.status(404).json({
     success: false,

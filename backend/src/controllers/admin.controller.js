@@ -9,7 +9,7 @@
 
 const { createClient }      = require('@supabase/supabase-js');
 const { getDashboardStats } = require('../services/analytics.service');
-const { runAllScrapers }    = require('../cron/scrapeScheduler');
+const { runAllScrapers, isScraperRunning } = require('../cron/scrapeScheduler');
 const { runExpireJobs }     = require('../cron/expireJobs');
 const { checkHealth }       = require('../ai/ollamaClient');
 const notificationService   = require('../services/notificationService');
@@ -88,9 +88,17 @@ async function flaggedJobs(req, res) {
 
 async function triggerScrapers(req, res) {
   try {
+    if (isScraperRunning()) {
+      return res.status(409).json({
+        success: false,
+        error:   'A scraper run is already in progress. Please wait for it to finish.',
+        code:    'SCRAPER_ALREADY_RUNNING',
+      });
+    }
+
     res.json({ success: true, message: 'Scraper run started in background. Check /api/admin/scrape-logs for results.' });
-    // Run after responding (non-blocking)
-    runAllScrapers().catch(err =>
+    // Manual admin/workflow trigger runs even if hourly cron is paused (force: true)
+    runAllScrapers({ force: true }).catch(err =>
       console.error('[AdminCtrl] Background scraper error:', err.message)
     );
   } catch (err) {

@@ -6,7 +6,13 @@ export default defineConfig({
   base: '/',
   server: {
     port: 5173,
-    // open: true  ← removed: was opening a new browser tab on every HMR restart
+    // Proxy /api to local Express backend during Vite dev (eliminates CORS & hardcoded localhost URLs)
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     outDir: 'dist',

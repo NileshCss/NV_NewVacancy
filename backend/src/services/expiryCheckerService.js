@@ -23,10 +23,9 @@ async function handleExpiredJob(jobId, jobTitle, reason) {
     const { error } = await supabase
       .from('jobs')
       .update({
-        status:       'expired',
-        is_active:    false,
-        auto_expired: true,
-        updated_at:   new Date().toISOString(),
+        status:     'expired',
+        is_active:  false,
+        updated_at: new Date().toISOString(),
       })
       .eq('id', jobId);
 

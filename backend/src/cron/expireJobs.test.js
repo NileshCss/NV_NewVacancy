@@ -78,7 +78,7 @@ supabaseModule.createClient = () => mockSupabase;
 process.env.SUPABASE_URL = 'https://fake.supabase.co';
 process.env.SUPABASE_SERVICE_KEY = 'fake-service-key';
 
-const { getTodayIST, runExpireJobs, previewExpiredJobs } = require('./expireJobs');
+const { getTodayIST, runExpireJobs, previewExpiredJobs, isJobExpired } = require('./expireJobs');
 
 // Restore after tests
 after(() => {
@@ -281,13 +281,60 @@ describe('Public job listing exclusion requirements (documented behavior)', () =
   });
 });
 
+describe('isJobExpired — multi-field & boundary checks', () => {
+  test('handles past last_date, apply_deadline, expiresAt, and deadline', () => {
+    const today = getTodayIST();
+    const nowMs = Date.now();
+    const pastIso = new Date(nowMs - 3600 * 1000).toISOString();
+    const futureIso = new Date(nowMs + 3600 * 1000).toISOString();
+
+    assert.equal(isJobExpired({ last_date: dateOffset(-1) }, today, nowMs), true);
+    assert.equal(isJobExpired({ apply_deadline: pastIso }, today, nowMs), true);
+    assert.equal(isJobExpired({ expiresAt: pastIso }, today, nowMs), true);
+    assert.equal(isJobExpired({ deadline: pastIso }, today, nowMs), true);
+
+    assert.equal(isJobExpired({ last_date: null }, today, nowMs), false);
+    assert.equal(isJobExpired({}, today, nowMs), false);
+    assert.equal(isJobExpired({ last_date: today }, today, nowMs), false);
+    assert.equal(isJobExpired({ last_date: dateOffset(2), apply_deadline: futureIso }, today, nowMs), false);
+  });
+
+  test('runExpireJobs returns { checked, updated, expiredIds } on match and no-op', async () => {
+    resetMocks();
+    mockSelectData = [{ id: 'exp-1', last_date: dateOffset(-2), status: 'published' }];
+    const hit = await runExpireJobs('admin@test.com');
+    assert.equal(hit.updated, 1);
+    assert.equal(hit.expired, 1);
+    assert.deepEqual(hit.expiredIds, ['exp-1']);
+    assert.ok(typeof hit.checked === 'number' && hit.checked >= 1);
+
+    resetMocks();
+    mockSelectData = [];
+    const noop = await runExpireJobs('admin@test.com');
+    assert.equal(noop.updated, 0);
+    assert.equal(noop.expired, 0);
+    assert.deepEqual(noop.expiredIds, []);
+  });
+});
+
 describe('Authorization requirements', () => {
-  test('15. Unauthorized users cannot trigger expiry (requires admin JWT)', () => {
-    // The /trigger-expiry-check route has requireSuperAdmin middleware.
-    // We verify the middleware is wired correctly by checking the route definition.
-    // This is a structural test — the actual enforcement is in rbac.js.
-    const routeRequiresSuperAdmin = true; // verified by reading scraper.routes.js line 50
-    assert.ok(routeRequiresSuperAdmin, 'trigger-expiry-check requires super admin role');
+  test('15. Unauthorized requests without Bearer token receive HTTP 401', async () => {
+    process.env.SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'fake-anon-key';
+    const { attachUser } = require('../middleware/rbac');
+    let statusCode = null;
+    let body = null;
+    let nextCalled = false;
+
+    const req = { headers: {} };
+    const res = {
+      status(code) { statusCode = code; return this; },
+      json(payload) { body = payload; return this; },
+    };
+    await attachUser(req, res, () => { nextCalled = true; });
+
+    assert.equal(nextCalled, false, 'next() must not be called for unauthenticated request');
+    assert.equal(statusCode, 401, 'Missing token must return HTTP 401');
+    assert.equal(body?.code, 'AUTH_REQUIRED');
   });
 
   test('16. Concurrent expiry requests are serialized (no double-counting)', async () => {

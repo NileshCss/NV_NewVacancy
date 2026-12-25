@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from '../context/RouterContext'
 import JobCard from '../components/JobCard'
+import { getApiBase } from '../services/api'
 
 export default function WalkinsPage() {
   const { navigate } = useRouter()
@@ -15,7 +16,7 @@ export default function WalkinsPage() {
   const fetchWalkins = async () => {
     setLoading(true)
     try {
-      const res = await fetch(`http://localhost:5000/api/walkins?period=${period}`)
+      const res = await fetch(`${getApiBase()}/walkins?period=${period}`)
       const data = await res.json()
       if (data.success) {
         setWalkins(data.data || [])

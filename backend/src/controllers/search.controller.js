@@ -11,8 +11,8 @@ const supabase = require('../config/supabase');
 async function search(req, res) {
   const { q = '', category, city, remote, walkin, internship, page = 1, limit = 20 } = req.query;
 
-  const pageNum = Math.max(1, parseInt(page, 10));
-  const perPage = Math.min(50, Math.max(1, parseInt(limit, 10)));
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const perPage = Math.min(50, Math.max(1, parseInt(limit, 10) || 20));
   const offset  = (pageNum - 1) * perPage;
 
   try {
@@ -31,10 +31,12 @@ async function search(req, res) {
 
     // Log search term to analytics (fire-and-forget)
     if (q) {
-      supabase.from('analytics').insert({
-        event_type: 'search',
-        metadata:   { query: q, category, city, results: (data || []).length },
-      }).catch(() => {});
+      Promise.resolve(
+        supabase.from('analytics').insert({
+          event_type: 'search',
+          metadata:   { query: q, category, city, results: (data || []).length },
+        })
+      ).catch(() => {});
     }
 
     res.json({ success: true, data: data || [], query: q, page: pageNum, limit: perPage });

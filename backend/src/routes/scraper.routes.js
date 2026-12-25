@@ -30,11 +30,11 @@ const scraperLimit = rateLimit({
   legacyHeaders:   false,
 });
 
-// 3 manual triggers per hour (it scans ALL jobs — expensive)
+// 15 manual triggers per hour
 const expiryLimit = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max:      3,
-  message:  { success: false, error: 'Expiry check can only be triggered 3 times per hour.' },
+  max:      15,
+  message:  { success: false, error: 'Expiry check rate limit reached. Try again later.' },
   standardHeaders: true,
   legacyHeaders:   false,
 });
@@ -46,7 +46,7 @@ router.post('/scrape-job',           scraperLimit, requireAdmin,      scrapeJobP
 // Save — admin+: scrape + extract + insert in one step
 router.post('/scrape-and-save',      scraperLimit, requireAdmin,      scrapeAndSave);
 
-// Manual expiry check — super admin only
-router.post('/trigger-expiry-check', expiryLimit,  requireSuperAdmin, manualExpiryCheck);
+// Manual expiry check — admin & super_admin
+router.post('/trigger-expiry-check', expiryLimit,  requireAdmin,      manualExpiryCheck);
 
 module.exports = router;

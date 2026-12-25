@@ -500,7 +500,7 @@ async function forceSubmitAttempt(client, attemptId, durationMin) {
 
   const accuracy = (totalCorrect + totalIncorrect) > 0 ? (totalCorrect / (totalCorrect + totalIncorrect)) : 0;
 
-  // 4. Update student attempt status to completed
+  // 4. Update student attempt status to completed (guarded against concurrent double-submit)
   const { data: updatedAttempt, error: updErr } = await client
     .from('student_attempts')
     .update({
@@ -515,10 +515,21 @@ async function forceSubmitAttempt(client, attemptId, durationMin) {
       updated_at: now.toISOString()
     })
     .eq('id', attemptId)
+    .eq('status', 'in_progress')
     .select()
-    .single();
+    .maybeSingle();
 
   if (updErr) throw updErr;
+  if (!updatedAttempt) {
+    // Another concurrent submission already finalized this attempt — return the saved record
+    const { data: existing, error: fetchErr } = await client
+      .from('student_attempts')
+      .select('*')
+      .eq('id', attemptId)
+      .single();
+    if (fetchErr) throw fetchErr;
+    return existing;
+  }
   return updatedAttempt;
 }
 

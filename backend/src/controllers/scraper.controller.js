@@ -22,6 +22,40 @@ const { runDuplicateCheck }  = require('../services/duplicate.service');
 const { detectFakeJob }      = require('../ai/fakeJobDetector.service');
 const { triggerManualCheck } = require('../jobs/expiryJob');
 const { runExpireJobs }       = require('../cron/expireJobs');
+const notificationService    = require('../services/notificationService');
+const { notifyJobTelegram }  = require('../services/telegram.service');
+
+function parseIsoTimestamp(val) {
+  if (!val) return null;
+  const s = String(val).trim();
+  if (!s || /^(not specified|open|rolling|na|n\/a|none|tbd)$/i.test(s)) return null;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function parseDateOnly(val) {
+  const iso = parseIsoTimestamp(val);
+  return iso ? iso.slice(0, 10) : null;
+}
+
+function normalizeEmploymentType(val, isInternship = false, isWalkin = false) {
+  if (isInternship) return 'Internship';
+  const s = String(val || '').trim().toLowerCase();
+  if (s.includes('intern')) return 'Internship';
+  if (s.includes('walk')) return 'Walk-in';
+  if (s.includes('part')) return 'Part-time';
+  if (s.includes('contract') || s.includes('temp')) return 'Contract';
+  if (s.includes('freelance')) return 'Freelance';
+  if (isWalkin) return 'Walk-in';
+  return 'Full-time';
+}
+
+function normalizeWorkMode(val) {
+  const s = String(val || '').trim().toLowerCase();
+  if (s.includes('remote') || s.includes('wfh') || s.includes('work from home')) return 'Remote';
+  if (s.includes('hybrid')) return 'Hybrid';
+  return 'Office';
+}
 
 // Service-role client for inserts (bypasses RLS)
 const supabase = createClient(
@@ -213,6 +247,12 @@ async function scrapeAndSave(req, res) {
     const status = fakeResult.isFake ? 'flagged_review' : 'published';
 
     // ── Step 7: Build DB payload ───────────────────────────────────────────
+    const safeDeadlineIso = parseIsoTimestamp(jobData.deadline);
+    const safeLastDate    = parseDateOnly(jobData.deadline);
+    const safeWalkinDate  = parseDateOnly(jobData.walkinDate);
+    const employmentType  = normalizeEmploymentType(jobData.employmentType, Boolean(jobData.isInternship), Boolean(jobData.isWalkin));
+    const workMode        = normalizeWorkMode(jobData.workMode);
+
     const payload = {
       title:            jobData.jobTitle,
       organization:     jobData.company,
@@ -227,25 +267,25 @@ async function scrapeAndSave(req, res) {
       tags:             Array.isArray(jobData.skills) ? jobData.skills : [],
       skills:           Array.isArray(jobData.skills) ? jobData.skills : [],
       benefits:         jobData.benefits || null,
-      employment_type:  jobData.employmentType || 'Full-time',
-      work_mode:        jobData.workMode || 'Office',
+      employment_type:  employmentType,
+      work_mode:        workMode,
       is_walkin:        Boolean(jobData.isWalkin),
       is_internship:    Boolean(jobData.isInternship),
-      walkin_date:      jobData.walkinDate || null,
+      walkin_date:      safeWalkinDate,
       walkin_venue:     jobData.walkinVenue || null,
       batch_year:       jobData.batch || null,
       source_url:       url.trim(),
       source_name:      overrides.source_name || 'manual',
       scraped:          true,
-      scrape_confidence: jobData.confidence,
+      scrape_confidence: Number(jobData.confidence) || 0,
       ai_flags:         { fake: fakeResult, duplicate: dupResult.isDuplicate },
       slug,
       status,
       is_featured:      Boolean(overrides.is_featured ?? false),
       is_active:        status === 'published',
       created_by:       req.user?.id || null,
-      apply_deadline:   jobData.deadline || null,
-      last_date:        jobData.deadline ? new Date(jobData.deadline) : null,
+      apply_deadline:   safeDeadlineIso,
+      last_date:        safeLastDate,
       posted_at:        new Date().toISOString(),
       created_at:       new Date().toISOString(),
       updated_at:       new Date().toISOString(),
@@ -271,15 +311,31 @@ async function scrapeAndSave(req, res) {
     }
 
     // ── Step 8: Walk-in detail record ─────────────────────────────────────
-    if (jobData.isWalkin && jobData.walkinDate && saved?.id) {
-      await supabase.from('walkins').insert({
-        job_id:           saved.id,
-        venue:            jobData.walkinVenue,
-        address:          jobData.walkinAddress,
-        date:             jobData.walkinDate,
-        registration_url: jobData.registrationLink,
-        map_url:          jobData.mapUrl,
-      }).catch(err => console.warn('[ScraperCtrl] walkins insert failed:', err.message));
+    if (jobData.isWalkin && safeWalkinDate && saved?.id) {
+      try {
+        await supabase.from('walkins').insert({
+          job_id:           saved.id,
+          venue:            jobData.walkinVenue || null,
+          address:          jobData.walkinAddress || null,
+          date:             safeWalkinDate,
+          registration_url: jobData.registrationLink || null,
+          map_url:          jobData.mapUrl || null,
+        });
+      } catch (err) {
+        console.warn('[ScraperCtrl] walkins insert failed:', err.message);
+      }
+    }
+
+    // ── Step 9: Non-blocking notifications for published jobs ─────────────
+    if (status === 'published' && saved) {
+      setImmediate(() => {
+        notificationService.notifyJob(saved, 'new').catch(err =>
+          console.error('[ScraperCtrl] WhatsApp notify failed:', err.message)
+        );
+        notifyJobTelegram(saved, 'new').catch(err =>
+          console.error('[ScraperCtrl] Telegram notify failed:', err.message)
+        );
+      });
     }
 
     return res.status(201).json({
@@ -320,41 +376,43 @@ async function scrapeAndSave(req, res) {
 async function manualExpiryCheck(req, res) {
   try {
     const triggeredBy = req.user?.email || 'manual-admin';
+    const includeUrlCheck = Boolean(req.body?.checkUrls);
 
-    // Strategy 1: URL-based scrape check (scraped jobs only)
+    // Strategy 1 (Primary & fast): Date-based check across ALL jobs (manual + scraped)
+    const dateResults = await runExpireJobs(triggeredBy);
+    if (dateResults?.error) {
+      console.error('[ExpiryCtrl] Date-based check error:', dateResults.error);
+      return res.status(500).json({
+        success: false,
+        error:   `Expiry check failed: ${dateResults.error}`,
+      });
+    }
+
+    // Strategy 2 (Optional): URL-based scrape check only when explicitly requested
     let urlResults = { checked: 0, expired: 0, errors: 0, skipped: 0 };
-    try {
-      urlResults = await triggerManualCheck();
-      if (urlResults?.error) {
-        // Already running — treat as skipped
-        console.warn('[ExpiryCtrl] URL check skipped (already running):', urlResults.error);
-        urlResults = { checked: 0, expired: 0, errors: 0, skipped: 0, alreadyRunning: true };
+    if (includeUrlCheck) {
+      try {
+        urlResults = await triggerManualCheck();
+        if (urlResults?.error) {
+          console.warn('[ExpiryCtrl] URL check skipped (already running):', urlResults.error);
+          urlResults = { checked: 0, expired: 0, errors: 0, skipped: 0, alreadyRunning: true };
+        }
+      } catch (urlErr) {
+        console.error('[ExpiryCtrl] URL-based check failed:', urlErr.message);
+        urlResults.errors = (urlResults.errors || 0) + 1;
       }
-    } catch (urlErr) {
-      console.error('[ExpiryCtrl] URL-based check failed:', urlErr.message);
-      urlResults.errors = (urlResults.errors || 0) + 1;
     }
 
-    // Strategy 2: Date-based check (ALL jobs with last_date < today IST)
-    let dateResults = { expired: 0 };
-    try {
-      dateResults = await runExpireJobs(triggeredBy);
-      if (dateResults?.error) {
-        console.error('[ExpiryCtrl] Date-based check error:', dateResults.error);
-        dateResults = { expired: 0, error: dateResults.error };
-      }
-    } catch (dateErr) {
-      console.error('[ExpiryCtrl] Date-based check failed:', dateErr.message);
-      dateResults = { expired: 0 };
-    }
-
+    const totalUpdated = (dateResults.updated ?? dateResults.expired ?? 0) + (urlResults.expired || 0);
     const combined = {
-      checked:        urlResults.checked || 0,
-      expired:        (urlResults.expired || 0) + (dateResults.expired || 0),
-      url_expired:    urlResults.expired  || 0,
-      date_expired:   dateResults.expired || 0,
-      errors:         urlResults.errors   || 0,
-      skipped:        urlResults.skipped  || 0,
+      checked:      Math.max(dateResults.checked || 0, urlResults.checked || 0),
+      updated:      totalUpdated,
+      expired:      totalUpdated,
+      expiredIds:   dateResults.expiredIds || [],
+      url_expired:  urlResults.expired  || 0,
+      date_expired: dateResults.expired || 0,
+      errors:       urlResults.errors   || 0,
+      skipped:      (dateResults.skipped ? 1 : 0) + (urlResults.skipped || 0),
     };
 
     console.log('[ExpiryCtrl] Combined expiry result:', combined);

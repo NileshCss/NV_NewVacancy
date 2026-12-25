@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../../services/supabase'
+import { getApiBase } from '../../services/api'
 
 // ── API helpers ──────────────────────────────────────────────────────────────
 
 async function waFetch(path, options = {}) {
   const { data: { session } } = await supabase.auth.getSession()
   const token   = session?.access_token
-  const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '')
-  const url     = apiBase.endsWith('/api') ? `${apiBase}/admin/whatsapp${path}` : `${apiBase}/api/admin/whatsapp${path}`
+  const apiBase = getApiBase()
+  const url     = `${apiBase}/admin/whatsapp${path}`
 
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), 8000)

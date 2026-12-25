@@ -32,6 +32,7 @@ CREATE POLICY audit_logs_admin_read ON public.audit_logs
 -- 2. SEC-002: Prevent non-admins from modifying role, is_blocked, or referred_by on profiles
 DROP POLICY IF EXISTS profiles_update ON public.profiles;
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+DROP POLICY IF EXISTS profiles_update_safe ON public.profiles;
 
 CREATE POLICY profiles_update_safe ON public.profiles
   FOR UPDATE

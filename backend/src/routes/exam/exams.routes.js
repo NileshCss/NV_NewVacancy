@@ -25,7 +25,10 @@ const softAuth = async (req, res, next) => {
   try {
     const { data: { user } } = await supabaseRegular.auth.getUser(token);
     if (user) {
-      const { data: profile } = await supabaseAdmin.from('profiles').select('*').eq('id', user.id).single();
+      const { data: profile } = await supabaseAdmin.from('profiles').select('id, role, is_blocked').eq('id', user.id).single();
+      if (profile?.is_blocked) {
+        return res.status(403).json({ success: false, error: 'Account is suspended', code: 'ACCOUNT_BLOCKED' });
+      }
       req.user = { id: user.id, email: user.email, role: getEffectiveRole(profile, user.email) };
     }
   } catch (err) {}

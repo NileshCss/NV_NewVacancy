@@ -68,7 +68,7 @@ function generateSeoFields(jobData, slug) {
     location.toLowerCase(),
     'fresher jobs',
     'fresher vacancy',
-    'job vacancy 2024',
+    `job vacancy ${new Date().getFullYear()}`,
     `${jobTitle.toLowerCase()} jobs`,
     `${company.toLowerCase()} careers`,
     `jobs in ${location.toLowerCase()}`,
@@ -104,7 +104,12 @@ function generateSeoFields(jobData, slug) {
   };
 
   if (salary) jsonLd['baseSalary'] = { '@type': 'MonetaryAmount', 'currency': 'INR', 'value': salary };
-  if (deadline) jsonLd['validThrough'] = new Date(deadline).toISOString();
+  if (deadline) {
+    const parsedDeadline = new Date(deadline);
+    if (!Number.isNaN(parsedDeadline.getTime())) {
+      jsonLd['validThrough'] = parsedDeadline.toISOString();
+    }
+  }
   if (qualification) jsonLd['qualifications'] = qualification;
 
   return {

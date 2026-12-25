@@ -4,7 +4,9 @@
   "description": "NewVacancy Backend — SmartMatch™ Engine + WhatsApp Auto-Posting",
   "main": "backend/src/server.js",
   "scripts": {
+    "build": "npm --prefix frontend run build",
     "start": "node backend/src/server.js",
+    "start:all": "npm run build && node backend/src/server.js",
     "dev": "nodemon backend/src/server.js",
     "test:expiry": "node --test backend/src/cron/expireJobs.test.js",
     "scan-qr": "node backend/scripts/scanQR.js",

@@ -129,29 +129,31 @@ export default function AdminPanel() {
     queryClient.invalidateQueries({ queryKey: ['jobs'] })
   }
 
-  // ── Manual expiry check (super admin only) ───────────────────────
+  // ── Manual expiry check (admin & super_admin) ────────────────────
   const handleExpiryCheck = async () => {
+    if (checkingExpiry) return
     setCheckingExpiry(true)
     setExpiryResult(null)
     try {
       const res = await triggerExpiryCheck()
       if (res && res.success) {
-        // Support both result shapes:
-        //   trigger-expiry-check → { checked, expired, errors, skipped }
-        //   run-expire            → { expired, triggeredBy }
-        const r = res.result || res.results || {}
-        const checked = r.checked ?? '?'
-        const expired = r.expired ?? 0
-        const errors  = r.errors  ?? 0
-        const msg = checked === '?'
-          ? `✅ Expiry check complete. ${expired} job(s) marked expired.`
-          : `✅ Checked: ${checked} jobs | Expired: ${expired} | Errors: ${errors}`
-        toast(msg, 'success')
-        setExpiryResult({ checked, expired, errors, ts: new Date().toLocaleTimeString() })
-        queryClient.invalidateQueries({ queryKey: ['admin_jobs'] })
-        queryClient.invalidateQueries({ queryKey: ['jobs'] })
+        const r       = res.result || res.results || {}
+        const checked = typeof r.checked === 'number' ? r.checked : null
+        const updated = r.updated ?? r.expired ?? 0
+        const errors  = r.errors ?? 0
+
+        const summary = updated > 0
+          ? `✅ Marked ${updated} ${updated === 1 ? 'job' : 'jobs'} as expired${checked !== null ? ` (checked ${checked})` : ''}`
+          : `✅ 0 expired jobs found${checked !== null ? ` (checked ${checked})` : ''}`
+
+        toast(summary, 'success')
+        setExpiryResult({ checked: checked ?? 0, expired: updated, errors, ts: new Date().toLocaleTimeString() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['admin_jobs'] }),
+          queryClient.invalidateQueries({ queryKey: ['jobs'] }),
+        ])
       } else {
-        toast((res && res.error) || 'Expiry check reported a failure. No jobs were changed.', 'error')
+        toast((res && res.error) || 'Expiry check failed. No jobs were changed.', 'error')
       }
     } catch (err) {
       toast(`❌ ${err.message || 'Expiry check failed'}`, 'error')
@@ -516,14 +518,16 @@ export default function AdminPanel() {
             <div className="admin-header">
               <div className="admin-title" style={{ color: 'var(--text-primary)' }}>💼 Manage Jobs</div>
               <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center' }}>
-                {isSuperAdmin && (
+                {isAdmin && (
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '.2rem' }}>
                     <button
+                      type="button"
                       className="btn btn-ghost btn-sm"
                       onClick={handleExpiryCheck}
                       disabled={checkingExpiry}
-                      title="Scan all scraped jobs and deactivate expired ones. This may take up to 90 seconds."
-                      style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}
+                      aria-busy={checkingExpiry}
+                      title="Check all jobs past their last date (IST) and mark them expired"
+                      style={{ display: 'flex', alignItems: 'center', gap: '.4rem', border: '1px solid var(--border)' }}
                     >
                       {checkingExpiry
                         ? <><Spinner /> Checking…</>
@@ -531,7 +535,7 @@ export default function AdminPanel() {
                     </button>
                     {expiryResult && !checkingExpiry && (
                       <div style={{ fontSize: '.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                        Last run {expiryResult.ts}: {expiryResult.expired} expired
+                        Last run {expiryResult.ts}: {expiryResult.expired} expired ({expiryResult.checked} checked)
                       </div>
                     )}
                   </div>

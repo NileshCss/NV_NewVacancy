@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from '../context/RouterContext'
+import { getApiBase } from '../services/api'
 
 export default function AssistantPage() {
   const { navigate } = useRouter()
@@ -25,7 +26,7 @@ export default function AssistantPage() {
 
     try {
       const history = messages.slice(-4).map(m => ({ role: m.role, content: m.text }))
-      const res = await fetch('http://localhost:5000/api/assistant/chat', {
+      const res = await fetch(`${getApiBase()}/assistant/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: userMsg.text, history })

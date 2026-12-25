@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from '../context/RouterContext'
 import JobCard from '../components/JobCard'
+import { getApiBase } from '../services/api'
 
 export default function InternshipsPage() {
   const { navigate } = useRouter()
@@ -15,7 +16,7 @@ export default function InternshipsPage() {
   const fetchInternships = async () => {
     setLoading(true)
     try {
-      const res = await fetch(`http://localhost:5000/api/jobs?internship=true&page=${page}&limit=20`)
+      const res = await fetch(`${getApiBase()}/jobs?internship=true&page=${page}&limit=20`)
       const data = await res.json()
       if (data.success) {
         setJobs(data.data || [])

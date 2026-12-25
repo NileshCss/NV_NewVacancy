@@ -16,7 +16,9 @@
  *   - Checkpoint tracking (last processed URL per source)
  */
 
-const axios = require('axios');
+const { safeGet } = require('../../utils/safeFetch');
+
+const MAX_ROBOTS_CACHE_ENTRIES = 500;
 
 const USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36',
@@ -79,7 +81,7 @@ class BaseScraper {
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        const res = await axios.get(url, {
+        const res = await safeGet(url, {
           headers: {
             'User-Agent':      this.randomAgent(),
             'Accept':          'text/html,application/xhtml+xml,*/*;q=0.8',
@@ -96,6 +98,9 @@ class BaseScraper {
 
       } catch (err) {
         lastErr = err;
+        if (err.code === 'SSRF_BLOCKED' || err.code === 'INVALID_URL') {
+          throw err;
+        }
         if (err.response?.status === 404 || err.response?.status === 410) {
           throw new Error(`Page not found: ${url} (${err.response.status})`);
         }
@@ -128,14 +133,22 @@ class BaseScraper {
       const path   = parsed.pathname;
 
       if (!robotsCache.has(domain)) {
+        if (robotsCache.size >= MAX_ROBOTS_CACHE_ENTRIES) {
+          const oldestKey = robotsCache.keys().next().value;
+          if (oldestKey !== undefined) robotsCache.delete(oldestKey);
+        }
         const robotsUrl = `${domain}/robots.txt`;
         try {
-          const res = await axios.get(robotsUrl, {
+          const res = await safeGet(robotsUrl, {
             timeout: 5000,
+            maxContentLength: 256 * 1024,
             headers: { 'User-Agent': this.randomAgent() },
           });
           robotsCache.set(domain, this._parseRobots(res.data));
-        } catch {
+        } catch (err) {
+          if (err.code === 'SSRF_BLOCKED' || err.code === 'INVALID_URL') {
+            return false;
+          }
           // Can't fetch robots.txt → assume allowed
           robotsCache.set(domain, { disallowed: [] });
         }

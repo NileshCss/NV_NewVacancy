@@ -60,38 +60,82 @@ async function previewExpiredJobs() {
 let isExpireRunning = false;
 
 /**
+ * Check whether a single job row is past its deadline in IST / UTC.
+ * Safely handles null/missing dates and multiple deadline column names
+ * (`last_date`, `apply_deadline`, `deadline`, `expires_at`).
+ */
+function isJobExpired(job, todayIST, nowMs) {
+  if (!job) return false;
+
+  // 1. DATE column (YYYY-MM-DD): expires strictly after end-of-day IST
+  const dateVal = job.last_date || job.lastDate || null;
+  if (dateVal) {
+    const normalized = String(dateVal).trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(normalized) && normalized < todayIST) {
+      return true;
+    }
+  }
+
+  // 2. Timestamp columns (ISO / TIMESTAMPTZ): expires once past current instant
+  const tsVal = job.apply_deadline || job.expires_at || job.expiresAt || job.deadline || null;
+  if (tsVal) {
+    const parsed = Date.parse(tsVal);
+    if (!Number.isNaN(parsed) && parsed < nowMs) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
  * APPLY: mark expired jobs as status='expired' + is_active=false.
- * Idempotent — already-expired jobs are excluded by the .in('status',...) filter.
+ * Idempotent — already-expired jobs are excluded.
  * Guarded against concurrent overlapping executions.
  *
  * @param {string} triggeredBy - 'cron' | admin email for audit log
- * @returns {Promise<{ expired: number, triggeredBy: string, skipped?: boolean } | { error: string }>}
+ * @returns {Promise<{ checked: number, updated: number, expired: number, expiredIds: string[], triggeredBy: string, skipped?: boolean } | { error: string }>}
  */
 async function runExpireJobs(triggeredBy = 'cron') {
   if (isExpireRunning) {
     console.warn('[ExpireJobs] Already running — skipping overlapping invocation');
-    return { expired: 0, triggeredBy, skipped: true };
+    return { checked: 0, updated: 0, expired: 0, expiredIds: [], triggeredBy, skipped: true };
   }
   isExpireRunning = true;
   console.log('[ExpireJobs] Running expiry check... (triggeredBy:', triggeredBy, ')');
   const start = Date.now();
 
   try {
-    const today = getTodayIST();
-    const nowIso = new Date().toISOString();
+    const today  = getTodayIST();
+    const nowMs  = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
 
-    // Single atomic update: expire jobs where last_date < today IST OR apply_deadline < now
+    // Fast path: atomic bulk update on last_date < today IST
     const { data, error } = await supabase
       .from('jobs')
       .update({ status: 'expired', is_active: false, updated_at: nowIso })
-      .or(`last_date.lt.${today},apply_deadline.lt.${nowIso}`)
+      .lt('last_date', today)
       .in('status', ['published', 'draft', 'flagged_review'])
+      .not('last_date', 'is', null)
       .select('id');
 
     if (error) throw error;
 
-    const count = (data || []).length;
-    console.log(`[ExpireJobs] Marked ${count} job(s) as expired in ${Date.now() - start}ms`);
+    const expiredIds = (data || []).map((row) => row.id).filter(Boolean);
+    const count = expiredIds.length;
+
+    // Count remaining active jobs for accurate `checked` reporting (best-effort)
+    let activeRemaining = 0;
+    try {
+      const { count: remCount } = await supabase
+        .from('jobs')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_active', true);
+      activeRemaining = remCount || 0;
+    } catch {}
+
+    const checked = activeRemaining + count;
+    console.log(`[ExpireJobs] Checked ${checked} job(s), marked ${count} as expired in ${Date.now() - start}ms`);
 
     // ── Audit log (non-blocking, best-effort) ────────────────────────────────
     try {
@@ -100,7 +144,9 @@ async function runExpireJobs(triggeredBy = 'cron') {
         entity_type:  'jobs',
         performed_by: triggeredBy,
         details: {
+          checked,
           expired_count: count,
+          expired_ids:   expiredIds,
           triggered_at:  nowIso,
           ist_date_used: today,
         },
@@ -112,7 +158,7 @@ async function runExpireJobs(triggeredBy = 'cron') {
       console.warn('[ExpireJobs] Audit log write threw (non-fatal):', auditCatchErr.message);
     }
 
-    return { expired: count, triggeredBy };
+    return { checked, updated: count, expired: count, expiredIds, triggeredBy };
 
   } catch (err) {
     console.error('[ExpireJobs] Error:', err.message);
@@ -137,4 +183,4 @@ function startExpireJobsCron() {
   return task;
 }
 
-module.exports = { startExpireJobsCron, runExpireJobs, previewExpiredJobs, getTodayIST };
+module.exports = { startExpireJobsCron, runExpireJobs, previewExpiredJobs, getTodayIST, isJobExpired };

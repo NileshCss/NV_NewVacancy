@@ -1,13 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../services/supabase'
-
-// ── Helper: get API base with guaranteed /api suffix ──────────────────────────
-const getApiBase = () => {
-  let url = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-  url = url.replace(/\/+$/, '')
-  if (!url.endsWith('/api')) url += '/api'
-  return url
-}
+import { getApiBase } from '../../services/api'
 
 // ── Helper: get current Supabase JWT ─────────────────────────────────────────
 async function getToken() {
@@ -16,12 +9,12 @@ async function getToken() {
 }
 
 export default function AdminScraper() {
-  const [logs, setLogs]       = useState([])
+  const [logs, setLogs] = useState([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
-  const [stats, setStats]     = useState(null)
+  const [stats, setStats] = useState(null)
   const [running, setRunning] = useState(false)
-  const [runMsg, setRunMsg]   = useState(null)  // { type: 'success'|'error', text }
+  const [runMsg, setRunMsg] = useState(null)  // { type: 'success'|'error', text }
 
   const fetchData = useCallback(async () => {
     setLoading(true)
@@ -29,7 +22,7 @@ export default function AdminScraper() {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 8000)
     try {
-      const token   = await getToken()
+      const token = await getToken()
       const apiBase = getApiBase()
       const headers = {
         'Content-Type': 'application/json',
@@ -39,7 +32,7 @@ export default function AdminScraper() {
       // Fetch dashboard stats + scrape logs in parallel
       const [statsRes, logsRes] = await Promise.allSettled([
         fetch(`${apiBase}/admin/dashboard-stats`, { headers, signal: controller.signal }),
-        fetch(`${apiBase}/admin/scrape-logs`,     { headers, signal: controller.signal }),
+        fetch(`${apiBase}/admin/scrape-logs`, { headers, signal: controller.signal }),
       ])
 
       let anySucceeded = false
@@ -79,10 +72,10 @@ export default function AdminScraper() {
     setRunning(true)
     setRunMsg(null)
     try {
-      const token   = await getToken()
+      const token = await getToken()
       const apiBase = getApiBase()
       const res = await fetch(`${apiBase}/admin/run-scrapers`, {
-        method:  'POST',
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
@@ -102,10 +95,15 @@ export default function AdminScraper() {
     setRunning(false)
   }
 
-  // Compute "scraped today" from logs
-  const today       = new Date().toISOString().slice(0, 10)
+  // Compute "scraped today" in IST from logs
+  const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   const scrapedToday = logs
-    .filter(l => (l.run_at || '').startsWith(today))
+    .filter(l => {
+      const ts = l.run_at || l.started_at
+      if (!ts) return false
+      const d = new Date(ts)
+      return !Number.isNaN(d.getTime()) && d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === todayIST
+    })
     .reduce((sum, l) => sum + (l.jobs_inserted || 0), 0)
 
   const flaggedJobs = stats?.flagged_jobs ?? 0
@@ -249,20 +247,20 @@ export default function AdminScraper() {
                     <span style={{
                       padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700,
                       background: log.status === 'success' ? 'rgba(34,197,94,0.15)'
-                               : log.status === 'running'  ? 'rgba(234,179,8,0.15)'
-                               : log.status === 'partial'  ? 'rgba(249,115,22,0.15)'
-                               :                            'rgba(239,68,68,0.15)',
+                        : log.status === 'running' ? 'rgba(234,179,8,0.15)'
+                          : log.status === 'partial' ? 'rgba(249,115,22,0.15)'
+                            : 'rgba(239,68,68,0.15)',
                       color: log.status === 'success' ? '#4ade80'
-                           : log.status === 'running'  ? '#facc15'
-                           : log.status === 'partial'  ? '#fb923c'
-                           :                            '#f87171',
+                        : log.status === 'running' ? '#facc15'
+                          : log.status === 'partial' ? '#fb923c'
+                            : '#f87171',
                     }}>
                       {log.status || 'unknown'}
                     </span>
                   </td>
-                  <td>{log.jobs_found    ?? '—'}</td>
+                  <td>{log.jobs_found ?? '—'}</td>
                   <td style={{ color: 'var(--green)', fontWeight: 700 }}>{log.jobs_inserted ?? '—'}</td>
-                  <td>{log.jobs_skipped  ?? '—'}</td>
+                  <td>{log.jobs_skipped ?? '—'}</td>
                   <td style={{ color: log.jobs_errors > 0 ? 'var(--red)' : 'inherit' }}>
                     {log.jobs_errors ?? log.error_message ?? '—'}
                   </td>
