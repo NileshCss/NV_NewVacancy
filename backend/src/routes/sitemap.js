@@ -6,6 +6,7 @@
  * Mounted at root: app.use('/', sitemapRoutes)
  */
 
+const { businessDate } = require('../utils/jobVisibility');
 const express  = require('express');
 const router   = express.Router();
 const { createClient } = require('@supabase/supabase-js');
@@ -20,13 +21,14 @@ const supabase = createClient(
 // Cache sitemap for 1 hour
 let sitemapCache = null;
 let sitemapCachedAt = 0;
+let sitemapBusinessDate = null;
 const CACHE_TTL = 60 * 60 * 1000;
 
 // GET /sitemap.xml
 router.get('/sitemap.xml', async (req, res) => {
   try {
     // Return cached if fresh
-    if (sitemapCache && Date.now() - sitemapCachedAt < CACHE_TTL) {
+    if (sitemapCache && sitemapBusinessDate === businessDate() && Date.now() - sitemapCachedAt < CACHE_TTL) {
       res.set('Content-Type', 'application/xml');
       return res.send(sitemapCache);
     }
@@ -36,6 +38,8 @@ router.get('/sitemap.xml', async (req, res) => {
       .from('jobs')
       .select('slug, updated_at')
       .eq('status', 'published')
+      .or('is_active.eq.true,is_active.is.null')
+      .or('last_date.is.null,last_date.gte.' + businessDate())
       .not('slug', 'is', null)
       .order('updated_at', { ascending: false })
       .limit(10000);
@@ -62,6 +66,7 @@ ${jobUrls}
 
     sitemapCache    = xml;
     sitemapCachedAt = Date.now();
+    sitemapBusinessDate = businessDate();
 
     res.set('Content-Type', 'application/xml');
     res.send(xml);
