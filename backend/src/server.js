@@ -32,6 +32,16 @@ const { startDailyDigestCron }    = require('./cron/dailyDigest');
 const { startWeeklyDigestCron }   = require('./cron/weeklyDigest');
 const logger           = require('./utils/logger');
 
+const careerDb = require('./config/supabase');
+const careerRouter = require('./routes/career.routes');
+const careerBilling = require('./career/billing');
+const careerWorker = require('./career/worker');
+const careerServices = {
+  stripe: careerBilling.settings(),
+  boards: require('./career/partners').partners(),
+  mail: careerWorker.mailer(),
+  worker: process.env.CAREER_WORKER === 'true'
+};
 const app  = express();
 const PORT = process.env.PORT || 5000;
 
@@ -59,6 +69,9 @@ morgan.token('safe-path', req => req.path);
 app.use(morgan('[:date[iso]] :method :safe-path :status :response-time ms'));
 
 // ── Body parsers ─────────────────────────────────────────────────────────────
+// Stripe must verify the original bytes before JSON parsing.
+app.post('/api/career/billing/webhook', express.raw({ type:'application/json', limit:'1mb' }),
+  careerBilling.webhook(careerDb,careerServices.stripe));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -79,6 +92,7 @@ app.use('/api/exam/topics', topicsRoutes);
 app.use('/api/exam/questions',   questionsRoutes);
 app.use('/api/exam/mock-tests',  mockTestsRoutes);
 app.use('/api/subscription',     subscriptionRoutes);
+app.use('/api/career', careerRouter(careerDb, require('./middleware/rbac').attachUser, careerServices));
 app.use('/',               sitemapRoutes);   // /sitemap.xml, /robots.txt
 
 // ── Health check ──────────────────────────────────────────────────────────────
@@ -127,6 +141,7 @@ async function startServer() {
     console.log(`📱  WhatsApp: ${process.env.WHATSAPP_ENABLED === 'true' ? 'initialising…' : 'disabled'}\n`);
 
     // Start all cron jobs
+    careerWorker.start(careerDb, careerServices, careerRouter.workspace);
     startExpiryJob();           // shared manual + scheduled deadline expiry
     startScrapeJob();           // hourly auto-scraper
     startDailyDigestCron();     // 8 AM IST daily digest

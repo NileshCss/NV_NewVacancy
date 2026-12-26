@@ -1,0 +1,109 @@
+/* Public portal. Leave admin tools, exams and the student workspace independently themed. */
+:root:has(.nv-portal) {
+  --forest: #123b34;
+  --ivory: #f6f7f2;
+  --mint: #dcf2dc;
+  --peach: #ffb778;
+  --brand: #9ce7b9;
+  --brand-d: #b8f6cf;
+  --brand-l: #ffbf87;
+  --green: #9ce7b9;
+  --blue: #ffbf87;
+  --bg-base: #0a231f;
+  --bg-surface: #102f29;
+  --bg-card: #143a32;
+  --bg-input: #0e2b25;
+  --navbar-bg: #102f29fa;
+  --dropdown-bg: #143a32;
+  --border: #3b6256;
+  --text-primary: #f6f7f2;
+  --text-secondary: #d1e6da;
+  --text-muted: #b2cebf;
+  --soft: #214b3e;
+  --warm: #4b3527;
+  --action: var(--peach);
+  --action-text: #112e27;
+  --ring: #ffbf87;
+}
+:root.day:has(.nv-portal) {
+  --brand: #145440;
+  --brand-d: #0e4032;
+  --brand-l: #236048;
+  --green: #145440;
+  --blue: #824016;
+  --bg-base: var(--ivory);
+  --bg-surface: #fffefa;
+  --bg-card: #fff;
+  --bg-input: #fff;
+  --navbar-bg: #fffefafb;
+  --dropdown-bg: #fffefa;
+  --border: #cbdcd1;
+  --text-primary: var(--forest);
+  --text-secondary: #335749;
+  --text-muted: #486358;
+  --soft: var(--mint);
+  --warm: #ffead6;
+  --action: #134f40;
+  --action-text: #fff;
+  --ring: #9c4b11;
+}
+:root:has(.nv-portal) body { background: var(--bg-base); color: var(--text-primary); }
+:root:has(.nv-portal) body::before, .nv-portal .hero::before, .nv-portal .hero::after { display: none; }
+:root .nv-portal .navbar { background: var(--navbar-bg); border-color: var(--border); }
+:root .nv-portal .logo-box { color: var(--forest); background: var(--peach); box-shadow: none; }
+:root .nv-portal .logo-text span:first-child { color: var(--text-primary); }
+:root .nv-portal .logo-text span:last-child { color: var(--brand); }
+:root .nv-portal :is(.nav-link,.btn-ghost,.dropdown-item,.section-sub,.qtag) { color: var(--text-secondary); }
+:root .nv-portal :is(.nav-link.active,.nav-link:hover,.btn-ghost:hover,.dropdown-item:hover,.qtag:hover) {
+  color: var(--text-primary); background: var(--soft); border-color: var(--brand);
+}
+:root .nv-portal :is(.nav-badge,.avatar,.stat-icon,.ticker-label) { background: var(--peach); color: var(--forest); }
+:root .nv-portal :is(.btn-primary,.search-btn,.job-apply-btn,.job-featured-badge) {
+  color: var(--action-text); background: var(--action); box-shadow: none;
+}
+:root .nv-portal :is(.search-btn,.btn-primary,.job-apply-btn):hover { background: var(--brand-d); color: var(--action-text); box-shadow: 0 5px 15px #10382b22; }
+:root .nv-portal .hero {
+  background: radial-gradient(ellipse at top left, var(--soft), transparent 55%),
+              radial-gradient(ellipse at bottom right, var(--warm), transparent 48%),var(--bg-base);
+  padding-block: clamp(44px,5.5vw,80px);
+}
+:root .nv-portal .hero h1 { color: var(--text-primary); font-size: clamp(34px,4.4vw,59px); line-height: 1.12; letter-spacing: -.045em; }
+:root .nv-portal .hero h1 .accent { color: var(--brand); background: none; -webkit-text-fill-color: currentColor; }
+:root .nv-portal .hero-badge { color: var(--forest); background: var(--mint); border-color: #abd4b6; }
+:root .nv-portal .hero-badge .pulse { background: #166340; }
+:root .nv-portal .search-wrap { min-width: 0; }
+:root .nv-portal :is(.search-input,.premium-search-input,.filter-select) {
+  background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);
+}
+:root .nv-portal :is(.search-input,.premium-search-input)::placeholder { color: var(--text-muted); opacity: 1; }
+:root .nv-portal :is(a,button,input,select,[tabindex]):focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+:root .nv-portal .qtag { background: var(--bg-surface); border-color: var(--border); min-height: 35px; display: inline-flex; align-items: center; }
+:root .nv-portal .qtag:hover { border-color: var(--brand); }
+:root .nv-portal .quick-tags a { color: var(--forest); background: var(--peach); font-weight: 700; border: 1px solid transparent; }
+:root .nv-portal .stats-bar { background: var(--bg-surface); border-color: var(--border); }
+:root .nv-portal .stat-item:nth-child(odd) .stat-icon { background: var(--mint); }
+:root .nv-portal :is(.cat-card,.job-card,.news-card,.filter-panel,.page-header,.dropdown,.mobile-menu) {
+  border-color: var(--border); background: var(--bg-card); color: var(--text-primary);
+}
+:root .nv-portal .cat-card.govt { background: var(--soft); }
+:root .nv-portal .cat-card.pvt { background: var(--warm); }
+:root .nv-portal .cat-card .cat-title { color: var(--text-primary) !important; }
+:root .nv-portal .cat-card .cat-sub { color: var(--text-secondary); }
+:root .nv-portal :is(.cat-card,.job-card,.news-card):hover { border-color: var(--brand); box-shadow: 0 8px 26px #0a231f15; }
+:root .nv-portal .job-cat-tag.govt { color: #165c3d; background: var(--mint); border-color: transparent; }
+:root .nv-portal .job-cat-tag.private { color: #75370e; background: #ffead6; border-color: transparent; }
+:root .nv-portal .job-cat-dot { background: currentColor; }
+:root .nv-portal .footer { background: var(--forest); --text-primary: var(--ivory); --brand: var(--peach); border-color: var(--border); }
+:root .nv-portal .footer :is(.footer-link,.footer-desc,.footer-bottom) { color: #d1e6da; }
+:root .nv-portal .footer .footer-col-title { color: var(--ivory); }
+:root .nv-portal .footer .footer-link:hover { color: var(--peach); }
+@media (max-width: 550px) {
+  :root .nv-portal .search-btn { padding-inline: 1rem; }
+  :root .nv-portal .hero .search-input { font-size: 16px; }
+  :root .nv-portal .stat-val { font-size: 1.05rem; }
+  :root .nv-portal .stat-item { gap: 7px; }
+  :root .nv-portal .stats-grid { gap: 14px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-portal :is(.anim-up,.pulse,.nv-ticker-track.running) { animation: none !important; opacity: 1; }
+}

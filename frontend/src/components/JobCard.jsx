@@ -43,7 +43,7 @@ export default function JobCard({ job, onApplyClick }) {
 
       {/* Featured badge */}
       {job.is_featured && (
-        <div className="job-featured-badge" style={{ background: 'var(--brand)' }}>Featured</div>
+        <div className="job-featured-badge">Featured</div>
       )}
 
       {/* ── HEADER: category + save ── */}
@@ -136,7 +136,6 @@ export default function JobCard({ job, onApplyClick }) {
               e.stopPropagation()
               onApplyClick?.(job, isSaved)
             }}
-            style={{ background: 'var(--brand)', color: '#fff' }}
           >
             Apply Now <span>↗</span>
           </button>

@@ -5,11 +5,12 @@ import SkeletonCard from '../components/SkeletonCard'
 import AffiliateSidebar from '../components/AffiliateSidebar'
 import JobApplyModal from '../components/jobs/JobApplyModal'
 import { fetchJobs } from '../services/api'
+import { matchesSearch } from '../utils/portalSearch'
 import { Search } from 'lucide-react'
 
 
-export default function JobsPage({ category }) {
-  const [search, setSearch] = useState('')
+export default function JobsPage({ category = null, initialSearch = '' }) {
+  const [search, setSearch] = useState(initialSearch)
   const [stateFilter, setStateFilter] = useState('')
   const [activeTag, setActiveTag] = useState('')
   const [showFilters, setShowFilters] = useState(false)
@@ -27,8 +28,7 @@ export default function JobsPage({ category }) {
   })
 
   const filtered = source.filter(j => {
-    const q = search.toLowerCase()
-    const matchSearch = !search || j.title?.toLowerCase().includes(q) || j.organization?.toLowerCase().includes(q) || j.tags?.some(t => t.toLowerCase().includes(q))
+    const matchSearch = matchesSearch(j, search)
     const matchState = !stateFilter || j.state === stateFilter || j.location?.includes(stateFilter)
     const matchTag = !activeTag || j.tags?.includes(activeTag)
     return matchSearch && matchState && matchTag
@@ -52,8 +52,8 @@ export default function JobsPage({ category }) {
     <div>
       <div className="page-header" style={{ background: 'var(--bg-surface)' }}>
         <div className="container">
-          <h1 style={{ color: 'var(--text-primary)' }}>{isGovt ? '🏛️' : '💼'} {isGovt ? 'Government Jobs' : 'Private Jobs'}</h1>
-          <div className="page-header p" style={{ color: 'var(--text-secondary)' }}>{isGovt ? 'Latest SSC, UPSC, Railway, Banking & State Govt vacancies' : 'Top IT, Finance, Marketing & corporate openings in India'}</div>
+          <h1 style={{ color: 'var(--text-primary)' }}>{isGovt ? '🏛️' : '💼'} {!category ? 'All jobs' : isGovt ? 'Government Jobs' : 'Private Jobs'}</h1>
+          <div className="page-header p" style={{ color: 'var(--text-secondary)' }}>{!category ? 'Search government and private openings together' : isGovt ? 'Latest SSC, UPSC, Railway, Banking & State Govt vacancies' : 'Top IT, Finance, Marketing & corporate openings in India'}</div>
           <div className="job-count-tag" style={{ color: 'var(--brand)' }}>{filtered.length} jobs found</div>
         </div>
       </div>
@@ -65,7 +65,7 @@ export default function JobsPage({ category }) {
             <div className="filter-row">
               <div className="filter-input" style={{ flex: 1, minWidth: '180px' }}>
                 <Search className="absolute left-3 top-[31%] -translate-y-1/2 text-[var(--text-muted)]" size={16} />
-                <input className="premium-search-input" placeholder={`Search ${isGovt ? 'govt' : 'private'} jobs...`} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+                <input className="premium-search-input" aria-label="Filter jobs" placeholder={category ? 'Search ' + category + ' jobs…' : 'Search all jobs…'} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
               </div>
               <button style={{ background: 'var(--bg-input)', color: showFilters ? 'var(--brand)' : 'var(--text-secondary)' }} className={`filter-btn ${showFilters ? 'active' : ''}`} onClick={() => setShowFilters(!showFilters)}>
                 ⚙ Filters {(stateFilter || activeTag) && <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--brand)', display: 'inline-block' }} />}
@@ -88,7 +88,7 @@ export default function JobsPage({ category }) {
                   <div style={{ gridColumn: isGovt ? 'auto' : '1/-1' }}>
                     <div className="filter-label" style={{ color: 'var(--text-muted)' }}>Category</div>
                     <div className="tag-pills">
-                      {(isGovt ? TAGS_GOVT : TAGS_PVT).map(t => (
+                      {(!category ? [...TAGS_GOVT, ...TAGS_PVT] : isGovt ? TAGS_GOVT : TAGS_PVT).map(t => (
                         <button key={t} style={{ color: activeTag === t ? 'var(--brand)' : 'var(--text-secondary)' }} className={`tag-pill ${activeTag === t ? 'active' : ''}`} onClick={() => { setActiveTag(activeTag === t ? '' : t); setPage(1); }}>
                           {t}
                         </button>
