@@ -17,6 +17,8 @@ export default function SignupPage() {
   const { signUp, signInWithGoogle, resendVerification, user, loading, profile, recordReferral } = useAuth()
   const { navigate } = useRouter()
   const toast = useToast()
+  // The auth listener may consume the redirect before signup or referral work finishes.
+  const [destination] = useState(() => sessionStorage.getItem('redirectAfterLogin'))
 
   // Read referral code that RouterContext captured from the ?ref= URL param
   const [referralCode] = useState(() => sessionStorage.getItem('nv_referral_code') || '')
@@ -36,15 +38,14 @@ export default function SignupPage() {
   // Redirect already-logged-in users
   useEffect(() => {
     if (!loading && user) {
-      const redirectTo = sessionStorage.getItem('redirectAfterLogin')
-      if (redirectTo) {
+      if (destination) {
         sessionStorage.removeItem('redirectAfterLogin')
-        navigate(redirectTo)
+        navigate(destination)
       } else {
         navigate(profile?.role === 'admin' ? 'admin' : 'home')
       }
     }
-  }, [loading, user, profile?.role, navigate])
+  }, [loading, user, profile?.role, navigate, destination])
 
   // ── Field helpers ─────────────────────────────────────────────────────────
   const setField = (field) => (e) => {
@@ -97,7 +98,8 @@ export default function SignupPage() {
         // Immediate session (e.g. email confirmation disabled in Supabase settings)
         await recordReferral(referralCode)
         toast('Account created successfully. Welcome! 🎉', 'success')
-        navigate('home')
+        sessionStorage.removeItem('redirectAfterLogin')
+        navigate(destination || 'home')
         return
       }
 
@@ -164,10 +166,9 @@ export default function SignupPage() {
     const role = session?.user?.user_metadata?.role
       || session?.profile?.role
       || null
-    const redirectTo = sessionStorage.getItem('redirectAfterLogin')
-    if (redirectTo) {
+    if (destination) {
       sessionStorage.removeItem('redirectAfterLogin')
-      navigate(redirectTo)
+      navigate(destination)
     } else {
       navigate(role === 'admin' ? 'admin' : 'home')
     }

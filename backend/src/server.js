@@ -79,6 +79,9 @@ app.use('/api/exam/topics', topicsRoutes);
 app.use('/api/exam/questions',   questionsRoutes);
 app.use('/api/exam/mock-tests',  mockTestsRoutes);
 app.use('/api/subscription',     subscriptionRoutes);
+app.use('/api/career', require('./routes/career.routes')(
+  require('./config/supabase'), require('./middleware/rbac').attachUser
+));
 app.use('/',               sitemapRoutes);   // /sitemap.xml, /robots.txt
 
 // ── Health check ──────────────────────────────────────────────────────────────

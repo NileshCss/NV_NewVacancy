@@ -6,6 +6,7 @@ export default defineConfig({
   base: '/',
   server: {
     port: 5173,
+    fs: { allow: ['.', '../shared'] },
     // open: true  ← removed: was opening a new browser tab on every HMR restart
   },
   build: {

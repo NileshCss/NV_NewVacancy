@@ -71,6 +71,7 @@ export default function HomePage() {
           </form>
 
           <div className="quick-tags anim-up anim-d3">
+            <a href="/us-2027" className="qtag">US students · Class of 2027 →</a>
             {['SSC CGL', 'UPSC', 'Railway RRB', 'IBPS PO', 'IT Jobs', 'Teaching'].map(t => (
               <span key={t} className="qtag" onClick={() => navigate('govt-jobs')}>{t}</span>
             ))}
