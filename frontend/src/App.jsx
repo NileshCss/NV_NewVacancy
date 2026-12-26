@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect } from 'react'
 import { useRouter } from './context/RouterContext'
 import { useAuth }   from './context/AuthContext'
 import Navbar    from './components/Navbar'
-import NewsTicker from './components/NewsTicker'
+import LiveTicker from './components/LiveTicker'
+import './styles/portal.css'
 import Footer    from './components/Footer'
 import HomePage  from './pages/HomePage'
 import JobsPage  from './pages/JobsPage'
@@ -36,7 +37,7 @@ const CareerPage = lazy(() => import('./career/CareerPage'))
 const NO_FOOTER_PAGES = new Set(['us-2027', 'login', 'signup', 'admin', 'auth/callback', 'reset-password', 'auth/reset-password'])
 
 export default function App() {
-  const { page, navigate } = useRouter()
+  const { page, navigate, query } = useRouter()
   const { initialized, loading, isRecoverySession } = useAuth()
 
   // Top-level recovery guard: whenever Supabase fires a PASSWORD_RECOVERY event,
@@ -119,6 +120,7 @@ export default function App() {
         </Suspense>
       )
       case 'home':          return <HomePage />
+      case 'job-search':    return <JobsPage key={query.toString()} initialSearch={query.get('q') || ''} />
       case 'govt-jobs':     return <JobsPage category="govt" />
       case 'private-jobs':  return <JobsPage category="private" />
       case 'internships':   return <InternshipsPage />
@@ -147,9 +149,10 @@ export default function App() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div className={['home', 'govt-jobs', 'private-jobs', 'job-search', 'saved-jobs', 'news'].includes(page) ? 'nv-portal' : undefined}
+      style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       {!NO_FOOTER_PAGES.has(page) && <Navbar />}
-      {!NO_FOOTER_PAGES.has(page) && <NewsTicker />}
+      {!NO_FOOTER_PAGES.has(page) && <LiveTicker showLabel={false} />}
       <main style={{ flex: 1 }}>{renderPage()}</main>
       {!NO_FOOTER_PAGES.has(page) && <Footer />}
       {page !== 'us-2027' && <ProfileCompletionModal />}

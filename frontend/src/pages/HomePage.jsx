@@ -6,7 +6,7 @@ import JobCard from '../components/JobCard'
 import NewsCard from '../components/NewsCard'
 import AffiliateSidebar from '../components/AffiliateSidebar'
 import SkeletonCard from '../components/SkeletonCard'
-import LiveTicker from '../components/LiveTicker'
+import { portalSearch } from '../utils/portalSearch'
 import JobApplyModal from '../components/jobs/JobApplyModal'
 import { fetchJobs, fetchNews, fetchAffiliates } from '../services/api'
 
@@ -27,7 +27,7 @@ export default function HomePage() {
 
   const handleSearch = (e) => {
     e.preventDefault()
-    if (search.trim()) navigate('govt-jobs')
+    if (search.trim()) navigate(portalSearch(search))
   }
 
   const handleApplyClick = (job, isSaved) => {
@@ -44,15 +44,12 @@ export default function HomePage() {
 
   return (
     <div>
-      {/* Live Ticker */}
-      <LiveTicker speed={50} showLabel={false} />
-
       {/* Hero */}
       <section className="hero">
         <div className="container" style={{ textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <div className="hero-badge">
-              <span className="pulse" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--brand-l)', display: 'inline-block' }} />
+              <span className="pulse" style={{ width: 8, height: 8, borderRadius: '50%', display: 'inline-block' }} />
               India's Trusted Job Portal
             </div>
           </div>
@@ -65,7 +62,7 @@ export default function HomePage() {
           <form onSubmit={handleSearch} className="search-bar anim-up anim-d2">
             <div className="search-wrap">
               <span className="search-icon">🔍</span>
-              <input className="search-input" type="text" placeholder="Search jobs, organizations, exams..." value={search} onChange={e => setSearch(e.target.value)} />
+              <input className="search-input" type="text" aria-label="Search all jobs" placeholder="Search jobs, employers, locations…" value={search} onChange={e => setSearch(e.target.value)} />
             </div>
             <button type="submit" className="search-btn">Search</button>
           </form>
@@ -73,7 +70,7 @@ export default function HomePage() {
           <div className="quick-tags anim-up anim-d3">
             <a href="/us-2027" className="qtag">US students · Class of 2027 →</a>
             {['SSC CGL', 'UPSC', 'Railway RRB', 'IBPS PO', 'IT Jobs', 'Teaching'].map(t => (
-              <span key={t} className="qtag" onClick={() => navigate('govt-jobs')}>{t}</span>
+              <button type="button" key={t} className="qtag" onClick={() => navigate(portalSearch(t === 'IT Jobs' ? 'IT' : t))}>{t}</button>
             ))}
           </div>
         </div>
@@ -116,13 +113,13 @@ export default function HomePage() {
               <div className="cat-card govt" onClick={() => navigate('govt-jobs')}>
                 <div className="cat-emoji">🏛️</div>
                 <div className="cat-title" style={{ color: 'var(--text-primary)' }}>Government Jobs</div>
-                <div className="cat-sub" style={{ color: 'var(--text-muted)' }}>SSC, UPSC, Railway, Bank, Police</div>
+                <div className="cat-sub">SSC, UPSC, Railway, Bank, Police</div>
                 <div className="cat-link" style={{ color: 'var(--brand)' }}>Browse All →</div>
               </div>
               <div className="cat-card pvt" onClick={() => navigate('private-jobs')}>
                 <div className="cat-emoji">💼</div>
                 <div className="cat-title" style={{ color: 'var(--text-primary)' }}>Private Jobs</div>
-                <div className="cat-sub" style={{ color: 'var(--text-muted)' }}>IT, Finance, Marketing, Engineering</div>
+                <div className="cat-sub">IT, Finance, Marketing, Engineering</div>
                 <div className="cat-link" style={{ color: 'var(--blue)' }}>Browse All →</div>
               </div>
             </div>
@@ -134,7 +131,7 @@ export default function HomePage() {
                   <div className="section-title" style={{ color: 'var(--text-primary)' }}>⭐ Featured Jobs</div>
                   <div className="section-sub" style={{ color: 'var(--text-muted)' }}>Handpicked latest opportunities</div>
                 </div>
-                <span className="see-all" onClick={() => navigate('govt-jobs')} style={{ color: 'var(--brand-l)' }}>View all →</span>
+                <button className="see-all" onClick={() => navigate('job-search')} style={{ color: 'var(--brand-l)' }}>View all →</button>
               </div>
               
               {jobsError ? (
