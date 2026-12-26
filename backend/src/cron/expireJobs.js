@@ -4,15 +4,13 @@
  * expireJobs.js
  * Daily cron: mark expired jobs as status='expired'.
  *
- * Schedule: 2:00 AM IST daily ('0 20 * * *' UTC = 2:00 AM IST)
+ * Scheduled by jobs/expiryJob.js; dates use the Asia/Kolkata business day.
  * Never hard-deletes. Excluded from public queries via status filter.
  *
- * Supersedes the old jobs/expiryJob.js — the old file is kept for
- * backward compat (server.js still imports startExpiryJob from it).
- * This new cron is registered separately in server.js.
+ * The same deadline check is used by scheduled and manual expiry.
  */
 
-const cron     = require('node-cron');
+const { businessDate } = require('../utils/jobVisibility');
 const { createClient } = require('@supabase/supabase-js');
 
 const supabase = createClient(
@@ -26,7 +24,7 @@ async function runExpireJobs() {
   const start = Date.now();
 
   try {
-    const today = new Date().toISOString().split('T')[0];
+    const today = businessDate();
 
     // Expire jobs where last_date < today and still published/draft
     const { data, error } = await supabase
@@ -48,18 +46,5 @@ async function runExpireJobs() {
   }
 }
 
-function startExpireJobsCron() {
-  // 2:00 AM IST = 20:30 UTC (IST = UTC+5:30)
-  const schedule = process.env.EXPIRE_JOBS_CRON || '30 20 * * *';
-
-  cron.schedule(schedule, () => {
-    console.log('[ExpireJobs] ⏰ Daily expiry cron triggered');
-    runExpireJobs().catch(err =>
-      console.error('[ExpireJobs] Unhandled cron error:', err.message)
-    );
-  }, { timezone: 'Asia/Kolkata' });
-
-  console.log(`[ExpireJobs] Scheduled: "${schedule}" (IST)`);
-}
-
-module.exports = { startExpireJobsCron, runExpireJobs };
+// Scheduling is centralized in jobs/expiryJob.js.
+module.exports = { runExpireJobs };
