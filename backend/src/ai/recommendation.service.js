@@ -7,6 +7,7 @@
  */
 
 const supabase = require('../config/supabase');
+const { businessDate } = require('../utils/jobVisibility');
 
 /**
  * Get similar/related jobs for a given job.
@@ -32,6 +33,8 @@ async function getSimilarJobs(job, limit = 6) {
           .select('id, title, organization, location, salary_range, category, skills, slug, posted_at')
           .eq('category', category)
           .eq('status', 'published')
+          .or('is_active.eq.true,is_active.is.null')
+          .or('last_date.is.null,last_date.gte.' + businessDate())
           .neq('id', id)
           .contains('skills', skills.slice(0, 3)) // at least first 3 skills
           .limit(limit)
@@ -46,6 +49,8 @@ async function getSimilarJobs(job, limit = 6) {
           .select('id, title, organization, location, salary_range, category, skills, slug, posted_at')
           .ilike('organization', `%${organization}%`)
           .eq('status', 'published')
+          .or('is_active.eq.true,is_active.is.null')
+          .or('last_date.is.null,last_date.gte.' + businessDate())
           .neq('id', id)
           .limit(3)
       );
@@ -61,6 +66,8 @@ async function getSimilarJobs(job, limit = 6) {
           .eq('category', category)
           .ilike('location', `%${city}%`)
           .eq('status', 'published')
+          .or('is_active.eq.true,is_active.is.null')
+          .or('last_date.is.null,last_date.gte.' + businessDate())
           .neq('id', id)
           .limit(4)
       );
@@ -103,6 +110,8 @@ async function getTrendingJobs(limit = 8) {
       .from('jobs')
       .select('id, title, organization, location, salary_range, category, slug, view_count, posted_at')
       .eq('status', 'published')
+          .or('is_active.eq.true,is_active.is.null')
+          .or('last_date.is.null,last_date.gte.' + businessDate())
       .gt('posted_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
       .order('view_count', { ascending: false })
       .limit(limit);

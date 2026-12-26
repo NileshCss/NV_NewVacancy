@@ -20,19 +20,26 @@ const { extractJobData } = require('./aiExtractorService');
  */
 async function handleExpiredJob(jobId, jobTitle, reason) {
   try {
-    const { error } = await supabase
+    const { error, data } = await supabase
       .from('jobs')
       .update({
+        status:       'expired',
         is_active:    false,
         auto_expired: true,
         updated_at:   new Date().toISOString(),
       })
-      .eq('id', jobId);
+      .eq('id', jobId)
+      .eq('status', 'published')
+      .eq('is_active', true)
+      .select('id');
 
     if (error) throw error;
+    if (!data?.length) return false;
     console.log(`[ExpiryChecker] Deactivated: "${jobTitle}" (${jobId}) — reason: ${reason}`);
+    return true;
   } catch (err) {
     console.error(`[ExpiryChecker] Failed to deactivate job ${jobId}:`, err.message);
+    throw err;
   }
 }
 
@@ -52,6 +59,7 @@ async function checkAndExpireJobs() {
       .from('jobs')
       .select('id, title, organization, source_url, is_active, created_at')
       .eq('is_active', true)
+      .eq('status', 'published')
       .eq('scraped', true)
       .not('source_url', 'is', null)
       .neq('source_url', '');
@@ -71,9 +79,14 @@ async function checkAndExpireJobs() {
         const scrapeResult = await scrapeJobUrl(job.source_url);
 
         // HTTP 404/410 → definitely expired
-        if (scrapeResult.isLikelyExpired || !scrapeResult.success) {
-          await handleExpiredJob(job.id, job.title, 'http_error');
-          results.expired++;
+        if (scrapeResult.isLikelyExpired) {
+          // A single external failure is not sufficient to close a vacancy.
+          results.skipped++;
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
+        if (!scrapeResult.success) {
+          results.errors++;
           await new Promise(r => setTimeout(r, 2000)); // respectful delay
           continue;
         }
@@ -82,8 +95,8 @@ async function checkAndExpireJobs() {
         const extracted = await extractJobData(scrapeResult.content, job.source_url);
 
         if (extracted.isExpired) {
-          await handleExpiredJob(job.id, job.title, 'content_expired');
-          results.expired++;
+          // AI-only closure signals need human confirmation; retain the vacancy.
+          results.skipped++;
         } else {
           // Still live — update last_checked_at
           await supabase
@@ -104,6 +117,7 @@ async function checkAndExpireJobs() {
 
   } catch (err) {
     console.error('[ExpiryChecker] Fatal error:', err.message);
+    results.errors++;
   }
 
   const duration = Math.round((Date.now() - startTime) / 1000);

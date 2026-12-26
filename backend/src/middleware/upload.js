@@ -18,10 +18,10 @@ const ALLOWED_EXTS = ['.pdf', '.docx', '.doc', '.txt'];
  */
 function fileFilter(req, file, cb) {
   const ext = path.extname(file.originalname).toLowerCase();
-  const typeOk = Boolean(ALLOWED_TYPES[file.mimetype]);
+  const typeOk = ALLOWED_TYPES[file.mimetype] === ext;
   const extOk  = ALLOWED_EXTS.includes(ext);
 
-  if (typeOk || extOk) {
+  if (typeOk && extOk) {
     cb(null, true);
   } else {
     cb(new Error(
@@ -81,6 +81,15 @@ function handleUpload(req, res, next) {
         code:    'NO_FILE',
       });
     }
+    const buffer = req.file.buffer;
+    const ext = path.extname(req.file.originalname).toLowerCase();
+    const signatureOk = Buffer.isBuffer(buffer) && buffer.length > 0 && (
+      (ext === '.pdf' && buffer.subarray(0, 5).toString() === '%PDF-') ||
+      (ext === '.docx' && buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))) ||
+      (ext === '.doc' && buffer.subarray(0, 8).equals(Buffer.from('d0cf11e0a1b11ae1', 'hex'))) ||
+      (ext === '.txt' && !buffer.includes(0))
+    );
+    if (!signatureOk) return res.status(400).json({ success: false, error: 'File content does not match its declared type', code: 'FILE_INVALID' });
     next();
   });
 }
