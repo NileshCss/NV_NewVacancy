@@ -12,6 +12,7 @@
  */
 
 const supabase = require('../config/supabase');
+const { publicJobs, isPublicJob } = require('../utils/jobVisibility');
 const { getSimilarJobs } = require('../ai/recommendation.service');
 
 const PUBLIC_JOB_COLUMNS = `
@@ -59,14 +60,13 @@ async function listJobs(req, res) {
       });
 
       if (error) throw error;
-      return res.json({ success: true, data: data || [], page: pageNum, limit: perPage });
+      return res.json({ success: true, data: (data || []).filter(job => isPublicJob(job)), page: pageNum, limit: perPage });
     }
 
     // Build filter query
-    let query = supabase
+    let query = publicJobs(supabase
       .from('jobs')
-      .select(PUBLIC_JOB_COLUMNS)
-      .eq('status', 'published')
+      .select(PUBLIC_JOB_COLUMNS))
       .order('posted_at', { ascending: false })
       .range(offset, offset + perPage - 1);
 
@@ -96,11 +96,10 @@ async function getJobBySlug(req, res) {
   const { slug } = req.params;
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await publicJobs(supabase
       .from('jobs')
       .select(PUBLIC_JOB_COLUMNS)
-      .eq('slug', slug)
-      .eq('status', 'published')
+      .eq('slug', slug))
       .single();
 
     if (error || !data) {
@@ -135,10 +134,10 @@ async function getSimilar(req, res) {
   const { id } = req.params;
 
   try {
-    const { data: job } = await supabase
+    const { data: job } = await publicJobs(supabase
       .from('jobs')
       .select('id, skills, category, location, organization')
-      .eq('id', id)
+      .eq('id', id))
       .single();
 
     if (!job) return res.status(404).json({ success: false, error: 'Job not found' });
