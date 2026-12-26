@@ -59,7 +59,7 @@ export function ProfileForm({ profile, name, save, busy, cancel, report }) {
         </label>
       </div>
     </fieldset>
-    <p>{profile ? 'Changes update your résumé and reset packet reviews. Your trial dates stay the same.'
+    <p>{profile ? 'Changes update your résumé and reset packet reviews and pause AutoApply. Your trial dates stay the same.'
       : 'Saving starts your seven-day trial. No payment details or automatic renewal.'}</p>
     <div className="n27-actions">
       <button className="n27-primary" disabled={busy} type="submit">{busy ? 'Saving…' : profile ? 'Save changes' : 'Start my free trial'} <ArrowRight /></button>

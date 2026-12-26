@@ -35,11 +35,12 @@ export default function HomePage() {
     setIsSavedInitially(isSaved)
   }
 
+  const count = value => jobsLoading || jobsError ? '—' : value.toLocaleString('en-IN')
   const STATS = [
-    { icon: '💼', val: '12,000+', label: 'Active Jobs' },
-    { icon: '🏢', val: '500+', label: 'Organizations' },
-    { icon: '👥', val: '2L+', label: 'Job Seekers' },
-    { icon: '🔄', val: '24/7', label: 'Daily Updates' },
+    { icon: '💼', val: count(jobs?.length || 0), label: 'Listed jobs' },
+    { icon: '🏢', val: count(new Set(jobs?.map(j => j.organization).filter(Boolean)).size), label: 'Organizations' },
+    { icon: '🏛️', val: count(jobs?.filter(j => j.category === 'govt').length || 0), label: 'Government jobs' },
+    { icon: '👥', val: count(jobs?.filter(j => j.category === 'private').length || 0), label: 'Private jobs' },
   ]
 
   return (

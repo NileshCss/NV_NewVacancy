@@ -1,5 +1,7 @@
 import { rankJobs, trial, validateProfile } from '../../../shared/career.mjs'
 
+import { localRank } from '../../../shared/resume.mjs'
+
 export const sampleProfile = {
   name: 'Jordan Lee', school: 'Lakeview College', degree: 'Bachelor',
   major: 'Business Analytics', month: 5, available: '2027-06-01',
@@ -30,24 +32,50 @@ export function demoApi() {
   }))
   let profile = sampleProfile
   const decisions = new Map()
+  let preferences = { mode:'off', first:'Jordan', last:'Lee', alerts:false, revision:0 }
+  const events = []
+  const attempts = []
+  const record = message => events.unshift({ id:events.length+1, message, created_at:new Date().toISOString() })
+  function simulate(job) {
+    if (attempts.some(a=>a.job_id===job.id)) return
+    attempts.push({job_id:job.id,status:'simulated',receipt:'DEMO-'+job.id})
+    record('Simulated application · '+job.company+' · '+job.title)
+  }
   function load() {
     const origin = locations[profile.zip]
     return {
-      profile, trial: trial(started), zipKnown: Boolean(origin),
+      profile, preferences, events:[...events], attempts:[...attempts], billing:{status:'none'}, access:true,
+      features:{boards:[{token:'juniper',company:'Juniper Grid'}],worker:true,alerts:false,ai:false,billing:false}, trial: trial(started), zipKnown: Boolean(origin),
       jobs: rankJobs(profile, origin, listings).map(job => ({
-        ...job, decision: 'review', ...decisions.get(job.id)
+        ...job, board:job.id==='0'?'juniper':null, canApply:job.id==='0',
+        attempt:attempts.find(a=>a.job_id===job.id), decision: 'review', ...decisions.get(job.id)
       }))
     }
   }
   return {
     load,
+    configure(options) {
+      preferences={...preferences,...options,revision:preferences.revision+1}
+      record(options.mode==='off'?'AutoApply paused':'Demo settings saved')
+      if (options.mode==='auto') {
+        load().jobs.filter(j=>j.canApply && j.role && !j.missing.length && j.decision==='review').forEach(simulate)
+      }
+      return load()
+    },
+    apply(job) { simulate(job); return load() },
+    suggest(job) { return {source:'skills',profile:localRank(profile,job)} },
     save(input) {
       const next = validateProfile(input)
-      if (JSON.stringify(next) !== JSON.stringify(validateProfile(profile))) decisions.clear()
+      if (JSON.stringify(next) !== JSON.stringify(validateProfile(profile))) {
+        decisions.clear()
+        preferences = {...preferences,mode:'off'}
+        record('Profile updated · reviews reset')
+      }
       profile = next
       return load()
     },
     decide(job, decision) {
+      record(job.title+' · '+decision)
       decisions.set(job.id, { decision, decidedAt: new Date().toISOString() })
       return load()
     }

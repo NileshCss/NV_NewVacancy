@@ -212,3 +212,25 @@
   .nv27 .n27-document pre { font-size: 11pt; }
   body:has(.nv27)::before { display: none; }
 }
+.nv27 .n27-panel { padding: 24px; display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); margin-block: 18px; }
+.n27-panel > button { justify-self: start; }
+.n27-panel .n27-line { justify-content: space-between; flex-wrap: wrap; }
+.n27-panel label { color: var(--ink); font-weight: 600; font-size: 14px; }
+.n27-panel :is(input:not([type=checkbox]),select) { display: block; width: 100%; min-width: 0; margin-top: 6px; background: white; color: var(--ink); font-size: 16px; border: 1px solid #859f93; padding: 10px; border-radius: 10px; }
+.nv27 .n27-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.55; }
+.n27-consent input { accent-color: var(--ink); margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.n27-panel summary { cursor: pointer; font-weight: 650; }
+.n27-panel pre { font: 14px/1.55 system-ui,sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+.n27-event { border-left: 4px solid var(--peach); padding-left: 14px; }
+.n27-event small { display: block; }
+.n27-rates button { flex-wrap: wrap; }
+.n27-rates button[aria-pressed=true] { background: var(--mint); border: 2px solid var(--ink); }
+.n27-rates { margin-bottom: 18px; }
+.nv27 button:disabled { cursor: not-allowed; }
+.nv27 .n27-tabs { overflow-x: auto; }
+.nv27 .n27-tabs > button { flex-shrink: 0; }
+@media (max-width: 570px) {
+ .nv27 .n27-tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; }
+ .nv27 .n27-tabs > button { min-height: 44px; padding: 10px 2px; }
+}
+@media print { .nv27 .n27-panel { display: none; } }

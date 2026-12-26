@@ -1,30 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronRight, Compass, FileText, GraduationCap,
-  Inbox, MapPin, Navigation, RefreshCw, UserRound
+  Bell, Inbox, MapPin, Navigation, RefreshCw, UserRound
 } from 'lucide-react'
 import { ProfileForm } from './ProfileForm'
 import { Job, JobList, Packet, Resume } from './Discovery'
 import { demoApi } from './sample'
+import { Plans, Coach, Automation } from './Services'
 import './career.css'
 
 const pages = [
   ['matches', Compass, 'Matches'], ['resume', FileText, 'Résumé'],
-  ['reviews', Inbox, 'Review'], ['profile', UserRound, 'Profile']
+  ['reviews', Inbox, 'Review'], ['profile', UserRound, 'Profile'],
+  ['automation', Bell, 'AutoApply'], ['plans', CalendarDays, 'Plans']
 ]
-
-function Plans() {
-  return <section className="n27-plans" id="n27-plans">
-    <div className="n27-label">After the trial</div>
-    <h2>Choose your own pace.</h2>
-    <p>Proposed prices in USD. Billing is off. Your trial ends without a charge.</p>
-    <div className="n27-rates">
-      {['7 days', 'month', 'year'].map((label, i) => <div key={label} className="n27-box">
-        <strong>{['$5.50', '$19.50', '$215.50'][i]}</strong> / {label}
-      </div>)}
-    </div>
-  </section>
-}
 
 function Welcome({ start, enter }) {
   const example = useMemo(() => demoApi().load().jobs[0], [])
@@ -83,7 +72,7 @@ export function Experience({ api, name, email, signOut, enter, home, offline = f
 
 function Workspace({ api, name, email, demo }) {
   const [data, setData] = useState(null)
-  const [page, setPage] = useState('matches')
+  const [page, setPage] = useState(() => !demo && new URLSearchParams(window.location.search).has('billing') ? 'plans' : 'matches')
   const [selected, setSelected] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -118,7 +107,7 @@ function Workspace({ api, name, email, demo }) {
       if (!demo && !busy && data?.profile && !selected && page !== 'profile' && !document.hidden) {
         request(api.load, null, true)
       }
-    }, 60000)
+    }, page === 'automation' ? 15000 : 60000)
     return () => clearInterval(timer)
   }, [api, busy, data, demo, page, request, selected])
 
@@ -147,15 +136,17 @@ function Workspace({ api, name, email, demo }) {
   </div>
 
   const jobs = data.jobs.filter(j => Date.parse(j.closes_at) > clock)
-  const pending = jobs.filter(j => j.decision === 'review').length
-  const ready = jobs.filter(j => j.decision === 'ready').length
+  const pending = jobs.filter(j => !j.attempt && j.decision === 'review').length
+  const ready = jobs.filter(j => !j.attempt && j.decision === 'ready').length
   const remaining = Date.parse(trial.ends) - clock
-  const active = trial.active && remaining > 0
+  const trialActive = trial.active && remaining > 0
+  const paid = data.billing?.status === 'active' && Date.parse(data.billing.until) > clock
+  const active = trialActive || paid
   const days = Math.min(7, Math.ceil(remaining / 86400000))
   const current = selected && jobs.find(j => j.id === selected.id)
   const titles = {
     matches: 'Your job matches', reviews: 'Review inbox', profile: 'Student profile',
-    resume: 'Your résumé', plans: 'Trial & plans'
+    resume: 'Your résumé', plans: 'Trial & plans', automation:'AutoApply & activity'
   }
   return <>
     <nav className="n27-tabs" aria-label="Student workspace">
@@ -168,7 +159,7 @@ function Workspace({ api, name, email, demo }) {
         <div className="n27-label">Class of 2027 · {profile.name}</div>
         <h2>{selected ? 'Application packet' : titles[page]}</h2>
       </div>
-      {!selected && page === 'matches' && <button onClick={() => request(api.load)} disabled={busy}><RefreshCw /> Refresh</button>}
+      {!selected && ['matches','automation','plans'].includes(page) && <button onClick={() => request(api.load)} disabled={busy}><RefreshCw /> Refresh</button>}
     </div>
     <div className="n27-layout">
       <section className="n27-content" aria-busy={busy}>
@@ -176,11 +167,19 @@ function Workspace({ api, name, email, demo }) {
         {page === 'matches' && !data.zipKnown && <div className="n27-banner">We don’t have coordinates for {profile.zip}. Only exact ZIP matches, remote roles or relocation preferences can be used.</div>}
         {selected ? current && current.revision === selected.revision && selected.profileRevision === data.revision ?
           <Packet job={current} profile={profile} email={email} back={() => go(page)} active={active} demo={demo} busy={busy}
+            send={active && current.canApply && data.preferences.board === current.board && data.preferences.mode!=='off'
+              ? () => request(()=>api.apply(current,data)) : null}
             decide={value => request(() => api.decide(current, value, data.revision))} /> :
           <div className="n27-empty">Your profile or this opening changed, or the position closed. <button onClick={() => go(page)}>Back to list</button></div> :
           page === 'profile' ? <>{form}{alert}</> :
-          page === 'plans' ? <Plans /> :
-          page === 'resume' ? <Resume profile={profile} email={email} edit={() => go('profile')} /> :
+          page === 'plans' ? <Plans api={api} data={data} demo={demo} /> :
+          page === 'automation' ? <Automation key={data.preferences.revision} data={data} email={email} demo={demo}
+            active={active} busy={busy} save={options=>request(()=>api.configure(options))} /> :
+          page === 'resume' ? <>
+            <Resume profile={profile} email={email} edit={() => go('profile')} />
+            {active && <Coach key={data.revision} data={data} email={email} jobs={jobs} api={api} busy={busy}
+              onSave={next=>request(()=>api.save(next),()=>go('matches'))}/>}
+          </> :
           <JobList key={page} jobs={jobs} profile={profile} review={page === 'reviews'} open={job => go(page, job)} edit={() => go('profile')} />}
       </section>
       <aside>
@@ -192,13 +191,14 @@ function Workspace({ api, name, email, demo }) {
           <hr />
           <button onClick={() => go('reviews')} aria-live="polite"><Inbox /> {pending} to review <ChevronRight /></button>
           <p>{ready} ready for manual submission</p>
+          <button onClick={()=>go('automation')}><Bell /> Activity & alerts <ChevronRight /></button>
         </section>
         <section className="n27-box n27-trial">
-          <div className="n27-label"><CalendarDays /> Seven-day trial</div>
-          <h3>{active ? days + (days === 1 ? ' day left' : ' days left') : 'Trial ended'}</h3>
-          <div className="n27-days" aria-hidden="true">{Array.from({ length: 7 }, (_, i) =>
-            <i key={i} className={active && i < days ? 'n27-on' : ''} />)}</div>
-          <p>{active ? 'Ends ' + new Date(trial.ends).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Review decisions are paused.'} No automatic charge.</p>
+          <div className="n27-label"><CalendarDays /> {paid ? 'Subscription' : 'Seven-day trial'}</div>
+          <h3>{paid ? 'Plan active' : trialActive ? days + (days === 1 ? ' day left' : ' days left') : 'Trial ended'}</h3>
+          {!paid && <div className="n27-days" aria-hidden="true">{Array.from({ length: 7 }, (_, i) =>
+            <i key={i} className={active && i < days ? 'n27-on' : ''} />)}</div>}
+          <p>{active ? (data.billing.renewing ? 'Renews ' : 'Ends ') + new Date(paid ? data.billing.until : trial.ends).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Review decisions are paused.'} {!data.billing.renewing && 'No automatic charge.'}</p>
           <button onClick={() => go('plans')}>See plans <ChevronRight /></button>
         </section>
       </aside>

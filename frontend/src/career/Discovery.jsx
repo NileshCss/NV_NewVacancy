@@ -25,7 +25,7 @@ export function Job({ job, onOpen }) {
     </span>
     <span className="n27-job-end">
       <b className="n27-score">{job.score}% match</b>
-      <small>{job.decision === 'review' ? 'Closes ' + calendar(job.closes_at) : status[job.decision]}</small>
+      <small>{job.attempt ? job.attempt.status : job.decision === 'review' ? 'Closes ' + calendar(job.closes_at) : status[job.decision]}</small>
     </span>
     <ChevronRight />
   </button>
@@ -35,7 +35,7 @@ export function JobList({ jobs, profile, review, open, edit }) {
   const [filter, setFilter] = useState(review ? 'review' : 'all')
   const options = review ? status : { all: 'All matches', nearby: 'Nearby', remote: 'Remote' }
   const visible = jobs.filter(job => {
-    if (review) return job.decision === filter
+    if (review) return !job.attempt && job.decision === filter
     if (job.decision === 'skipped') return false
     if (filter === 'nearby') return job.miles !== null && job.miles <= profile.radius
     return filter !== 'remote' || job.mode === 'Remote'
@@ -74,7 +74,7 @@ export function Resume({ profile, email, edit }) {
   </section>
 }
 
-export function Packet({ job, profile, email, decide, back, active, busy, demo }) {
+export function Packet({ send, job, profile, email, decide, back, active, busy, demo }) {
   const draft = letter(profile, job)
   return <section className="n27-box n27-document">
     <button className="n27-back" onClick={back}><ArrowLeft /> Back to list</button>
@@ -98,14 +98,23 @@ export function Packet({ job, profile, email, decide, back, active, busy, demo }
       {!demo && job.url && <a href={job.url} rel="noopener noreferrer" target="_blank">Employer site <ArrowUpRight /></a>}
     </div>
     <hr />
+    {job.attempt ? <div className="n27-banner" role="status">Application {job.attempt.status}
+      {job.attempt.receipt && ' · '+job.attempt.receipt}
+      {job.attempt.status==='uncertain' && ' · Check with the employer before taking any further action.'}</div> : <>
     <h3 role="status">{status[job.decision]}</h3>
     <p>{job.decidedAt && job.decision !== 'review' ? 'Updated ' + new Date(job.decidedAt).toLocaleString() + '. ' : ''}
-      This is a private checklist. You submit the application yourself on the employer’s site.</p>
+      Mark ready saves a private checklist item. It does not send an application.</p>
+    {send && job.decision!=='skipped' && <details>
+      <summary>Approve a test submission</summary>
+      <p>Send your approved name, email and résumé to {job.company}. The cover note stays private.</p>
+      <button disabled={busy} className="n27-primary" onClick={send}>{demo?'Simulate application':'Approve and send test application'}</button>
+    </details>}
     {!active ? <p>Your trial has ended. Review decisions are paused.</p> :
       <div className="n27-actions">
         {job.decision !== 'ready' && <button disabled={busy} className="n27-primary" onClick={() => decide('ready')}><Check /> Mark ready</button>}
         {job.decision !== 'skipped' && <button disabled={busy} onClick={() => decide('skipped')}><X /> Skip</button>}
         {job.decision !== 'review' && <button disabled={busy} onClick={() => decide('review')}><Undo2 /> Reopen</button>}
       </div>}
+    </>}
   </section>
 }
