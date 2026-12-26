@@ -28,7 +28,6 @@ const sitemapRoutes    = require('./routes/sitemap');
 const whatsappService  = require('./services/whatsappService');
 const { startExpiryJob }          = require('./jobs/expiryJob');
 const { startScrapeJob }          = require('./cron/scrapeScheduler');
-const { startExpireJobsCron }     = require('./cron/expireJobs');
 const { startDailyDigestCron }    = require('./cron/dailyDigest');
 const { startWeeklyDigestCron }   = require('./cron/weeklyDigest');
 const logger           = require('./utils/logger');
@@ -56,7 +55,8 @@ app.use(cors({
 }));
 
 // ── Request logging ──────────────────────────────────────────────────────────
-app.use(morgan('[:date[iso]] :method :url :status :response-time ms'));
+morgan.token('safe-path', req => req.path);
+app.use(morgan('[:date[iso]] :method :safe-path :status :response-time ms'));
 
 // ── Body parsers ─────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10mb' }));
@@ -127,8 +127,7 @@ async function startServer() {
     console.log(`📱  WhatsApp: ${process.env.WHATSAPP_ENABLED === 'true' ? 'initialising…' : 'disabled'}\n`);
 
     // Start all cron jobs
-    startExpiryJob();           // legacy nightly expiry (keeps backward compat)
-    startExpireJobsCron();      // new enhanced expiry cron
+    startExpiryJob();           // shared manual + scheduled deadline expiry
     startScrapeJob();           // hourly auto-scraper
     startDailyDigestCron();     // 8 AM IST daily digest
     startWeeklyDigestCron();    // Monday 9 AM IST weekly digest
