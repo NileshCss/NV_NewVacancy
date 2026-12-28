@@ -456,7 +456,7 @@ export default function MockTestResult() {
                       {(q.explanation || q.solution_text) && (
                         <div className="bg-[var(--bg-surface)] p-4 border border-[var(--border)] rounded-2xl print:bg-slate-50 print:border-slate-200">
                           <h4 className="text-sm font-bold text-[var(--text-primary)] mb-2 flex items-center gap-1.5 print:text-black">
-                            💡 Explanation & Solution:
+                             Explanation & Solution:
                           </h4>
                           <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap print:text-slate-800">
                             {q.explanation || q.solution_text}

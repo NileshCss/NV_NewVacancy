@@ -211,9 +211,9 @@ export default function JobModal({ editJob, onClose, onSaved }) {
             borderBottom: '1px solid var(--border,rgba(255,255,255,.08))',
           }}>
             <div className="modal-title" style={{ color: 'var(--text-primary)' }}>
-              {isEdit ? '✏️ Edit Job' : '➕ Add New Job'}
+              {isEdit ? 'Edit Job' : 'Add New Job'}
             </div>
-            <button className="modal-close" onClick={() => !saving && onClose?.()}>✕</button>
+            <button aria-label="Close" className="modal-close" onClick={() => !saving && onClose?.()}>×</button>
           </div>
 
           {/* ── Error banner ── */}
@@ -226,7 +226,7 @@ export default function JobModal({ editJob, onClose, onSaved }) {
               color: '#f87171', fontSize: '.84rem', lineHeight: 1.5,
               display: 'flex', gap: '.5rem',
             }}>
-              <span style={{ flexShrink: 0 }}>❌</span>
+              <strong>Error</strong>
               <span>{error}</span>
             </div>
           )}

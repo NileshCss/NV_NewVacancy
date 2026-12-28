@@ -8,11 +8,11 @@ import JobApplyModal from '../components/jobs/JobApplyModal'
 import { fetchJobs } from '../services/api'
 import { Search } from 'lucide-react'
 
-// Safely decode a URL query-param string value.
-// Returns '' when the param is absent or cannot be decoded.
+import { matchesSearch } from '../utils/portalSearch'
+
+// URLSearchParams has already decoded the value.
 function safeParam(params, key) {
-  try { return decodeURIComponent(params.get(key) || '') }
-  catch { return '' }
+  return params.get(key) || ''
 }
 
 export default function JobsPage({ category }) {
@@ -39,11 +39,11 @@ export default function JobsPage({ category }) {
     if (newState)   parts.push(`state=${encodeURIComponent(newState)}`)
     if (newTag)     parts.push(`tag=${encodeURIComponent(newTag)}`)
     if (newPage > 1) parts.push(`page=${newPage}`)
-    navigate(isGovt ? 'govt-jobs' : 'private-jobs', {
+    navigate(!category ? 'job-search' : isGovt ? 'govt-jobs' : 'private-jobs', {
       replace: true,
       query: parts.join('&'),
     })
-  }, [navigate, isGovt])
+  }, [navigate, isGovt, category])
 
   // Re-read URL params when browser Back/Forward fires (popstate restores RouterContext.query)
   useEffect(() => {
@@ -55,7 +55,7 @@ export default function JobsPage({ category }) {
   }, [query])
 
   // ── Fetch jobs for the selected category ──────────────────────────────────
-  const { data: source, isLoading, isPending, isFetching, isFetched, isError } = useQuery({
+  const { data: source, isLoading, isPending, isFetching, isFetched, isError, refetch } = useQuery({
     queryKey: ['jobs', category],
     queryFn: () => fetchJobs(category),
   })
@@ -65,15 +65,15 @@ export default function JobsPage({ category }) {
   const jobsList = Array.isArray(source) ? source : []
 
   const filtered = jobsList.filter(j => {
-    const q = search.toLowerCase()
-    const matchSearch = !search || j.title?.toLowerCase().includes(q) || j.organization?.toLowerCase().includes(q) || j.tags?.some(t => t.toLowerCase().includes(q))
+    const matchSearch = matchesSearch(j, search)
     const matchState = !stateFilter || j.state === stateFilter || j.location?.includes(stateFilter)
     const matchTag = !activeTag || j.tags?.some(t => t.toLowerCase() === activeTag.toLowerCase())
     return matchSearch && matchState && matchTag
   })
 
   const totalPages = Math.ceil(filtered.length / PER_PAGE) || 1
-  const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE)
+  const currentPage = Math.min(page,totalPages)
+  const paged = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE)
 
   // ── Filter change helpers — update local state AND URL ─────────────────────
   const applySearch = (val) => { setSearch(val); setPage(1); syncUrl(val, stateFilter, activeTag, 1) }
@@ -97,10 +97,10 @@ export default function JobsPage({ category }) {
     <div>
       <div className="page-header" style={{ background: 'var(--bg-surface)' }}>
         <div className="container">
-          <h1 style={{ color: 'var(--text-primary)' }}>{isGovt ? '🏛️' : '💼'} {isGovt ? 'Government Jobs' : 'Private Jobs'}</h1>
-          <div className="page-header p" style={{ color: 'var(--text-secondary)' }}>{isGovt ? 'Latest SSC, UPSC, Railway, Banking & State Govt vacancies' : 'Top IT, Finance, Marketing & corporate openings in India'}</div>
-          <div className="job-count-tag" style={{ color: 'var(--brand)' }}>
-            {isInitialLoading ? (
+          <h1 style={{ color: 'var(--text-primary)' }}>{!category ? 'All jobs' : isGovt ? 'Government Jobs' : 'Private Jobs'}</h1>
+          <div className="nv-sub" style={{ color: 'var(--text-secondary)' }}>{!category ? 'Government and private openings in India' : isGovt ? 'Latest SSC, UPSC, Railway, Banking & State Govt vacancies' : 'Top IT, Finance, Marketing & corporate openings in India'}</div>
+          <div className="job-count-tag" role="status" style={{ color: 'var(--brand)' }}>
+            {isError ? 'Count unavailable' : isInitialLoading ? (
               <span className="skeleton" style={{ display: 'inline-block', width: 112, height: 16, borderRadius: 6, verticalAlign: 'middle' }} aria-label="Loading job count" />
             ) : (
               `${filtered.length} ${filtered.length === 1 ? 'job' : 'jobs'} found`
@@ -117,8 +117,8 @@ export default function JobsPage({ category }) {
               <div className="filter-input" style={{ flex: 1, minWidth: '180px' }}>
                 <Search className="filter-icon" size={16} aria-hidden="true" />
                 <input
-                  className="premium-search-input"
-                  placeholder={`Search ${isGovt ? 'govt' : 'private'} jobs...`}
+                  type="search" aria-label="Search vacancies" className="premium-search-input"
+                  placeholder={`Search ${!category ? 'all' : isGovt ? 'govt' : 'private'} jobs...`}
                   value={search}
                   onChange={e => applySearch(e.target.value)}
                 />
@@ -130,7 +130,7 @@ export default function JobsPage({ category }) {
                 onClick={() => setShowFilters(!showFilters)}
                 aria-expanded={showFilters}
               >
-                ⚙ Filters {(stateFilter || activeTag) && <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--brand)', display: 'inline-block' }} />}
+                Filters {(stateFilter || activeTag) && <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--brand)', display: 'inline-block' }} />}
               </button>
               {(search || stateFilter || activeTag) && (
                 <button
@@ -139,7 +139,7 @@ export default function JobsPage({ category }) {
                   className="clear-btn"
                   onClick={clearFilters}
                 >
-                  ✕ Clear
+                  Clear
                 </button>
               )}
             </div>
@@ -165,11 +165,11 @@ export default function JobsPage({ category }) {
                   <div className="filter-section">
                     <div className="filter-label">Category</div>
                     <div className="tag-pills">
-                      {(isGovt ? TAGS_GOVT : TAGS_PVT).map(t => {
+                      {(!category ? [...TAGS_GOVT, ...TAGS_PVT] : isGovt ? TAGS_GOVT : TAGS_PVT).map(t => {
                         const isTagActive = activeTag.toLowerCase() === t
                         return (
                           <button
-                            key={t}
+                            key={t} aria-pressed={isTagActive}
                             type="button"
                             style={{ color: isTagActive ? 'var(--brand)' : 'var(--text-secondary)' }}
                             className={`tag-pill ${isTagActive ? 'active' : ''}`}
@@ -188,15 +188,15 @@ export default function JobsPage({ category }) {
             {/* Jobs */}
             {isError ? (
               <div className="empty-state">
-                <div className="empty-icon">⚠️</div>
+
                 <div className="empty-title" style={{ color: 'var(--text-primary)' }}>Failed to load jobs</div>
-                <div className="empty-text" style={{ color: 'var(--text-muted)' }}>Please check your connection or try again later.</div>
+                <div className="empty-text" style={{ color: 'var(--text-muted)' }}><button onClick={()=>refetch()}>Retry loading jobs</button></div>
               </div>
             ) : isInitialLoading ? (
               <div className="jobs-grid">{[1, 2, 3, 4, 5, 6].map(i => <SkeletonCard key={i} />)}</div>
             ) : paged.length === 0 ? (
               <div className="empty-state">
-                <div className="empty-icon">🔍</div>
+
                 <div className="empty-title" style={{ color: 'var(--text-primary)' }}>No jobs found</div>
                 <div className="empty-text" style={{ color: 'var(--text-muted)' }}>Try different keywords or clear filters</div>
               </div>
@@ -208,9 +208,9 @@ export default function JobsPage({ category }) {
 
             {totalPages > 1 && (
               <div className="pagination">
-                <button type="button" style={{ background: 'var(--bg-input)', color: 'var(--text-secondary)' }} className="page-btn" disabled={page === 1} onClick={() => applyPage(page - 1)}>← Prev</button>
-                <span className="page-info" style={{ color: 'var(--text-muted)' }}>Page {page} of {totalPages}</span>
-                <button type="button" style={{ background: 'var(--bg-input)', color: 'var(--text-secondary)' }} className="page-btn" disabled={page === totalPages} onClick={() => applyPage(page + 1)}>Next →</button>
+                <button type="button" style={{ background: 'var(--bg-input)', color: 'var(--text-secondary)' }} className="page-btn" disabled={currentPage === 1} onClick={() => applyPage(currentPage - 1)}>← Prev</button>
+                <span className="page-info" style={{ color: 'var(--text-muted)' }}>Page {currentPage} of {totalPages}</span>
+                <button type="button" style={{ background: 'var(--bg-input)', color: 'var(--text-secondary)' }} className="page-btn" disabled={currentPage === totalPages} onClick={() => applyPage(currentPage + 1)}>Next →</button>
               </div>
             )}
           </div>

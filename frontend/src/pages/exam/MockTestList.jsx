@@ -167,7 +167,7 @@ export default function MockTestList() {
         {/* Badge — styled to match nav badges: small, uppercase, pill */}
         <div className="flex items-center justify-center gap-2 mb-4">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 rounded-full text-xs font-bold uppercase tracking-wider border border-green-200 dark:border-green-800/50">
-            🎉 Currently Free Access
+             Currently Free Access
           </span>
         </div>
 
@@ -302,7 +302,7 @@ export default function MockTestList() {
                     </span>
                     {isInProgress ? (
                       <span className="px-2.5 py-0.5 bg-yellow-50 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-400 rounded-lg text-xs font-bold animate-pulse shrink-0">
-                        ⏳ In Progress
+                         In Progress
                       </span>
                     ) : isCompleted ? (
                       <span className="px-2.5 py-0.5 bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0">

@@ -1,0 +1,903 @@
+/* newVacancy navigation bar & Services mega menu.
+   Kept intentionally white to match the desktop reference across themes. */
+
+.nv-nav-header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  width: 100%;
+  height: 90px;
+  background: #ffffff;
+  border-bottom: 1px solid #eaecf0;
+  font-family: 'DM Sans', sans-serif;
+  color: #121224;
+  box-sizing: border-box;
+}
+
+.nv-nav-header *,
+.nv-nav-header *::before,
+.nv-nav-header *::after {
+  box-sizing: border-box;
+}
+
+.nv-nav-bar {
+  position: relative;
+  width: 100%;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  padding: 0 22px 0 148px;
+}
+
+/* ── Logo (~175 x 50px) ───────────────────────────────────────────────── */
+.nv-nav-logo {
+  width: 175px;
+  height: 50px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: #121224;
+  white-space: nowrap;
+}
+
+.nv-nav-logo-mark {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #ff7a00;
+  color: #211405;
+  display: grid;
+  place-items: center;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.nv-nav-logo-word {
+  font-family: 'Sora', sans-serif;
+  font-size: 1.09375rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #121224;
+}
+
+.nv-nav-logo-word span {
+  color: #d95800;
+}
+
+/* ── Primary nav links (starts 83px after logo, 38px gaps, 20px text) ── */
+.nv-nav-links {
+  margin-left: 83px;
+  display: flex;
+  align-items: center;
+  gap: 38px;
+  height: 90px;
+  flex-shrink: 0;
+}
+
+.nv-nav-item {
+  position: relative;
+  height: 90px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nv-nav-link {
+  position: relative;
+  height: 90px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  color: #474d6a;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 24px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.nv-nav-link:hover,
+.nv-nav-link[data-active='true'] {
+  color: #121224;
+}
+
+.nv-nav-link[data-active='true'] {
+  font-weight: 600;
+}
+
+/* 4px rounded underline, 68px wide, centred below active link */
+.nv-nav-link[data-active='true']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 16px;
+  width: 68px;
+  height: 4px;
+  border-radius: 999px;
+  background: #ff7a00;
+}
+
+.nv-nav-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Red 18px notification badge at top right of Services */
+.nv-nav-badge {
+  position: absolute;
+  top: -8px;
+  right: -19px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #f04438;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.nv-nav-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+/* ── Right group ──────────────────────────────────────────────────────── */
+.nv-nav-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.nv-nav-auth {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.nv-nav-login {
+  width: 102px;
+  height: 49px;
+  border-radius: 999px;
+  border: 1.5px solid #ff7a00;
+  background: #ffffff;
+  color: #c2410c;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.nv-nav-login:hover {
+  background: #fff7ed;
+  border-color: #ea580c;
+  color: #9a3412;
+}
+
+.nv-nav-register {
+  width: 127px;
+  height: 49px;
+  border-radius: 999px;
+  border: 1.5px solid #ff7a00;
+  background: #ff7a00;
+  color: #211405;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nv-nav-register:hover {
+  background: #f58a24;
+  border-color: #f58a24;
+}
+
+.nv-nav-divider {
+  width: 1px;
+  height: 27px;
+  background: #d9dde8;
+  margin: 0 20px;
+  flex-shrink: 0;
+}
+
+.nv-nav-emp-wrap,
+.nv-nav-account-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.nv-nav-employers {
+  height: 49px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #121224;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.nv-nav-employers:hover {
+  color: #d95800;
+}
+
+.nv-nav-account-btn {
+  height: 44px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  border: 1px solid #d9dde8;
+  background: #f8fafc;
+  color: #121224;
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.nv-nav-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #ff7a00;
+  color: #211405;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.nv-nav-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 220px;
+  background: #ffffff;
+  border: 1px solid #eaecf0;
+  border-radius: 16px;
+  box-shadow: 0 16px 36px rgba(18, 18, 36, 0.12), 0 2px 6px rgba(18, 18, 36, 0.05);
+  padding: 10px;
+  z-index: 230;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nv-nav-popover-head {
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid #f2f4f7;
+  margin-bottom: 4px;
+}
+
+.nv-nav-popover-head strong {
+  display: block;
+  font-size: 14px;
+  color: #121224;
+}
+
+.nv-nav-popover-head span {
+  display: block;
+  font-size: 12px;
+  color: #667085;
+  overflow-wrap: anywhere;
+}
+
+.nv-nav-popover a,
+.nv-nav-popover button {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #344054;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nv-nav-popover a:hover,
+.nv-nav-popover button:hover {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+/* ── Desktop Services Mega Menu (1010px wide, min 325px, left 393, top 85, r=24) ── */
+.nv-mega-menu {
+  position: absolute;
+  top: 85px;
+  left: 393px;
+  width: 1010px;
+  min-height: 325px;
+  height: auto;
+  background: #ffffff;
+  border: 1px solid #eef0f6;
+  border-radius: 24px;
+  box-shadow: 0 20px 52px rgba(18, 18, 36, 0.14), 0 2px 8px rgba(18, 18, 36, 0.06);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  z-index: 220;
+  overflow: hidden;
+}
+
+.nv-mega-col {
+  position: relative;
+  padding: 33px 14px 24px 38px;
+  min-width: 0;
+}
+
+/* 1px vertical dividers, inset 37px from top and 39px from bottom of outer box */
+.nv-mega-col + .nv-mega-col::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 36px;
+  bottom: 38px;
+  width: 1px;
+  background: #e5e7eb;
+}
+
+.nv-mega-heading {
+  margin: 0 0 13px 0;
+  font-family: 'Sora', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: 0;
+  color: #121224;
+  white-space: nowrap;
+}
+
+.nv-mega-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nv-mega-row {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.nv-mega-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 22px;
+  color: #474d6a;
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: color 0.15s ease;
+}
+
+.nv-mega-link:hover {
+  color: #d95800;
+}
+
+.nv-mega-soon-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 22px;
+  color: #667085;
+  white-space: nowrap;
+  max-width: 100%;
+  cursor: default;
+}
+
+.nv-mega-soon-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nv-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nv-pill-popular {
+  background: #ecfdf3;
+  color: #027a48;
+  border: 1px solid #a6f4c5;
+}
+
+.nv-pill-new {
+  background: #f2f4f7;
+  color: #344054;
+  border: 1px solid #e4e7ec;
+}
+
+.nv-pill-soon {
+  background: #f2f4f7;
+  color: #667085;
+  border: 1px solid #eaecf0;
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+.nv-mega-subsection {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #f2f4f7;
+}
+
+.nv-mega-subheading {
+  margin: 0 0 8px 0;
+  font-family: 'Sora', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 22px;
+  letter-spacing: 0;
+  color: #121224;
+  white-space: nowrap;
+}
+
+.nv-mega-offers {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #f2f4f7;
+}
+
+.nv-mega-offers-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Sora', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 22px;
+  letter-spacing: 0;
+  color: #121224;
+  margin-bottom: 8px;
+}
+
+.nv-offer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #f04438;
+  flex-shrink: 0;
+}
+
+.nv-mega-offers-link {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #474d6a;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.nv-mega-offers-link:hover {
+  color: #d95800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Hamburger & Mobile Drawer (below 900px) ──────────────────────────── */
+.nv-nav-burger {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #eaecf0;
+  background: #ffffff;
+  color: #121224;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nv-mobile-drawer {
+  display: none;
+}
+
+/* ── Below 1425px: reduce left padding & keep mega menu inside viewport ── */
+@media (max-width: 1424px) {
+  .nv-nav-bar {
+    padding: 0 20px 0 28px;
+  }
+
+  .nv-nav-logo {
+    width: 160px;
+  }
+
+  .nv-nav-logo-word {
+    font-size: 17.5px;
+  }
+
+  .nv-nav-links {
+    margin-left: 24px;
+    gap: 20px;
+  }
+
+  .nv-nav-link {
+    font-size: 0.875rem;
+  }
+
+  .nv-nav-link[data-active='true']::after {
+    width: 56px;
+  }
+
+  .nv-nav-login {
+    width: 92px;
+    height: 44px;
+    font-size: 0.875rem;
+  }
+
+  .nv-nav-register {
+    width: 114px;
+    height: 44px;
+    font-size: 0.875rem;
+  }
+
+  .nv-nav-divider {
+    margin: 0 12px;
+  }
+
+  .nv-nav-employers {
+    font-size: 0.875rem;
+  }
+
+  .nv-mega-menu {
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1010px, calc(100vw - 32px));
+  }
+}
+
+/* ── Below 1200px: tighter header padding, fit mega menu to screen ─────── */
+@media (max-width: 1199px) {
+  .nv-nav-bar {
+    padding: 0 12px;
+  }
+
+  .nv-nav-logo {
+    width: 136px;
+    gap: 6px;
+  }
+
+  .nv-nav-logo-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 12.5px;
+    border-radius: 9px;
+  }
+
+  .nv-nav-logo-word {
+    font-size: 15.5px;
+  }
+
+  .nv-nav-links {
+    margin-left: 14px;
+    gap: 13px;
+  }
+
+  .nv-nav-link {
+    font-size: 14.5px;
+  }
+
+  .nv-nav-link[data-active='true']::after {
+    width: 44px;
+  }
+
+  .nv-nav-badge {
+    width: 16px;
+    height: 16px;
+    top: -7px;
+    right: -16px;
+    font-size: 9px;
+  }
+
+  .nv-nav-auth {
+    gap: 8px;
+  }
+
+  .nv-nav-login {
+    width: 68px;
+    height: 40px;
+    font-size: 13.5px;
+  }
+
+  .nv-nav-register {
+    width: 84px;
+    height: 40px;
+    font-size: 13.5px;
+  }
+
+  .nv-nav-divider {
+    margin: 0 9px;
+  }
+
+  .nv-nav-employers {
+    font-size: 13.5px;
+    gap: 4px;
+  }
+
+  .nv-mega-menu {
+    left: 16px;
+    transform: none;
+    width: calc(100vw - 32px);
+    height: auto;
+    min-height: 325px;
+  }
+
+  .nv-mega-col {
+    padding: 28px 14px 24px 22px;
+  }
+
+  .nv-mega-heading {
+    font-size: 18px;
+  }
+
+  .nv-mega-subheading {
+    font-size: 16px;
+  }
+
+  .nv-mega-link,
+  .nv-mega-soon-row {
+    font-size: 15.5px;
+  }
+}
+
+/* ── Below 900px: hamburger menu with collapsible sections ─────────────── */
+@media (max-width: 899px) {
+  .nv-nav-header,
+  .nv-nav-bar {
+    height: 72px;
+  }
+
+  .nv-nav-bar {
+    padding: 0 16px;
+    justify-content: space-between;
+  }
+
+  .nv-nav-logo {
+    width: auto;
+    height: 44px;
+  }
+
+  .nv-nav-links,
+  .nv-nav-right,
+  .nv-mega-menu {
+    display: none !important;
+  }
+
+  .nv-nav-burger {
+    display: inline-flex;
+  }
+
+  .nv-mobile-drawer {
+    display: block;
+    position: fixed;
+    top: 72px;
+    left: 0;
+    right: 0;
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
+    background: #ffffff;
+    border-top: 1px solid #f2f4f7;
+    border-bottom: 1px solid #eaecf0;
+    box-shadow: 0 18px 42px rgba(18, 18, 36, 0.14);
+    padding: 12px 16px 24px;
+    z-index: 210;
+  }
+
+  .nv-mob-link,
+  .nv-mob-toggle {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 8px;
+    border: 0;
+    border-bottom: 1px solid #f2f4f7;
+    background: transparent;
+    color: #121224;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .nv-mob-link[data-active='true'] {
+    color: #d95800;
+  }
+
+  .nv-mob-toggle-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nv-mob-badge-inline {
+    position: static;
+    top: auto;
+    right: auto;
+  }
+
+  .nv-mob-chevron {
+    color: #667085;
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .nv-mob-chevron[data-open='true'] {
+    transform: rotate(180deg);
+  }
+
+  .nv-mob-panel {
+    padding: 4px 0 8px 12px;
+    border-bottom: 1px solid #f2f4f7;
+  }
+
+  .nv-mob-sub-toggle {
+    width: 100%;
+    min-height: 42px;
+    padding: 6px 8px;
+    border: 0;
+    background: transparent;
+    color: #344054;
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .nv-mob-sub-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 8px 8px;
+  }
+
+  .nv-mob-sub-item {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px 8px;
+  }
+
+  .nv-mob-sub-item a {
+    color: #474d6a;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .nv-mob-sub-item a:hover {
+    color: #d95800;
+  }
+
+  .nv-mob-soon {
+    color: #667085;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .nv-mob-offers {
+    margin: 8px 8px 6px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #f9fafb;
+    border: 1px solid #eaecf0;
+  }
+
+  .nv-mob-auth {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .nv-mob-auth .nv-nav-login,
+  .nv-mob-auth .nv-nav-register {
+    width: 100%;
+    height: 46px;
+  }
+
+  .nv-mob-account {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #eaecf0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nv-mob-account-head {
+    padding: 4px 8px 8px;
+  }
+
+  .nv-mob-account-head strong {
+    display: block;
+    font-size: 15px;
+    color: #121224;
+  }
+
+  .nv-mob-account-head span {
+    display: block;
+    font-size: 13px;
+    color: #667085;
+    overflow-wrap: anywhere;
+  }
+}

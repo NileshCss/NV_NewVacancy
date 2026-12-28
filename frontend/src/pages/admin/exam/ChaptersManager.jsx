@@ -202,7 +202,7 @@ export default function ChaptersManager() {
           </div>
         ) : loadError ? (
           <div className="p-8 text-center space-y-3">
-            <div className="text-sm text-red-500 font-semibold">⚠️ {loadError}</div>
+            <div className="text-sm text-red-500 font-semibold">Warning {loadError}</div>
             <button type="button" onClick={loadExams} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
               ↻ Retry
             </button>

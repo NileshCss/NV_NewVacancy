@@ -6,6 +6,7 @@ import { getApiBase } from '../services/api'
 export default function WalkinsPage() {
   const { navigate } = useRouter()
   const [walkins, setWalkins] = useState([])
+  const [failed, setFailed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [period, setPeriod]   = useState('week') // 'today', 'tomorrow', 'week', 'month'
 
@@ -14,14 +15,17 @@ export default function WalkinsPage() {
   }, [period])
 
   const fetchWalkins = async () => {
+    setFailed(false)
     setLoading(true)
     try {
       const res = await fetch(`${getApiBase()}/walkins?period=${period}`)
       const data = await res.json()
+      if (!res.ok || !data.success) throw Error("Listings unavailable")
       if (data.success) {
         setWalkins(data.data || [])
       }
     } catch (err) {
+      setFailed(true)
       console.error('Failed to fetch walk-ins:', err)
     } finally {
       setLoading(false)
@@ -40,9 +44,9 @@ export default function WalkinsPage() {
       {/* HEADER */}
       <div className="page-header" style={{ marginBottom: '2rem' }}>
         <div className="container">
-          <h1>🚀 Walk-In Drives</h1>
-          <p>Direct interview opportunities. No shortlisting, just walk in and prove your skills.</p>
-          <div className="job-count-tag">{walkins.length} Drives available</div>
+          <h1>Walk-In Drives</h1>
+          <p>Check interview dates, venues and the documents each employer requests.</p>
+          {!loading && !failed && <div className="job-count-tag">{walkins.length} Drives available</div>}
         </div>
       </div>
 
@@ -56,7 +60,7 @@ export default function WalkinsPage() {
             { id: 'month',    label: 'This Month' },
           ].map(tab => (
             <button
-              key={tab.id}
+              key={tab.id} aria-pressed={period===tab.id}
               className={`cat-tab ${period === tab.id ? 'active' : ''}`}
               onClick={() => setPeriod(tab.id)}
             >
@@ -66,13 +70,13 @@ export default function WalkinsPage() {
         </div>
 
         {/* CONTENT */}
-        {loading ? (
+        {failed ? <p className="empty-state" role="alert">Could not load listings. <button onClick={fetchWalkins}>Try again</button></p> : loading ? (
           <div className="jobs-grid">
             {[1,2,3].map(i => <div key={i} className="skeleton" style={{ height: 320 }} />)}
           </div>
         ) : walkins.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-icon">🏜️</div>
+
             <h3 className="empty-title">No walk-ins scheduled</h3>
             <p className="empty-text">There are no walk-in drives for the selected period.</p>
           </div>
@@ -85,25 +89,25 @@ export default function WalkinsPage() {
                     <div className="job-cat-dot" />
                     Walk-In Drive
                   </div>
-                  <h3 className="job-title" onClick={() => navigate(`jobs/${w.jobs?.slug}`)}>
+                  <h2 className="job-title">
                     {w.jobs?.title || 'Unknown Role'}
-                  </h3>
+                  </h2>
                   <div className="job-org">
-                    🏢 {w.jobs?.organization}
+                    {w.jobs?.organization}
                   </div>
                   
                   <div className="job-meta" style={{ marginTop: '1rem', background: 'var(--white-5)', padding: '0.8rem', borderRadius: '12px' }}>
-                    <div className="job-meta-item" style={{ gridColumn: '1 / -1', color: '#fff', fontWeight: 600 }}>
-                      📅 {formatDate(w.date)} • {w.start_time?.slice(0,5)} to {w.end_time?.slice(0,5)}
+                    <div className="job-meta-item" style={{ gridColumn: '1 / -1', color: 'var(--text-primary)', fontWeight: 600 }}>
+                      {formatDate(w.date)} • {w.start_time?.slice(0,5)} to {w.end_time?.slice(0,5)}
                     </div>
                     <div className="job-meta-item" style={{ gridColumn: '1 / -1' }}>
-                      📍 {w.venue || w.jobs?.location}
+                      {w.venue || w.jobs?.location}
                     </div>
                   </div>
 
                   <div className="job-meta">
-                    <div className="job-meta-item">🎓 {w.jobs?.qualification || 'Any Grad'}</div>
-                    <div className="job-meta-item">💰 {w.jobs?.salary_range || 'Not Disclosed'}</div>
+                    <div className="job-meta-item">{w.jobs?.qualification || 'Not specified'}</div>
+                    <div className="job-meta-item">{w.jobs?.salary_range || 'Not Disclosed'}</div>
                   </div>
 
                   {w.required_docs?.length > 0 && (
@@ -120,7 +124,7 @@ export default function WalkinsPage() {
                     </button>
                     {w.map_url && (
                       <a href={w.map_url} target="_blank" rel="noreferrer" className="job-notif-btn" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
-                        🗺️ Map
+                        Map
                       </a>
                     )}
                   </div>

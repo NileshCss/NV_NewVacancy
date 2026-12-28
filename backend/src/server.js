@@ -28,11 +28,16 @@ const mockTestsRoutes      = require('./routes/exam/mockTests.routes');
 const subscriptionRoutes   = require('./routes/subscription.routes');
 const sitemapRoutes    = require('./routes/sitemap');
 const whatsappService  = require('./services/whatsappService');
-const { startScrapeJob }          = require('./cron/scrapeScheduler');
 const { startExpireJobsCron }     = require('./cron/expireJobs');
 const { startDailyDigestCron }    = require('./cron/dailyDigest');
 const { startWeeklyDigestCron }   = require('./cron/weeklyDigest');
 const logger           = require('./utils/logger');
+const auth = require('./middleware/rbac');
+const automationEnabled = process.env.AUTOMATION_ENABLED === 'true';
+const automation = require('./automation/routes').automation({
+  db: auth.supabaseAdmin, auth, enabled: automationEnabled,
+  internal: process.env.AUTOMATION_SCHEDULER === 'internal'
+});
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -68,10 +73,14 @@ app.use(cors({
 app.use(morgan('[:date[iso]] :method :url :status :response-time ms'));
 
 // ── Body parsers ─────────────────────────────────────────────────────────────
+app.use('/api/cv', express.json({ limit: '40kb' }), (err, req, res, next) => {
+  res.status(err.status === 413 ? 413 : 400).json({ error:'INVALID_CV_REQUEST' });
+});
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
+app.use('/api', automation.router);
 app.use('/api/smartmatch', smartmatchRoutes);
 app.use('/api/admin',      adminRoutes);
 app.use('/api/admin',      scraperRoutes);   // scrape-job, scrape-and-save, trigger-expiry-check
@@ -101,10 +110,14 @@ app.get('/health', (req, res) => {
 });
 
 // ── Unified Single-Server Frontend Static Serving (frontend/dist) ─────────────
-const FRONTEND_DIST = path.join(__dirname, '../../frontend/dist');
+const localApp = process.env.LOCAL_APP === 'true';
+const FRONTEND_DIST = path.join(__dirname, '../../frontend', localApp ? 'node_modules/.local-dist' : 'dist');
 const FRONTEND_INDEX = path.join(FRONTEND_DIST, 'index.html');
 
 if (fs.existsSync(FRONTEND_INDEX)) {
+  if (localApp && fs.existsSync(path.join(FRONTEND_DIST, 'local-demo.html'))) {
+    app.get('/us-2027', (_req, res) => res.sendFile('local-demo.html', { root: FRONTEND_DIST }));
+  }
   app.use('/assets', express.static(path.join(FRONTEND_DIST, 'assets'), {
     maxAge: '1y',
     immutable: true,
@@ -117,7 +130,7 @@ if (fs.existsSync(FRONTEND_INDEX)) {
       return next();
     }
     res.setHeader('Cache-Control', 'no-cache');
-    return res.sendFile(FRONTEND_INDEX);
+    return res.sendFile('index.html', { root: FRONTEND_DIST });
   });
 }
 
@@ -151,17 +164,26 @@ async function startServer() {
     );
   }
 
-  httpServer = app.listen(PORT, () => {
+  httpServer = app.listen(PORT, localApp ? 'localhost' : undefined, () => {
     logger.info(`[Server] NewVacancy Backend running on port ${PORT}`);
     logger.info(`[Server] Environment: ${process.env.NODE_ENV || 'development'}`);
     logger.info(`[Server] WhatsApp:    ${process.env.WHATSAPP_ENABLED === 'true' ? 'enabled' : 'disabled'}`);
     console.log(`\n🚀  NewVacancy API  →  http://localhost:${PORT}`);
     console.log(`📱  WhatsApp: ${process.env.WHATSAPP_ENABLED === 'true' ? 'initialising…' : 'disabled'}\n`);
 
-    // Start single canonical expiry cron + scrape & digest crons
+    // Local previews can explicitly run the automation worker without starting digests.
+    if (localApp && (!automationEnabled || process.env.LOCAL_AUTOMATION_WORKER !== 'true')) return;
+    if (automationEnabled) {
+      const workerTasks = automation.start();
+      cronTasks.push(...workerTasks);
+      for (const task of workerTasks) {
+        logger.info(`[Automation] ${task.name} scheduled, next run ${task.getNextRun()?.toISOString()}`);
+      }
+    }
+    if (localApp) return;
+    // Retain deadline checks before rollout. Only the reviewed importer may add automatic posts.
     const tasks = [
-      startExpireJobsCron(),      // canonical 12:05 AM IST date-based expiry
-      startScrapeJob(),           // hourly auto-scraper
+      ...(!automationEnabled ? [startExpireJobsCron()] : []),
       startDailyDigestCron(),     // 8:00 AM IST daily digest
       startWeeklyDigestCron(),    // Monday 9:00 AM IST weekly digest
     ].filter(Boolean);

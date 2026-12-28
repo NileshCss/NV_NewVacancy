@@ -10,7 +10,7 @@ export default function ExamCategoriesManager() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCat, setEditingCat] = useState(null)
 
-  const [formData, setFormData] = useState({ name: '', slug: '', icon: '', display_order: 0 })
+  const [formData, setFormData] = useState({ name: '', slug: '', display_order: 0 })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const loadData = async () => {
@@ -34,7 +34,7 @@ export default function ExamCategoriesManager() {
     if (cat) {
       setFormData({ name: cat.name, slug: cat.slug, icon: cat.icon || '', display_order: cat.display_order || 0 })
     } else {
-      setFormData({ name: '', slug: '', icon: '', display_order: categories.length })
+      setFormData({ name: '', slug: '', display_order: categories.length })
     }
     setIsModalOpen(true)
   }
@@ -88,7 +88,7 @@ export default function ExamCategoriesManager() {
   if (loadError) {
     return (
       <div className="p-8 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl text-center space-y-3">
-        <div className="text-sm text-red-500 font-semibold">⚠️ {loadError}</div>
+        <div className="text-sm text-red-500 font-semibold">Warning {loadError}</div>
         <button type="button" onClick={loadData} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
           ↻ Retry
         </button>

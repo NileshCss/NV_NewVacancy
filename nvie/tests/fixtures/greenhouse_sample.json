@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "id": 900101,
+      "title": "Software Engineer, Backend",
+      "absolute_url": "https://job-boards.greenhouse.io/example/jobs/900101",
+      "location": { "name": "Bengaluru, Karnataka, India" },
+      "departments": [{ "name": "Engineering" }],
+      "updated_at": "2026-12-28T05:30:00Z",
+      "content": "<p>Full-time remote or hybrid role building FastAPI services with PostgreSQL. 2 openings.</p>"
+    }
+  ]
+}

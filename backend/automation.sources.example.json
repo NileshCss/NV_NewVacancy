@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "jobs",
+    "format": "greenhouse",
+    "name": "Example careers",
+    "organization": "Example employer",
+    "category": "private",
+    "url": "https://api.example.org/jobs",
+    "hosts": [
+      "careers.example.org"
+    ],
+    "terms": "https://example.org/terms",
+    "official": false,
+    "reuseAllowed": false
+  },
+  {
+    "kind": "news",
+    "format": "rss",
+    "name": "Example technology bulletin",
+    "category": "tech",
+    "url": "https://example.org/bulletin.xml",
+    "hosts": [
+      "example.org"
+    ],
+    "terms": "https://example.org/terms",
+    "official": false,
+    "reuseAllowed": false
+  },
+  {
+    "kind": "offers",
+    "format": "json",
+    "name": "Example offers",
+    "category": "tools",
+    "url": "https://example.org/offers.json",
+    "hosts": [
+      "example.org"
+    ],
+    "terms": "https://example.org/terms",
+    "official": false,
+    "reuseAllowed": false
+  }
+]

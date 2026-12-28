@@ -93,7 +93,7 @@ export default function AdminAIAssistant() {
       if (data.success) {
         setResponse(data.response)
         setPrompt('')
-        toast('AI response received! ✅', 'success')
+        toast('AI response received! ', 'success')
         
         // Reload history to include the new interaction
         setTimeout(loadHistory, 1000)
@@ -131,7 +131,7 @@ export default function AdminAIAssistant() {
       {/* Header */}
       <div style={{ marginBottom: '20px' }}>
         <h2 style={{ margin: '0 0 12px 0', fontSize: '24px', fontWeight: 'bold' }}>
-          ✨ AI Assistant
+           AI Assistant
         </h2>
         <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '14px' }}>
           Generate content, answer questions, and analyze data using AI
@@ -165,7 +165,7 @@ export default function AdminAIAssistant() {
                 >
                   {a === 'answer' && '❓ Answer'}
                   {a === 'content' && '✍️ Generate'}
-                  {a === 'analyze' && '📊 Analyze'}
+                  {a === 'analyze' && 'Analyze'}
                 </button>
               ))}
             </div>
@@ -198,7 +198,7 @@ export default function AdminAIAssistant() {
                 opacity: loading ? 0.7 : 1,
               }}
             >
-              {loading ? <Spinner /> : '🚀 Send to AI'}
+              {loading ? <Spinner /> : 'Send to AI'}
             </button>
           </form>
 
@@ -246,11 +246,11 @@ export default function AdminAIAssistant() {
               marginBottom: '16px',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '600' }}>🤖 AI Response</h4>
+                <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '600' }}> AI Response</h4>
                 <button
                   onClick={() => {
                     navigator.clipboard.writeText(response)
-                    toast('Copied to clipboard! ✅', 'success')
+                    toast('Copied to clipboard! ', 'success')
                   }}
                   style={{
                     background: 'transparent',
@@ -260,7 +260,7 @@ export default function AdminAIAssistant() {
                     fontSize: '12px',
                   }}
                 >
-                  📋 Copy
+                   Copy
                 </button>
               </div>
               <div
@@ -289,7 +289,7 @@ export default function AdminAIAssistant() {
                   cursor: 'pointer',
                 }}
               >
-                🔄 New Prompt
+                 New Prompt
               </button>
             </div>
           )}
@@ -305,7 +305,7 @@ export default function AdminAIAssistant() {
             marginBottom: '16px',
             border: '1px solid var(--border)',
           }}>
-            <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: '600' }}>📈 AI Usage</h4>
+            <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: '600' }}> AI Usage</h4>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div style={{ 
                 background: 'var(--bg-primary)',
@@ -412,7 +412,7 @@ export default function AdminAIAssistant() {
         fontSize: '13px',
         color: 'var(--text-secondary)',
       }}>
-        <strong>💡 Tips:</strong>
+        <strong> Tips:</strong>
         <ul style={{ margin: '8px 0 0 16px', paddingLeft: '12px' }}>
           <li><strong>Answer:</strong> Ask questions and get instant responses</li>
           <li><strong>Generate:</strong> Create news articles, blogs, and educational content</li>

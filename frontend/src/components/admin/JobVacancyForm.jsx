@@ -7,7 +7,7 @@ import {
   Calendar, AlertCircle, X, Send, Check, RotateCcw,
   Sparkles, Globe, Tag as TagIcon, FileText, ChevronDown
 } from 'lucide-react';
-import { updateJob, addJob, notifyJobOnWhatsApp, scrapeJobPreview } from '../../services/api';
+import { updateJob, addJob, notifyJobOnWhatsApp, scrapeJobPreview, getApiBase } from '../../services/api';
 import toast from 'react-hot-toast';
 
 /**
@@ -190,6 +190,11 @@ const TagInput = ({ label, value, onChange, placeholder, icon: Icon }) => {
 };
 
 export default function JobVacancyForm({ job, onClose, onSaved }) {
+  const [legacyPreview, setLegacyPreview] = useState(false);
+  useEffect(() => {
+    fetch(getApiBase() + '/cv/capabilities').then(r => r.json())
+      .then(data => setLegacyPreview(data.enabled === false)).catch(() => {});
+  }, []);
   const isEdit = Boolean(job?.id);
 
   const DEFAULT_VALUES = {
@@ -275,7 +280,7 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
 
       // Backend not reachable / not configured — shown when VITE_API_URL is not set in production
       if (!result) {
-        setExtractMsg({ type: 'error', text: '🔌 Cannot reach the backend server. Make sure the server is running on port 5000, or set VITE_API_URL in your Vercel environment variables.' });
+        setExtractMsg({ type: 'error', text: 'Cannot reach the backend server. Make sure the server is running on port 5000, or set VITE_API_URL in your Vercel environment variables.' });
         return;
       }
       if (result.code === 'BACKEND_NOT_CONFIGURED') {
@@ -285,15 +290,15 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
 
       // Specific error codes from backend
       if (result.code === 'JOB_EXPIRED' || result.code === 'URL_EXPIRED' || result.status === 410) {
-        setExtractMsg({ type: 'error', text: '⚠️ This job link is expired or closed. You cannot add an expired vacancy.' });
+        setExtractMsg({ type: 'error', text: 'This job link is expired or closed. You cannot add an expired vacancy.' });
         return;
       }
       if (result.code === 'SCRAPE_BLOCKED') {
-        setExtractMsg({ type: 'error', text: '🚫 This site blocks automated access. Please fill the details manually.' });
+        setExtractMsg({ type: 'error', text: 'This site blocks automated access. Please fill the details manually.' });
         return;
       }
       if (result.code === 'JS_RENDERED_PAGE') {
-        setExtractMsg({ type: 'warn', text: '⚠️ This page requires JavaScript to load — extraction is partial. Please verify all fields.' });
+        setExtractMsg({ type: 'warn', text: 'This page requires JavaScript to load — extraction is partial. Please verify all fields.' });
         // Still try to fill what we got
       } else if (result.code === 'SCRAPE_TIMEOUT') {
         setExtractMsg({ type: 'error', text: '⏱️ The target site took too long to respond. Try again or fill manually.' });
@@ -335,7 +340,7 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
 
       const confidence = j.confidence ?? 0;
       if (confidence === 0) {
-        setExtractMsg({ type: 'warn', text: '⚠️ Could not extract details from this page (site may require login or JavaScript). Please fill the fields manually.' });
+        setExtractMsg({ type: 'warn', text: 'Could not extract details from this page (site may require login or JavaScript). Please fill the fields manually.' });
       } else if (confidence < 50) {
         setExtractMsg({ type: 'warn', text: `⚠️ Low confidence (${confidence}%). Fields auto-filled — please verify carefully.` });
       } else {
@@ -347,7 +352,7 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
       if (err.name === 'AbortError' || err.message?.includes('aborted')) {
         setExtractMsg({ type: 'error', text: '⏱️ Extraction timed out (20s). The backend may be offline or the target site is slow.' });
       } else if (err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError') || err.message?.includes('ECONNREFUSED')) {
-        setExtractMsg({ type: 'error', text: '🔌 Cannot reach the backend server. Make sure the server is running on port 5000, or VITE_API_URL is set correctly.' });
+        setExtractMsg({ type: 'error', text: 'Cannot reach the backend server. Make sure the server is running on port 5000, or VITE_API_URL is set correctly.' });
       } else {
         setExtractMsg({ type: 'error', text: `Extraction failed: ${err.message}` });
       }
@@ -494,6 +499,7 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
             )}
 
           {/* ── URL Auto-Fill Panel ──────────────────────────────────────────── */}
+            {legacyPreview && (
             <div className="flex flex-col gap-3 p-4 sm:p-5" style={{
               background: 'rgba(249,115,22,0.06)',
               border: '1px solid rgba(249,115,22,0.24)',
@@ -589,7 +595,7 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
                 </div>
               )}
             </div>
-            {/* ── End URL Auto-Fill Panel ────────────────────────────────── */}
+            )}
 
             {/* Section: Basic Info */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>

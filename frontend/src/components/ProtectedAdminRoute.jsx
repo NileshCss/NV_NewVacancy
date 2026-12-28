@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react'
+import { ShieldAlert } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useRouter } from '../context/RouterContext'
 
@@ -89,8 +90,8 @@ export default function ProtectedAdminRoute({ children }) {
         textAlign: 'center',
         padding: '2rem',
       }}>
-        <div style={{ fontSize: '3rem' }}>⛔</div>
-        <h2 style={{ color: 'var(--text-primary)', margin: 0 }}>Access Denied</h2>
+        <ShieldAlert size={44} aria-hidden="true" style={{ color: 'var(--red)' }} />
+        <h1 style={{ color: 'var(--text-primary)', margin: 0, fontSize: '1.75rem' }}>Access Denied</h1>
         <p style={{ color: 'var(--text-muted)', maxWidth: 400 }}>
           Your account (<strong style={{ color: 'var(--text-secondary)' }}>{user?.email}</strong>) does not
           have admin privileges. Contact the site owner if you believe this is a mistake.

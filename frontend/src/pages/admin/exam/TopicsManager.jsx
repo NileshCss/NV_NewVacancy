@@ -322,7 +322,7 @@ export default function TopicsManager() {
           <div className="bg-[var(--bg-card)] rounded-xl w-full max-w-2xl shadow-2xl border border-[var(--border)] my-8" onClick={e => e.stopPropagation()}>
             <div className="p-5 border-b border-[var(--border)] flex justify-between items-center">
               <h3 className="text-lg font-bold text-[var(--text-primary)]">{editingTopic ? 'Edit Topic' : 'New Topic'}</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-500 hover:text-gray-700">✕</button>
+              <button aria-label="Close" onClick={() => setIsModalOpen(false)} className="text-gray-500 hover:text-gray-700">×</button>
             </div>
             
             <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">

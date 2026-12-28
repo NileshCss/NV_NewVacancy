@@ -13,11 +13,11 @@ export default function AffiliateSidebar() {
   })
 
   // get only 'sidebar' placement elements, or fallback if none are explicitly marked.
-  const items = affiliates?.filter(a => a.placement === 'sidebar' || !a.placement).slice(0, 4) || []
+  const items = affiliates?.filter(a => !a.checked_at && (a.placement === 'sidebar' || !a.placement)).slice(0, 4) || []
 
   const handleClick = (aff) => {
     trackClick(aff.id)
-    toast(`Opening ${aff.name}... 🚀`, 'info')
+    toast(`Opening ${aff.name}...`, 'info')
     window.open(aff.redirect_url, '_blank')
   }
 
@@ -37,16 +37,15 @@ export default function AffiliateSidebar() {
       ) : (
         <div className="aff-sidebar-grid">
           {items.map(aff => (
-            <div key={aff.id} className="aff-banner" style={{ background: 'var(--bg-card)' }} onClick={() => handleClick(aff)}>
+            <button type="button" key={aff.id} className="aff-banner" style={{ background: 'var(--bg-card)' }} onClick={() => handleClick(aff)}>
               <div className="aff-ad-label">Ad</div>
               <div className="aff-body">
-                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem', flexShrink: 0 }}>{aff.emoji || '💼'}</div>
                 <div className="aff-info">
                   <div className="aff-name" style={{ color: 'var(--text-primary)' }}>{aff.name}</div>
                   <div className="aff-desc" style={{ color: 'var(--text-muted)' }}>{aff.description}</div>
                 </div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}

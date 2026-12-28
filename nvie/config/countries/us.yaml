@@ -1,0 +1,86 @@
+code: US
+name: United States
+currency: USD
+timezone: America/New_York
+languages:
+  - en
+
+default_sources_csv: data/us-sources.csv
+official_domains:
+  - .gov
+  - .mil
+
+govt_categories:
+  - us_federal
+  - us_state_govt
+
+categories:
+  - us_federal
+  - us_state_govt
+  - us_private
+  - us_remote
+  - tech_news
+  - ai_launch
+  - free_offers
+  - hiring_trends
+
+schedules:
+  collect_rss_api_cron: "20 * * * *"
+  collect_govt_cron: "45 */4 * * *"
+  lifecycle_expire_cron: "15 0 * * *"
+  link_check_cron: "0 3 * * *"
+
+regions:
+  - { code: US-FED, name: Federal / Nationwide, type: federal, aliases: ["federal", "usajobs", "nationwide", "united states"] }
+  - { code: US-REMOTE, name: US Remote, type: remote, aliases: ["us remote", "remote - us", "remote, usa", "remote"] }
+  - { code: US-AL, name: Alabama, type: state, aliases: ["alabama", ", al"] }
+  - { code: US-AK, name: Alaska, type: state, aliases: ["alaska", ", ak"] }
+  - { code: US-AZ, name: Arizona, type: state, aliases: ["arizona", "phoenix", ", az"] }
+  - { code: US-AR, name: Arkansas, type: state, aliases: ["arkansas", ", ar"] }
+  - { code: US-CA, name: California, type: state, aliases: ["california", "san francisco", "los angeles", "san jose", "san diego", ", ca"] }
+  - { code: US-CO, name: Colorado, type: state, aliases: ["colorado", "denver", ", co"] }
+  - { code: US-CT, name: Connecticut, type: state, aliases: ["connecticut", ", ct"] }
+  - { code: US-DE, name: Delaware, type: state, aliases: ["delaware", ", de"] }
+  - { code: US-DC, name: District of Columbia, type: district, aliases: ["washington, dc", "washington dc", "district of columbia", ", dc"] }
+  - { code: US-FL, name: Florida, type: state, aliases: ["florida", "miami", "orlando", "tampa", ", fl"] }
+  - { code: US-GA, name: Georgia, type: state, aliases: ["georgia", "atlanta", ", ga"] }
+  - { code: US-HI, name: Hawaii, type: state, aliases: ["hawaii", "honolulu", ", hi"] }
+  - { code: US-ID, name: Idaho, type: state, aliases: ["idaho", "boise", ", id"] }
+  - { code: US-IL, name: Illinois, type: state, aliases: ["illinois", "chicago", ", il"] }
+  - { code: US-IN, name: Indiana, type: state, aliases: ["indiana", "indianapolis", ", in"] }
+  - { code: US-IA, name: Iowa, type: state, aliases: ["iowa", ", ia"] }
+  - { code: US-KS, name: Kansas, type: state, aliases: ["kansas", ", ks"] }
+  - { code: US-KY, name: Kentucky, type: state, aliases: ["kentucky", ", ky"] }
+  - { code: US-LA, name: Louisiana, type: state, aliases: ["louisiana", "new orleans", ", la"] }
+  - { code: US-ME, name: Maine, type: state, aliases: ["maine", ", me"] }
+  - { code: US-MD, name: Maryland, type: state, aliases: ["maryland", "baltimore", ", md"] }
+  - { code: US-MA, name: Massachusetts, type: state, aliases: ["massachusetts", "boston", "cambridge", ", ma"] }
+  - { code: US-MI, name: Michigan, type: state, aliases: ["michigan", "detroit", ", mi"] }
+  - { code: US-MN, name: Minnesota, type: state, aliases: ["minnesota", "minneapolis", ", mn"] }
+  - { code: US-MS, name: Mississippi, type: state, aliases: ["mississippi", ", ms"] }
+  - { code: US-MO, name: Missouri, type: state, aliases: ["missouri", "st. louis", ", mo"] }
+  - { code: US-MT, name: Montana, type: state, aliases: ["montana", ", mt"] }
+  - { code: US-NE, name: Nebraska, type: state, aliases: ["nebraska", "omaha", ", ne"] }
+  - { code: US-NV, name: Nevada, type: state, aliases: ["nevada", "las vegas", ", nv"] }
+  - { code: US-NH, name: New Hampshire, type: state, aliases: ["new hampshire", ", nh"] }
+  - { code: US-NJ, name: New Jersey, type: state, aliases: ["new jersey", "newark", ", nj"] }
+  - { code: US-NM, name: New Mexico, type: state, aliases: ["new mexico", ", nm"] }
+  - { code: US-NY, name: New York, type: state, aliases: ["new york", "nyc", ", ny"] }
+  - { code: US-NC, name: North Carolina, type: state, aliases: ["north carolina", "charlotte", "raleigh", ", nc"] }
+  - { code: US-ND, name: North Dakota, type: state, aliases: ["north dakota", ", nd"] }
+  - { code: US-OH, name: Ohio, type: state, aliases: ["ohio", "columbus", ", oh"] }
+  - { code: US-OK, name: Oklahoma, type: state, aliases: ["oklahoma", ", ok"] }
+  - { code: US-OR, name: Oregon, type: state, aliases: ["oregon", "portland", ", or"] }
+  - { code: US-PA, name: Pennsylvania, type: state, aliases: ["pennsylvania", "philadelphia", "pittsburgh", ", pa"] }
+  - { code: US-RI, name: Rhode Island, type: state, aliases: ["rhode island", ", ri"] }
+  - { code: US-SC, name: South Carolina, type: state, aliases: ["south carolina", ", sc"] }
+  - { code: US-SD, name: South Dakota, type: state, aliases: ["south dakota", ", sd"] }
+  - { code: US-TN, name: Tennessee, type: state, aliases: ["tennessee", "nashville", ", tn"] }
+  - { code: US-TX, name: Texas, type: state, aliases: ["texas", "austin", "dallas", "houston", ", tx"] }
+  - { code: US-UT, name: Utah, type: state, aliases: ["utah", "salt lake", ", ut"] }
+  - { code: US-VT, name: Vermont, type: state, aliases: ["vermont", ", vt"] }
+  - { code: US-VA, name: Virginia, type: state, aliases: ["virginia", "arlington", ", va"] }
+  - { code: US-WA, name: Washington, type: state, aliases: ["washington", "seattle", ", wa"] }
+  - { code: US-WV, name: West Virginia, type: state, aliases: ["west virginia", ", wv"] }
+  - { code: US-WI, name: Wisconsin, type: state, aliases: ["wisconsin", "madison", "milwaukee", ", wi"] }
+  - { code: US-WY, name: Wyoming, type: state, aliases: ["wyoming", ", wy"] }

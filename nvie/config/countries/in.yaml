@@ -1,0 +1,83 @@
+code: IN
+name: India
+currency: INR
+timezone: Asia/Kolkata
+languages:
+  - en
+  - hi
+
+default_sources_csv: data/newvacancy-sources.csv
+official_domains:
+  - .gov.in
+  - .nic.in
+  - .ac.in
+  - .res.in
+  - .org.in
+
+govt_categories:
+  - central_govt
+  - state_govt
+  - ut_govt
+  - psu
+
+categories:
+  - central_govt
+  - state_govt
+  - ut_govt
+  - psu
+  - banking
+  - it_private
+  - non_it_private
+  - bpo_bps
+  - tech_news
+  - ai_launch
+  - free_offers
+  - hiring_trends
+
+schedules:
+  collect_rss_api_cron: "5 * * * *"
+  collect_govt_cron: "15 */3 * * *"
+  lifecycle_expire_cron: "5 0 * * *"
+  link_check_cron: "30 2 * * *"
+
+regions:
+  # Central / National
+  - { code: IN-CENTRAL, name: Central / All India, type: national, aliases: ["all india", "pan india", "india", "central", "central government", "government of india", "upsc", "ssc", "rrb", "ibps", "rbi", "sbi", "drdo", "isro", "bhel", "ongc", "ntpc", "gail", "iocl", "sail", "bel", "hal"] }
+  # 28 States
+  - { code: IN-AP, name: Andhra Pradesh, type: state, aliases: ["andhra pradesh", "visakhapatnam", "vijayawada", "amaravati", ", ap", "appsc"] }
+  - { code: IN-AR, name: Arunachal Pradesh, type: state, aliases: ["arunachal pradesh", "itanagar"] }
+  - { code: IN-AS, name: Assam, type: state, aliases: ["assam", "guwahati", "dispur", "apsc"] }
+  - { code: IN-BR, name: Bihar, type: state, aliases: ["bihar", "patna", "bpsc"] }
+  - { code: IN-CG, name: Chhattisgarh, type: state, aliases: ["chhattisgarh", "raipur", "cgpsc"] }
+  - { code: IN-GA, name: Goa, type: state, aliases: ["goa", "panaji"] }
+  - { code: IN-GJ, name: Gujarat, type: state, aliases: ["gujarat", "ahmedabad", "gandhinagar", "surat", "vadodara", "gpsc"] }
+  - { code: IN-HR, name: Haryana, type: state, aliases: ["haryana", "gurugram", "gurgaon", "faridabad", "panchkula", "hpsc", "hssc"] }
+  - { code: IN-HP, name: Himachal Pradesh, type: state, aliases: ["himachal pradesh", "shimla", "hppsc"] }
+  - { code: IN-JH, name: Jharkhand, type: state, aliases: ["jharkhand", "ranchi", "jamshedpur", "jpsc", "jssc"] }
+  - { code: IN-KA, name: Karnataka, type: state, aliases: ["karnataka", "bengaluru", "bangalore", "mysuru", "mysore", "kpsc", "kea"] }
+  - { code: IN-KL, name: Kerala, type: state, aliases: ["kerala", "kochi", "thiruvananthapuram", "trivandrum", "kozhikode", "kerala psc"] }
+  - { code: IN-MP, name: Madhya Pradesh, type: state, aliases: ["madhya pradesh", "bhopal", "indore", "mppsc", "mpesb"] }
+  - { code: IN-MH, name: Maharashtra, type: state, aliases: ["maharashtra", "mumbai", "pune", "nagpur", "thane", "navi mumbai", "mpsc"] }
+  - { code: IN-MN, name: Manipur, type: state, aliases: ["manipur", "imphal"] }
+  - { code: IN-ML, name: Meghalaya, type: state, aliases: ["meghalaya", "shillong"] }
+  - { code: IN-MZ, name: Mizoram, type: state, aliases: ["mizoram", "aizawl"] }
+  - { code: IN-NL, name: Nagaland, type: state, aliases: ["nagaland", "kohima", "npsc"] }
+  - { code: IN-OD, name: Odisha, type: state, aliases: ["odisha", "orissa", "bhubaneswar", "cuttack", "opsc", "osssc"] }
+  - { code: IN-PB, name: Punjab, type: state, aliases: ["punjab", "ludhiana", "amritsar", "mohali", "ppsc", "psssb"] }
+  - { code: IN-RJ, name: Rajasthan, type: state, aliases: ["rajasthan", "jaipur", "jodhpur", "udaipur", "rpsc", "rsmssb"] }
+  - { code: IN-SK, name: Sikkim, type: state, aliases: ["sikkim", "gangtok", "spsc"] }
+  - { code: IN-TN, name: Tamil Nadu, type: state, aliases: ["tamil nadu", "chennai", "coimbatore", "madurai", "tnpsc", "trb"] }
+  - { code: IN-TS, name: Telangana, type: state, aliases: ["telangana", "hyderabad", "warangal", "tspsc", "tgpsc"] }
+  - { code: IN-TR, name: Tripura, type: state, aliases: ["tripura", "agartala", "tpsc"] }
+  - { code: IN-UP, name: Uttar Pradesh, type: state, aliases: ["uttar pradesh", "lucknow", "noida", "greater noida", "kanpur", "varanasi", "prayagraj", "uppsc", "upsssc"] }
+  - { code: IN-UK, name: Uttarakhand, type: state, aliases: ["uttarakhand", "dehradun", "haridwar", "ukpsc", "uksssc"] }
+  - { code: IN-WB, name: West Bengal, type: state, aliases: ["west bengal", "kolkata", "howrah", "wbpsc", "wbcs"] }
+  # 8 Union Territories
+  - { code: IN-AN, name: Andaman and Nicobar Islands, type: ut, aliases: ["andaman", "nicobar", "port blair"] }
+  - { code: IN-CH, name: Chandigarh, type: ut, aliases: ["chandigarh"] }
+  - { code: IN-DN, name: Dadra and Nagar Haveli and Daman and Diu, type: ut, aliases: ["dnh", "daman", "diu", "silvassa", "dadra"] }
+  - { code: IN-DL, name: Delhi, type: ut, aliases: ["delhi", "new delhi", "ncr", "dsssb"] }
+  - { code: IN-JK, name: Jammu and Kashmir, type: ut, aliases: ["jammu", "kashmir", "srinagar", "jkpsc", "jkssb"] }
+  - { code: IN-LA, name: Ladakh, type: ut, aliases: ["ladakh", "leh"] }
+  - { code: IN-LD, name: Lakshadweep, type: ut, aliases: ["lakshadweep", "kavaratti"] }
+  - { code: IN-PY, name: Puducherry, type: ut, aliases: ["puducherry", "pondicherry"] }

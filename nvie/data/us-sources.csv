@@ -1,0 +1,13 @@
+source_id,name,category,url,url_checked,terms_review,feed_url,enabled
+US_FED_001,USAJOBS Federal API,us_federal,https://www.usajobs.gov/,no,pending,https://data.usajobs.gov/api/search?ResultsPerPage=25,false
+US_ST_001,California CalCareers,us_state_govt,https://calcareers.ca.gov/,no,pending,,false
+US_ST_002,New York StateJobs,us_state_govt,https://statejobs.ny.gov/,no,pending,,false
+US_ST_003,Washington State Careers,us_state_govt,https://careers.wa.gov/,no,pending,,false
+US_ST_004,WorkInTexas State Jobs,us_state_govt,https://www.workintexas.com/,no,pending,,false
+US_PVT_001,GitLab Careers (Greenhouse),us_remote,https://about.gitlab.com/jobs/,no,pending,https://boards-api.greenhouse.io/v1/boards/gitlab/jobs,false
+US_PVT_002,Lever Sample Board,us_private,https://jobs.lever.co/,no,pending,,false
+US_PVT_003,Ashby Sample Board,us_private,https://jobs.ashbyhq.com/,no,pending,,false
+US_NEWS_001,NVIDIA AI & Tech Blog,ai_launch,https://blogs.nvidia.com/,no,pending,https://blogs.nvidia.com/feed/,false
+US_NEWS_002,Tech News Feed Placeholder,tech_news,,no,pending,,false
+US_OFF_001,freeCodeCamp Learn Offers,free_offers,https://www.freecodecamp.org/news/,no,pending,https://www.freecodecamp.org/news/rss/,false
+US_HI_001,US Hiring Trends Feed Placeholder,hiring_trends,,no,pending,,false

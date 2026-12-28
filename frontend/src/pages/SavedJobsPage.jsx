@@ -24,7 +24,7 @@ export default function SavedJobsPage() {
 
   if (!user) return (
     <div className="empty-state" style={{ marginTop: '4rem' }}>
-      <div className="empty-icon">🔒</div>
+
       <div className="empty-title" style={{ color: 'var(--text-primary)' }}>Sign in to view saved jobs</div>
       <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => navigate('login')}>Sign In</button>
     </div>
@@ -41,7 +41,7 @@ export default function SavedJobsPage() {
       <div className="container section">
         {isError && (
           <div className="empty-state">
-             <div className="empty-icon">⚠️</div>
+
              <div className="empty-title" style={{ color: 'var(--text-primary)' }}>Failed to load saved jobs</div>
              <div className="empty-text" style={{ color: 'var(--text-muted)' }}>Could not communicate with the server.</div>
           </div>
@@ -51,7 +51,7 @@ export default function SavedJobsPage() {
            <div className="jobs-grid">{[1, 2, 3].map(i => <SkeletonCard key={i} />)}</div>
         ) : saved.length === 0 && !isError ? (
           <div className="empty-state">
-            <div className="empty-icon">🔖</div>
+
             <div className="empty-title" style={{ color: 'var(--text-primary)' }}>No saved jobs yet</div>
             <div className="empty-text" style={{ color: 'var(--text-muted)' }}>Bookmark jobs to access them here</div>
             <button className="btn btn-primary" style={{ marginTop: '1.25rem' }} onClick={() => navigate('govt-jobs')}>Browse Jobs</button>

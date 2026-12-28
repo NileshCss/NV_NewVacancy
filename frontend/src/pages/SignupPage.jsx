@@ -36,10 +36,10 @@ export default function SignupPage() {
   const redirectContext = useMemo(() => {
     const dest = sessionStorage.getItem('redirectAfterLogin') || ''
     if (!dest) return null
-    if (dest === 'offers' || dest === 'affiliates') return '🎁 Offers & Deals'
-    if (dest === 'smartmatch') return '🧠 SmartMatch™ Resume Analyzer'
-    if (dest === 'mock-tests' || dest.startsWith('mock-tests/')) return '📝 Mock Tests'
-    if (dest === 'saved-jobs') return '🔖 Saved Jobs'
+    if (dest === 'offers' || dest === 'affiliates') return 'Offers & Deals'
+    if (dest === 'smartmatch') return 'SmartMatch™ Resume Analyzer'
+    if (dest === 'mock-tests' || dest.startsWith('mock-tests/')) return 'Mock Tests'
+    if (dest === 'saved-jobs') return 'Saved Jobs'
     return null
   }, [])
 
@@ -85,7 +85,7 @@ export default function SignupPage() {
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleSignup = async (e) => {
     e.preventDefault()
-    if (!configured) { toast('⚠️ Supabase not configured. Add frontend/.env first.', 'error'); return }
+    if (!configured) { toast('Supabase not configured. Add frontend/.env first.', 'error'); return }
     if (!validate()) return
     setSubmitting(true)
     try {
@@ -106,7 +106,7 @@ export default function SignupPage() {
       if (result?.session) {
         // Immediate session (e.g. email confirmation disabled in Supabase settings)
         await recordReferral(referralCode)
-        toast('Account created successfully. Welcome! 🎉', 'success')
+        toast('Account created successfully. Welcome!', 'success')
         navigate('home')
         return
       }
@@ -115,7 +115,7 @@ export default function SignupPage() {
       setSignupEmail(normalizedEmail)
       setShowOTPModal(true)
       setVerificationEmail(normalizedEmail)
-      toast('OTP sent to your email! 📧', 'info')
+      toast('OTP sent to your email.', 'info')
 
     } catch (err) {
       const msg   = err?.message || ''
@@ -140,7 +140,7 @@ export default function SignupPage() {
   }
 
   const handleGoogle = async () => {
-    if (!configured) { toast('⚠️ Supabase not configured. Add frontend/.env first.', 'error'); return }
+    if (!configured) { toast('Supabase not configured. Add frontend/.env first.', 'error'); return }
     setSubmitting(true)
     try {
       await signInWithGoogle()
@@ -190,7 +190,7 @@ export default function SignupPage() {
         {!configured && <AuthBanner />}
 
         <div className="auth-logo">
-          <div className="auth-logo-box">NV</div>
+          <a href="/" aria-label="New Vacancy home" className="auth-logo-box">NV</a>
           <h1 style={{ color: 'var(--text-primary)' }}>Join New_vacancy</h1>
           <p style={{ color: 'var(--text-muted)' }}>Create your account and start tracking opportunities.</p>
           {referralCode && (
@@ -214,7 +214,7 @@ export default function SignupPage() {
         <div className="auth-box">
           {redirectContext && (
             <div className="auth-context-banner">
-              <span>🔒</span>
+
               <span>Create a free account to unlock <strong>{redirectContext}</strong></span>
             </div>
           )}
@@ -341,7 +341,7 @@ export default function SignupPage() {
 
           <div className="auth-link">
             Have account?{' '}
-            <a style={{ cursor: 'pointer', color: 'var(--brand)' }} onClick={() => navigate('login')}>
+            <a href="/login">
               Sign in
             </a>
           </div>

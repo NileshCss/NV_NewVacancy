@@ -50,16 +50,16 @@ export default function AssistantPage() {
   }
 
   return (
-    <div className="page-wrap anim-fade" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 64px)' }}>
+    <div className="page-wrap anim-fade" style={{ display: 'flex', flexDirection: 'column', height: 'max(520px,calc(100dvh - 76px))' }}>
       <div className="page-header" style={{ padding: '1.5rem 0', flexShrink: 0 }}>
         <div className="container">
-          <h1 style={{ fontSize: '1.8rem' }}>🤖 AI Job Assistant</h1>
+          <h1 style={{ fontSize: '1.8rem' }}>AI Job Assistant</h1>
           <p>Search for jobs using natural language.</p>
         </div>
       </div>
 
       <div className="container" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', paddingBottom: '1rem', paddingTop: '1rem' }}>
-        <div style={{ flex: 1, background: 'rgba(22,32,50,0.6)', border: '1px solid var(--white-8)', borderRadius: '16px 16px 0 0', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div style={{ flex: 1, background: 'var(--bg-card)', border: '1px solid var(--white-8)', borderRadius: '16px 16px 0 0', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           
           {messages.map((msg, i) => (
             <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
@@ -67,8 +67,8 @@ export default function AssistantPage() {
                 maxWidth: '80%',
                 padding: '1rem 1.25rem',
                 borderRadius: msg.role === 'user' ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
-                background: msg.role === 'user' ? 'var(--brand)' : 'rgba(255,255,255,0.08)',
-                color: '#fff',
+                background: msg.role === 'user' ? 'var(--brand)' : 'var(--paper)',
+                color: msg.role === 'user' ? 'var(--action-ink)' : 'var(--text-primary)',
                 fontSize: '0.95rem',
                 lineHeight: 1.6
               }}>
@@ -79,11 +79,11 @@ export default function AssistantPage() {
               {msg.jobs?.length > 0 && (
                 <div style={{ display: 'flex', gap: '1rem', overflowX: 'auto', padding: '1rem 0', maxWidth: '100%', width: '100%' }}>
                   {msg.jobs.map(job => (
-                    <div key={job.id} style={{ minWidth: '260px', background: 'var(--navy-8)', border: '1px solid var(--brand)', borderRadius: '12px', padding: '1rem', cursor: 'pointer' }} onClick={() => navigate(`jobs/${job.slug}`)}>
-                      <h4 style={{ color: '#fff', fontSize: '0.9rem', marginBottom: '0.3rem' }}>{job.title}</h4>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--grey-4)', marginBottom: '0.5rem' }}>{job.organization}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#86efac', fontWeight: 600 }}>{job.salary_range}</div>
-                    </div>
+                    <a href={`/jobs/${job.slug}`} key={job.id} style={{ minWidth: '260px', background: 'var(--navy-8)', border: '1px solid var(--brand)', borderRadius: '12px', padding: '1rem', cursor: 'pointer' }} >
+                      <h4 style={{ color: 'var(--text-primary)', fontSize: '0.9rem', marginBottom: '0.3rem' }}>{job.title}</h4>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>{job.organization}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--green)', fontWeight: 600 }}>{job.salary_range}</div>
+                    </a>
                   ))}
                 </div>
               )}
@@ -105,12 +105,12 @@ export default function AssistantPage() {
         </div>
 
         <form onSubmit={sendMessage} style={{ display: 'flex', gap: '0.5rem', background: 'rgba(22,32,50,0.8)', padding: '1rem', border: '1px solid var(--white-8)', borderTop: 'none', borderRadius: '0 0 16px 16px' }}>
-          <input
+          <input aria-label="Job search question"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Type your job search query..."
-            style={{ flex: 1, background: 'transparent', border: 'none', color: '#fff', outline: 'none', fontSize: '1rem' }}
+            style={{ minWidth:0, flex: 1, background: 'transparent', border: 'none', color: 'var(--text-primary)', outline: 'none', fontSize: '1rem' }}
             disabled={loading}
           />
           <button type="submit" className="btn btn-primary" disabled={!input.trim() || loading} style={{ padding: '0.6rem 1.5rem' }}>

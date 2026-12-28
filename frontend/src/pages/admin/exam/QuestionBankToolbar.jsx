@@ -37,7 +37,7 @@ export default function QuestionBankToolbar({
 
             {/* Level badge + Title */}
             <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] mt-1 flex flex-wrap items-center gap-2.5">
-              <span>{scopeType === 'subject' ? '📚' : scopeType === 'chapter' ? '📖' : scopeType === 'exam' ? '🏆' : '📄'} {getScopeLabel(selectedTopic)}</span>
+              <span>{getScopeLabel(selectedTopic)}</span>
               <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-extrabold uppercase tracking-wide border ${
                 scopeType === 'subject' ? 'bg-blue-500/10 border-blue-500/30 text-blue-500' :
                 scopeType === 'chapter' ? 'bg-purple-500/10 border-purple-500/30 text-purple-500' :
@@ -56,7 +56,7 @@ export default function QuestionBankToolbar({
                 className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                 title="Delete all duplicate questions with one click"
               >
-                {deletingDuplicates ? <span className="animate-spin">⏳</span> : <Trash2 size={15} />}
+                {deletingDuplicates ? <span className="animate-spin">…</span> : <Trash2 size={15} />}
                 Delete Duplicates ({stats.duplicates})
               </button>
             )}
@@ -67,7 +67,7 @@ export default function QuestionBankToolbar({
                 disabled={verifyingAll}
                 className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
-                {verifyingAll ? <span className="animate-spin">⏳</span> : <ShieldCheck size={15} />}
+                {verifyingAll ? <span className="animate-spin">…</span> : <ShieldCheck size={15} />}
                 Verify All Pending ({stats.pending})
               </button>
             )}
@@ -146,7 +146,7 @@ export default function QuestionBankToolbar({
             <option value="approved">Verified</option>
             <option value="draft">Pending</option>
             <option value="rejected">Rejected</option>
-            {stats.duplicates > 0 && <option value="duplicates">⚠️ Duplicates Only ({stats.duplicates})</option>}
+            {stats.duplicates > 0 && <option value="duplicates"> Duplicates Only ({stats.duplicates})</option>}
           </select>
 
           {(filters.search || filters.difficulty || filters.status) && (

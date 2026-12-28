@@ -187,7 +187,7 @@ export default function QuestionEditor({ question, defaultMapping, onSave, onCan
         <h3 className="text-xl font-bold text-[var(--text-primary)]">
           {question ? 'Edit Question' : 'Add New Question'}
         </h3>
-        <button onClick={onCancel} className="text-gray-500 hover:text-gray-700">✕</button>
+        <button aria-label="Close" onClick={onCancel} className="text-gray-500 hover:text-gray-700">×</button>
       </div>
 
       {loadingMetadata ? (
@@ -361,7 +361,7 @@ export default function QuestionEditor({ question, defaultMapping, onSave, onCan
               {formData.tags.map(t => (
                 <span key={t} className="flex items-center gap-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs px-2.5 py-1 rounded-full font-medium">
                   {t}
-                  <button type="button" onClick={() => handleRemoveTag(t)} className="text-blue-500 hover:text-blue-700">✕</button>
+                  <button aria-label={"Remove tag " + t} type="button" onClick={() => handleRemoveTag(t)} className="text-blue-500 hover:text-blue-700">×</button>
                 </span>
               ))}
             </div>

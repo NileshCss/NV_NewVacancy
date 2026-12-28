@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "id": "sr-777",
+      "name": "QA Automation Engineer",
+      "ref": "https://api.smartrecruiters.com/v1/companies/ExampleCorp/postings/sr-777",
+      "releasedDate": "2026-12-26T09:00:00Z",
+      "company": { "identifier": "ExampleCorp", "name": "Example Corp" },
+      "department": { "label": "Quality" },
+      "typeOfEmployment": { "label": "Full-time" },
+      "location": { "city": "Pune", "region": "Maharashtra", "country": "in", "remote": true },
+      "jobAd": {
+        "sections": {
+          "jobDescription": { "text": "Automate API and UI regressions across releases." }
+        }
+      }
+    }
+  ]
+}

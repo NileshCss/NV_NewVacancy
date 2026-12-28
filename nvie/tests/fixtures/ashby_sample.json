@@ -1,0 +1,17 @@
+{
+  "jobs": [
+    {
+      "title": "Product Analyst",
+      "jobUrl": "https://jobs.ashbyhq.com/example/pa-001",
+      "applyUrl": "https://jobs.ashbyhq.com/example/pa-001/application",
+      "department": "Analytics",
+      "location": "Mumbai, Maharashtra",
+      "isRemote": false,
+      "workplaceType": "Hybrid",
+      "employmentType": "FullTime",
+      "publishedAt": "2026-12-27T12:00:00Z",
+      "compensation": { "compensationTierSummary": "INR 15L - 22L" },
+      "descriptionPlain": "Work on SQL modeling and cohort reporting."
+    }
+  ]
+}

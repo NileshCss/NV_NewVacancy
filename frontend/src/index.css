@@ -561,6 +561,22 @@ img{max-width:100%}
 .form-submit{width:100%;padding:.85rem;background:var(--brand);color:#fff;font-weight:700;font-size:.92rem;border-radius:12px;border:none;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;margin-top:.5rem}
 .form-submit:hover{background:var(--brand-d);box-shadow:0 0 20px rgba(249,115,22,.4)}
 .form-submit:disabled{opacity:.55;cursor:not-allowed}
+
+/* Keep the softer orange confined to sign-in in both themes. */
+:root .auth-page.login-page {
+  --brand: #f69a59;
+  --brand-d: #ed8943;
+}
+:root.day .auth-page.login-page { --brand: #ae5016; }
+:root .auth-page.login-page .auth-logo-box,
+:root .auth-page.login-page .form-submit {
+  background: #f69a59;
+  color: #39200f;
+}
+:root .auth-page.login-page .form-submit:hover {
+  background: var(--brand-d);
+  box-shadow: 0 0 16px rgba(246,154,89,.25);
+}
 .auth-link{text-align:center;font-size:.85rem;color:var(--grey-5);margin-top:1rem}
 .auth-link a{color:var(--brand-l);font-weight:600;cursor:pointer}
 .auth-link a:hover{color:var(--brand)}

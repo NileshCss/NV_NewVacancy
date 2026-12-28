@@ -93,7 +93,7 @@ export default function NewsManager() {
     mutationFn: (data) => editId ? updateNews(editId, data) : addNews(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin_news'] })
-      toast(editId ? 'Article updated! ✅' : 'Article added! ✅', 'success')
+      toast(editId ? 'Article updated! ' : 'Article added! ', 'success')
       closeModal()
     },
     onError: (err) => toast(err.message || 'Failed to save article', 'error'),
@@ -103,7 +103,7 @@ export default function NewsManager() {
     mutationFn: deleteNews,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin_news'] })
-      toast('Article deleted ✅', 'success')
+      toast('Article deleted ', 'success')
     },
     onError: (err) => toast(err.message, 'error'),
   })
@@ -153,7 +153,7 @@ export default function NewsManager() {
       const fileName = await uploadNewsImage(file, file.name)
       const imageUrl = getNewsImageUrl(fileName)
       setForm({ ...form, cover_image: imageUrl })
-      toast('Image uploaded! ✅', 'success')
+      toast('Image uploaded! ', 'success')
     } catch (err) {
       toast(err.message || 'Failed to upload image', 'error')
     } finally {
@@ -211,7 +211,7 @@ export default function NewsManager() {
     <div style={{ padding: '20px' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>📰 News Management</h2>
+        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}> News Management</h2>
         <button style={BUTTON_STYLE} onClick={openAdd}>+ Add News Article</button>
       </div>
 
@@ -258,13 +258,13 @@ export default function NewsManager() {
       ) : isNewsError ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
           <div style={{ color: 'var(--red)', fontWeight: 600, marginBottom: '12px' }}>
-            ⚠️ {newsError?.message || 'Failed to load news articles.'}
+            Warning {newsError?.message || 'Failed to load news articles.'}
           </div>
           <button type="button" style={BUTTON_STYLE} onClick={() => refetchNews()}>↻ Retry</button>
         </div>
       ) : newsList.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
-          No articles found. Create one to get started! 📝
+          No articles found. Create one to get started!
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
@@ -335,7 +335,7 @@ export default function NewsManager() {
                         fontSize: '14px',
                       }}
                     >
-                      ✏️ Edit
+                       Edit
                     </button>
                     <button
                       onClick={() => handleDelete(article.id)}
@@ -348,7 +348,7 @@ export default function NewsManager() {
                         fontSize: '14px',
                       }}
                     >
-                      {deleteMutation.isPending ? <Spinner /> : '🗑️'}
+                      {deleteMutation.isPending ? <Spinner /> : 'Delete'}
                     </button>
                   </td>
                 </tr>
@@ -387,7 +387,7 @@ export default function NewsManager() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 style={{ marginTop: 0, fontSize: '20px', fontWeight: '600' }}>
-              {editId ? '✏️ Edit Article' : '📝 Add New Article'}
+              {editId ? 'Edit Article' : 'Add New Article'}
             </h3>
 
             <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -471,7 +471,7 @@ export default function NewsManager() {
                   disabled={uploadingImage}
                   style={INPUT_STYLE}
                 />
-                {uploadingImage && <span style={{ marginLeft: '8px' }}>⏳ Uploading...</span>}
+                {uploadingImage && <span style={{ marginLeft: '8px' }}> Uploading...</span>}
               </div>
 
               {/* Category */}

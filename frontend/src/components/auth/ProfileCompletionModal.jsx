@@ -1,3 +1,4 @@
+import useDialogFocus from '../../hooks/useDialogFocus'
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -43,6 +44,7 @@ export default function ProfileCompletionModal() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isEditingProfile, loading, setIsEditingProfile]);
 
+  const dialog = useDialogFocus(showProfileCompletion || isEditingProfile)
   if (!showProfileCompletion && !isEditingProfile) return null;
 
   const handleChange = (e) => {
@@ -160,7 +162,7 @@ export default function ProfileCompletionModal() {
   return (
     <>
       <div style={overlayStyle} onClick={() => { if (isEditingProfile && !loading) handleCancel(); }}>
-        <div role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" style={cardStyle} onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" ref={dialog} tabIndex={-1} aria-modal="true" aria-labelledby="profile-modal-title" style={cardStyle} onClick={(e) => e.stopPropagation()}>
           <div style={{ height: '4px', background: 'linear-gradient(90deg,#F97316,#FB923C,#FDBA74)' }} />
 
           {isEditingProfile && (

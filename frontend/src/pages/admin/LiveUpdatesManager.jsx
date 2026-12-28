@@ -41,12 +41,12 @@ const LiveUpdatesManager = () => {
     mutationFn: addLiveUpdate,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['live_updates_admin'] })
-      toast('✅ Live update added successfully', 'success')
+      toast('Live update added successfully', 'success')
       resetForm()
       setShowModal(false)
     },
     onError: (error) => {
-      toast(`❌ ${error.message}`, 'error')
+      toast(`No ${error.message}`, 'error')
     }
   })
 
@@ -54,12 +54,12 @@ const LiveUpdatesManager = () => {
     mutationFn: ({ id, data }) => updateLiveUpdate(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['live_updates_admin'] })
-      toast('✅ Live update modified successfully', 'success')
+      toast('Live update modified successfully', 'success')
       resetForm()
       setShowModal(false)
     },
     onError: (error) => {
-      toast(`❌ ${error.message}`, 'error')
+      toast(`No ${error.message}`, 'error')
     }
   })
 
@@ -67,10 +67,10 @@ const LiveUpdatesManager = () => {
     mutationFn: deleteLiveUpdate,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['live_updates_admin'] })
-      toast('✅ Live update deleted successfully', 'success')
+      toast('Live update deleted successfully', 'success')
     },
     onError: (error) => {
-      toast(`❌ ${error.message}`, 'error')
+      toast(`No ${error.message}`, 'error')
     }
   })
 
@@ -78,10 +78,10 @@ const LiveUpdatesManager = () => {
     mutationFn: ({ id, status }) => toggleLiveUpdateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['live_updates_admin'] })
-      toast('✅ Status updated', 'success')
+      toast('Status updated', 'success')
     },
     onError: (error) => {
-      toast(`❌ ${error.message}`, 'error')
+      toast(`No ${error.message}`, 'error')
     }
   })
 
@@ -122,7 +122,7 @@ const LiveUpdatesManager = () => {
     e.preventDefault()
 
     if (!formData.title.trim()) {
-      toast('❌ Title is required', 'error')
+      toast('Title is required', 'error')
       return
     }
 
@@ -171,10 +171,6 @@ const LiveUpdatesManager = () => {
     return { text: `${daysLeft} days left`, color: '#10b981' }
   }
 
-  const getTypeIcon = (type) => {
-    const icons = { job: '🧾', exam: '🎓', deadline: '⏰', news: '📰' }
-    return icons[type] || '📢'
-  }
 
   return (
     <div className="space-y-6">
@@ -192,7 +188,7 @@ const LiveUpdatesManager = () => {
       {isError ? (
         <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-3">
           <div className="text-sm text-red-500 font-semibold">
-            ⚠️ {error?.message || 'Failed to load live updates.'}
+            Warning {error?.message || 'Failed to load live updates.'}
           </div>
           <button
             type="button"
@@ -210,7 +206,6 @@ const LiveUpdatesManager = () => {
           onDelete={handleDelete}
           onToggleStatus={handleToggle}
           onAddClick={() => handleOpenModal()}
-          getTypeIcon={getTypeIcon}
           getTypeLabel={getTypeLabel}
           getPriorityStyles={getPriorityStyles}
           getExpiryStatus={getExpiryStatus}
@@ -271,10 +266,10 @@ const LiveUpdatesManager = () => {
                     onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] font-semibold focus:outline-none focus:border-orange-500"
                   >
-                    <option value="job">🧾 Job</option>
-                    <option value="exam">🎓 Exam</option>
-                    <option value="deadline">⏰ Deadline</option>
-                    <option value="news">📰 News</option>
+                    <option value="job"> Job</option>
+                    <option value="exam"> Exam</option>
+                    <option value="deadline"> Deadline</option>
+                    <option value="news"> News</option>
                   </select>
                 </div>
 
@@ -286,7 +281,7 @@ const LiveUpdatesManager = () => {
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] font-semibold focus:outline-none focus:border-orange-500"
                   >
                     <option value="normal">Normal</option>
-                    <option value="urgent">🔴 Urgent</option>
+                    <option value="urgent"> Urgent</option>
                   </select>
                 </div>
               </div>

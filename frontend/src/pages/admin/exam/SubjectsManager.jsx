@@ -39,7 +39,7 @@ export default function SubjectsManager() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingSubject, setEditingSubject] = useState(null)
   
-  const [formData, setFormData] = useState({ name: '', icon: '', enabled: true })
+  const [formData, setFormData] = useState({ name: '', enabled: true })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const sensors = useSensors(
@@ -107,7 +107,7 @@ export default function SubjectsManager() {
     if (sub) {
       setFormData({ name: sub.name, icon: sub.icon || '', enabled: sub.enabled })
     } else {
-      setFormData({ name: '', icon: '', enabled: true })
+      setFormData({ name: '', enabled: true })
     }
     setIsModalOpen(true)
   }
@@ -173,7 +173,7 @@ export default function SubjectsManager() {
           </div>
         ) : loadError ? (
           <div className="p-8 text-center space-y-3">
-            <div className="text-sm text-red-500 font-semibold">⚠️ {loadError}</div>
+            <div className="text-sm text-red-500 font-semibold">Warning {loadError}</div>
             <button type="button" onClick={loadExams} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
               ↻ Retry
             </button>

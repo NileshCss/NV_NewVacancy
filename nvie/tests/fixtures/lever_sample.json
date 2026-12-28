@@ -1,0 +1,16 @@
+[
+  {
+    "id": "lev-001",
+    "text": "Senior Data Engineer",
+    "hostedUrl": "https://jobs.lever.co/example/lev-001",
+    "applyUrl": "https://jobs.lever.co/example/lev-001/apply",
+    "workplaceType": "remote",
+    "createdAt": 1798435200000,
+    "categories": {
+      "team": "Data Platform",
+      "location": "Hyderabad, Telangana",
+      "commitment": "Full-time"
+    },
+    "descriptionPlain": "Build reliable ETL pipelines using Python and SQL. Full-time remote role."
+  }
+]

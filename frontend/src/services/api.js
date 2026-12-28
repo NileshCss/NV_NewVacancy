@@ -146,6 +146,7 @@ export const addJob = async (job) => {
         signal: controller.signal
       })
     } catch (adminErr) {
+      if (adminErr.status) throw adminErr
       // Only fall through if the backend itself is unreachable (network error, 401 auth)
       // NOT if backend returned a proper error body
       console.warn('[addJob] Admin endpoint unreachable, falling back to direct DB insert:', adminErr.message)
@@ -206,6 +207,7 @@ export const updateJob = async (id, job) => {
   if ('description' in job || 'job_description' in job) payload.job_description = (job.description || job.job_description) ? String(job.description || job.job_description).trim() : null
   if ('is_featured' in job) payload.is_featured = Boolean(job.is_featured)
   if ('visible' in job || 'is_active' in job) payload.is_active = Boolean(job.visible ?? job.is_active)
+  if (job.status === 'published' && payload.is_active) payload.status = 'published'
   if ('skill_tags' in job || 'tags' in job) payload.tags = Array.isArray(job.skill_tags || job.tags) ? (job.skill_tags || job.tags) : []
 
   console.log('[updateJob] id:', id, 'payload:', payload)
@@ -222,6 +224,7 @@ export const updateJob = async (id, job) => {
       return response.data
     }
   } catch (adminErr) {
+    if (adminErr.status) throw adminErr
     // If backend is unreachable or user is not admin, fallback to direct Supabase client
     console.warn('[updateJob] Admin update failed, falling back to direct DB update:', adminErr.message)
   }
@@ -248,8 +251,8 @@ export const updateJob = async (id, job) => {
   }
 }
 
-export const deleteJob = async (id) => {
-  const { error } = await supabase.from('jobs').delete().eq('id', id)
+export const deactivateJob = async (id) => {
+  const { error } = await supabase.from('jobs').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id).select('id').single()
   if (error) throw dbError(error)
 }
 
@@ -301,7 +304,7 @@ export const testWhatsAppConnection = async () => {
 }
 
 // ── NEWS ───────────────────────────────────────────────────────
-export const fetchNews = async () => {
+export const fetchAllNews = async () => {
   const { data, error } = await supabase
     .from('news')
     .select('*')
@@ -309,6 +312,9 @@ export const fetchNews = async () => {
   if (error) throw dbError(error)
   return data ?? []
 }
+
+const webLink = value => /^https?:\/\//i.test(value) && URL.canParse(value)
+export const fetchNews = async () => (await fetchAllNews()).filter(item => item.is_active !== false && webLink(item.source_url))
 
 export const addNews = async (news) => {
   const payload = {
@@ -337,11 +343,14 @@ export const deleteNews = async (id) => {
 }
 
 // ── AFFILIATES ─────────────────────────────────────────────────
-export const fetchAffiliates = async () => {
+export const fetchAllAffiliates = async () => {
   const { data, error } = await supabase.from('affiliates').select('*')
   if (error) throw dbError(error)
   return data ?? []
 }
+
+export const fetchAffiliates = async () => (await fetchAllAffiliates()).filter(item =>
+  item.is_active !== false && webLink(item.redirect_url) && (!item.expires_at || Date.parse(item.expires_at) > Date.now()))
 
 export const trackClick = async (id) => {
   const { error } = await supabase.rpc('increment_affiliate_clicks', { aff_id: id })
@@ -397,7 +406,7 @@ export const fetchUsers = async () => {
 let backendOfflineUntil = 0
 
 /** Helper: get current session token + api base with resilient timeout and safe offline fallback */
-async function adminFetch(path, options = {}) {
+export async function adminFetch(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase()
   const isReadOnly = method === 'GET' || method === 'HEAD'
   const shouldBypassCache = options.bypassOfflineCache || !isReadOnly
@@ -434,6 +443,7 @@ async function adminFetch(path, options = {}) {
     const json = await res.json().catch(() => ({}))
     if (!res.ok) {
       const errObj = new Error(json.error || `Request failed (${res.status})`)
+      errObj.status = res.status
       if (json.validation_errors) {
         errObj.validation_errors = json.validation_errors
       }
@@ -509,100 +519,10 @@ export const scrapeJobPreview = async (url) => {
   }
 }
 
-/**
- * Manually trigger the job expiry check (admin & super_admin).
- * Calls POST /api/admin/trigger-expiry-check with the user's Bearer JWT.
- * Falls back to an authenticated RLS-enforced Supabase query ONLY if the
- * backend server is unreachable or misconfigured (never on 401/403/429).
- *
- * @returns {Promise<{ success: boolean, result: { checked: number, updated: number, expired: number, expiredIds: string[] } }>}
- */
-export const triggerExpiryCheck = async () => {
-  await ensureActiveSession()
-  const { data: { session } } = await supabase.auth.getSession()
-  const token = session?.access_token
-  if (!token) {
-    throw new Error('Authentication required. Please sign in again.')
-  }
-
-  const apiBase = getApiBase()
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 20000)
-
-  let fallbackReason = null
-  try {
-    const res = await fetch(`${apiBase}/admin/trigger-expiry-check`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ checkUrls: false }),
-      signal: controller.signal,
-    })
-    clearTimeout(timeoutId)
-
-    const json = await res.json().catch(() => ({}))
-    if (res.ok && json?.success) {
-      return json
-    }
-
-    // Never bypass auth or rate-limit errors
-    if ([401, 403, 429].includes(res.status)) {
-      throw new Error(json.error || `Access denied (${res.status})`)
-    }
-
-    // Backend returned 5xx (e.g., stale backend SUPABASE_SERVICE_KEY) — allow RLS fallback
-    fallbackReason = json.error || `Backend returned ${res.status}`
-  } catch (err) {
-    clearTimeout(timeoutId)
-    if (err.message?.includes('Access denied') || err.message?.includes('Rate limit') || err.message?.includes('Authentication required')) {
-      throw err
-    }
-    fallbackReason = err.name === 'AbortError' ? 'Backend request timed out' : (err.message || 'Backend unreachable')
-  }
-
-  // Fallback: execute date-based expiry directly with the admin's own JWT (enforced by Supabase RLS)
-  console.warn('[triggerExpiryCheck] Falling back to authenticated Supabase update:', fallbackReason)
-  const freshClient = createFreshClient(token)
-  const todayIST = getTodayIST()
-  const nowIso = new Date().toISOString()
-
-  const { data: expiredRows, error: updErr } = await freshClient
-    .from('jobs')
-    .update({ status: 'expired', is_active: false, updated_at: nowIso })
-    .lt('last_date', todayIST)
-    .in('status', ['published', 'draft', 'flagged_review'])
-    .not('last_date', 'is', null)
-    .select('id')
-
-  if (updErr) {
-    throw dbError(updErr)
-  }
-
-  const expiredIds = (expiredRows || []).map((r) => r.id).filter(Boolean)
-  let remainingActive = 0
-  try {
-    const { count } = await freshClient
-      .from('jobs')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_active', true)
-    remainingActive = count || 0
-  } catch {}
-
-  return {
-    success: true,
-    result: {
-      checked:    remainingActive + expiredIds.length,
-      updated:    expiredIds.length,
-      expired:    expiredIds.length,
-      expiredIds,
-      errors:     0,
-      skipped:    0,
-    },
-  }
-}
+// Run only through the authenticated backend so a pause or rejection is final.
+export const triggerExpiryCheck = () => adminFetch('/admin/trigger-expiry-check', {
+  method: 'POST', body: JSON.stringify({ checkUrls: false }), timeout: 20000
+})
 
 
 /**

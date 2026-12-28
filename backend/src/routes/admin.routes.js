@@ -15,6 +15,7 @@
 
 const express = require('express');
 const router  = express.Router();
+const { validateJob } = require('../automation/manualJob');
 
 const {
   requireAdmin,
@@ -324,7 +325,7 @@ router.get('/audit-logs', requireSuperAdmin, async (req, res) => {
 
 const {
   dashboardStats, scrapeLogs, aiLogs, flaggedJobs,
-  triggerScrapers, approveJob, ollamaHealth, triggerExpire, updateJobByAdmin, createJobByAdmin,
+  approveJob, ollamaHealth, triggerExpire, updateJobByAdmin, createJobByAdmin,
 } = require('../controllers/admin.controller');
 
 // Dashboard stats (widgets)
@@ -341,13 +342,14 @@ router.get('/flagged-jobs',    requireAdmin, flaggedJobs);
 router.post('/approve-job/:id', requireAdmin, approveJob);
 
 // Create a job bypassing RLS
-router.post('/jobs', requireAdmin, createJobByAdmin);
+router.post('/jobs', requireAdmin, validateJob, createJobByAdmin);
 
 // Update a job bypassing RLS
-router.put('/jobs/:id', requireAdmin, updateJobByAdmin);
+router.put('/jobs/:id', requireAdmin, validateJob, updateJobByAdmin);
 
-// Manual scraper trigger — accepts service token (GitHub Actions) or super_admin JWT
-router.post('/run-scrapers', requireServiceOrSuperAdmin, triggerScrapers);
+// The automation router handles this first when enabled. Never fall back to HTML imports.
+router.post('/run-scrapers', requireServiceOrSuperAdmin, (_req,res) =>
+  res.json({success:true,skipped:true,reason:'AUTOMATION_DISABLED'}));
 
 // Ollama health check
 router.get('/ollama-health', requireAdmin, ollamaHealth);

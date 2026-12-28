@@ -20,12 +20,14 @@ const PRIVATE_LINKS = [
 ]
 
 const RESOURCE_LINKS = [
+  { label: 'Internships', page: 'internships' },
+  { label: 'Walk-in drives', page: 'walk-ins' },
   { label: 'Latest News',     page: 'news' },
   { label: 'Offers & Deals',  page: 'offers' },
   { label: 'Exam Prep',       page: 'exams' },
   { label: 'Resume Tips',     page: 'smartmatch' },
   { label: 'Interview Guide', page: 'assistant' },
-  { label: 'About NV',        page: 'home' },
+  { label: 'CV builder',      page: 'cv' },
 ]
 
 function buildHref(page, query) {
@@ -55,9 +57,9 @@ export default function Footer() {
               style={{ textDecoration: 'none', width: 'fit-content' }}
             >
               <div className="logo-box">NV</div>
-              <div className="logo-text"><span>New_</span><span>vacancy</span></div>
+              <div className="logo-text"><span>New</span><span>Vacancy</span></div>
             </a>
-            <div className="footer-desc">India's trusted job portal for Govt &amp; Private jobs. Daily updates on SSC, UPSC, Railway, Banking, IT and more.</div>
+            <div className="footer-desc">Find jobs across India, prepare for exams and build a CV for your next application.</div>
           </div>
           <div>
             <div className="footer-col-title">Govt Jobs</div>
@@ -106,8 +108,8 @@ export default function Footer() {
           </div>
         </div>
         <div className="footer-bottom">
-          <div className="footer-copy">© 2026 New_vacancy (NV). Made in India 🇮🇳</div>
-          <div className="footer-badge">⚡ Founder Nilesh Singh</div>
+          <div className="footer-copy">© {new Date().getFullYear()} New Vacancy · Made in India</div>
+          <div className="footer-badge">Founder Nilesh Singh</div>
         </div>
       </div>
     </footer>

@@ -59,7 +59,7 @@ export default function QuestionListCardMobile({
           isRejected ? 'text-red-600 dark:text-red-400 bg-red-500/10' :
           'text-amber-600 dark:text-amber-400 bg-amber-500/10'
         }`}>
-          {isApproved ? '✓ Verified' : isRejected ? '✗ Rejected' : '⏳ Pending'}
+          {isApproved ? '✓ Verified' : isRejected ? '✗ Rejected' : 'Pending'}
         </span>
       </div>
 

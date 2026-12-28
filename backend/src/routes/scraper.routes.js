@@ -14,7 +14,6 @@ const rateLimit        = require('express-rate-limit');
 const { requireAdmin, requireSuperAdmin } = require('../middleware/rbac');
 const {
   scrapeJobPreview,
-  scrapeAndSave,
   manualExpiryCheck,
 } = require('../controllers/scraper.controller');
 
@@ -43,8 +42,9 @@ const expiryLimit = rateLimit({
 // Preview — admin+: paste URL → get extracted JSON back (no DB write)
 router.post('/scrape-job',           scraperLimit, requireAdmin,      scrapeJobPreview);
 
-// Save — admin+: scrape + extract + insert in one step
-router.post('/scrape-and-save',      scraperLimit, requireAdmin,      scrapeAndSave);
+// Only approved sources can enter the automated publishing workflow.
+router.post('/scrape-and-save', scraperLimit, requireAdmin, (_req,res) =>
+  res.status(409).json({error:'Use AI Automation to import approved feeds.'}));
 
 // Manual expiry check — admin & super_admin
 router.post('/trigger-expiry-check', expiryLimit,  requireAdmin,      manualExpiryCheck);

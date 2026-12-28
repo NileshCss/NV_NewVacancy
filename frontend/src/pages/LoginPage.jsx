@@ -60,10 +60,10 @@ export default function LoginPage() {
   const redirectContext = useMemo(() => {
     const dest = sessionStorage.getItem('redirectAfterLogin') || ''
     if (!dest) return null
-    if (dest === 'offers' || dest === 'affiliates') return '🎁 Offers & Deals'
-    if (dest === 'smartmatch') return '🧠 SmartMatch™ Resume Analyzer'
-    if (dest === 'mock-tests' || dest.startsWith('mock-tests/')) return '📝 Mock Tests'
-    if (dest === 'saved-jobs') return '🔖 Saved Jobs'
+    if (dest === 'offers' || dest === 'affiliates') return 'Offers & Deals'
+    if (dest === 'smartmatch') return 'SmartMatch™ Resume Analyzer'
+    if (dest === 'mock-tests' || dest.startsWith('mock-tests/')) return 'Mock Tests'
+    if (dest === 'saved-jobs') return 'Saved Jobs'
     return null
   }, [])
 
@@ -115,12 +115,12 @@ export default function LoginPage() {
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleLogin = async (e) => {
     e.preventDefault()
-    if (!configured) { toast('⚠️ Supabase not configured. Add frontend/.env first.', 'error'); return }
+    if (!configured) { toast('Supabase not configured. Add frontend/.env first.', 'error'); return }
     if (!validate()) return
     setSubmitting(true)
     try {
       await signIn({ email: normalizedEmail, password: form.password })
-      toast('Welcome back! 🎉', 'success')
+      toast('Welcome back!', 'success')
     } catch (err) {
       const isEmailUnverified =
         err?.message?.toLowerCase().includes('email not confirmed') ||
@@ -141,7 +141,7 @@ export default function LoginPage() {
   }
 
   const handleGoogle = async () => {
-    if (!configured) { toast('⚠️ Supabase not configured. Add frontend/.env first.', 'error'); return }
+    if (!configured) { toast('Supabase not configured. Add frontend/.env first.', 'error'); return }
     setSubmitting(true)
     try {
       await signInWithGoogle()
@@ -186,12 +186,12 @@ export default function LoginPage() {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="auth-page">
+    <div className="auth-page login-page">
       <div className="auth-card">
         {!configured && <AuthBanner />}
 
         <div className="auth-logo">
-          <div className="auth-logo-box">NV</div>
+          <a href="/" aria-label="New Vacancy home" className="auth-logo-box" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return; e.preventDefault(); navigate('home') }}>NV</a>
           <h1 style={{ color: 'var(--text-primary)' }}>Welcome back</h1>
           <p style={{ color: 'var(--text-muted)' }}>Sign in to continue.</p>
         </div>
@@ -200,7 +200,7 @@ export default function LoginPage() {
           {/* Gated feature redirect context banner */}
           {redirectContext && (
             <div className="auth-context-banner">
-              <span>🔒</span>
+
               <span>Sign in to continue to <strong>{redirectContext}</strong></span>
             </div>
           )}
@@ -212,14 +212,14 @@ export default function LoginPage() {
               borderRadius: 10,
               marginBottom: '1rem',
               background: 'rgba(34,197,94,0.1)',
-              border: '1px solid rgba(34,197,94,0.3)',
-              color: '#4ade80',
-              fontSize: '0.85rem',
+              border: '1px solid var(--green)',
+              color: 'var(--green)',
+              fontSize: '0.9375rem',
               display: 'flex',
               gap: '8px',
               alignItems: 'center',
             }}>
-              ✅ Password reset successfully! Please log in with your new password.
+              Password reset successfully! Please log in with your new password.
             </div>
           )}
           <GoogleButton onClick={handleGoogle} disabled={submitting} />
@@ -253,7 +253,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   className="forgot-password-link"
-                  onClick={() => { setShowForgotPanel((p) => !p); setForgotEmail(normalizedEmail) }}
+                  aria-expanded={showForgotPanel} onClick={() => { setShowForgotPanel((p) => !p); setForgotEmail(normalizedEmail) }}
                 >
                   Forgot password?
                 </button>
@@ -267,14 +267,14 @@ export default function LoginPage() {
                 value={form.password}
                 onChange={setField('password')}
                 disabled={submitting}
-                aria-invalid={!!errors.password}
+                aria-describedby="login-password-error" aria-invalid={!!errors.password}
                 style={{
                   background:  'var(--bg-input)',
                   color:       'var(--text-primary)',
                   borderColor: errors.password ? 'var(--red)' : undefined,
                 }}
               />
-              <div className="form-error" role={errors.password ? 'alert' : undefined} aria-live="polite">
+              <div id="login-password-error" className="form-error" role={errors.password ? 'alert' : undefined} aria-live="polite">
                 {errors.password || ''}
               </div>
             </div>
@@ -296,10 +296,11 @@ export default function LoginPage() {
                 color:      'var(--text-secondary)',
               }}
             >
-              <div style={{ fontSize: '.75rem', marginBottom: '.5rem' }}>
+              <div style={{ fontSize: '.9375rem', marginBottom: '.5rem' }}>
                 Enter your account email and we will send a reset link.
               </div>
-              <input
+              <label htmlFor="recovery-email" className="form-label">Recovery email</label>
+              <input id="recovery-email"
                 className="form-input"
                 type="email"
                 placeholder="you@example.com"
@@ -314,11 +315,12 @@ export default function LoginPage() {
                 disabled={sendingReset}
                 style={{
                   width:       '100%',
+                  minHeight:   44,
                   padding:     '.5rem .7rem',
                   borderRadius: 8,
-                  border:      '1px solid rgba(59,130,246,.35)',
+                  border:      '1px solid var(--blue)',
                   background:  'transparent',
-                  color:       '#60a5fa',
+                  color:       'var(--blue)',
                   fontWeight:  600,
                   cursor:      sendingReset ? 'not-allowed' : 'pointer',
                 }}
@@ -330,7 +332,7 @@ export default function LoginPage() {
 
           <div className="auth-link">
             No account?{' '}
-            <a style={{ cursor: 'pointer', color: 'var(--brand)' }} onClick={() => navigate('signup')}>
+            <a href="/signup" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return; e.preventDefault(); navigate('signup') }}>
               Sign up free
             </a>
           </div>

@@ -22,7 +22,7 @@ export function AuthBanner() {
         lineHeight:    1.5,
       }}
     >
-      ⚠️ <strong>Supabase not configured.</strong>
+      <strong>Supabase not configured.</strong>
       <br />
       Create <code>frontend/.env</code> with your Supabase URL and anon key.
     </div>
@@ -54,8 +54,9 @@ export function FormInput({ label, error, htmlFor, children }) {
   return (
     <div className="form-group">
       {label && <label className="form-label" htmlFor={htmlFor}>{label}</label>}
-      {children}
-      <div className="form-error" role={error ? 'alert' : undefined} aria-live="polite">
+      {React.Children.map(children, child => React.isValidElement(child) && child.type === 'input'
+        ? React.cloneElement(child, { 'aria-describedby': htmlFor + '-error', 'aria-invalid': !!error }) : child)}
+      <div id={htmlFor + '-error'} className="form-error" role={error ? 'alert' : undefined} aria-live="polite">
         {error || ''}
       </div>
     </div>
@@ -72,8 +73,8 @@ export function SpinnerBtn({ loading, loadingText, children, ...rest }) {
             style={{
               width:           16,
               height:          16,
-              border:          '2px solid rgba(255,255,255,.4)',
-              borderTopColor:  '#fff',
+              border:          '2px solid currentColor',
+              borderTopColor:  'transparent',
               borderRadius:    '50%',
               animation:       'spin .7s linear infinite',
               display:         'inline-block',

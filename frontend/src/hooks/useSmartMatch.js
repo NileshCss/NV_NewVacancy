@@ -2,14 +2,14 @@ import { useState, useCallback } from 'react';
 import { analyzeResume } from '../api/smartmatch.api';
 
 const STEPS = [
-  { pct: 10,  label: '📄 Reading your resume...'          },
-  { pct: 25,  label: '🔍 Parsing resume structure...'     },
-  { pct: 45,  label: '🎯 Calculating ATS score...'        },
-  { pct: 60,  label: '💼 Matching with job listings...'   },
-  { pct: 75,  label: '🛠 Analyzing skill gaps...'         },
-  { pct: 88,  label: '💡 Generating recommendations...'   },
-  { pct: 95,  label: '✍️ Writing improvements...'         },
-  { pct: 100, label: '✅ Analysis complete!'              },
+  { pct: 10,  label: 'Reading your resume...'          },
+  { pct: 25,  label: 'Parsing resume structure...'     },
+  { pct: 45,  label: 'Calculating ATS score...'        },
+  { pct: 60,  label: 'Matching with job listings...'   },
+  { pct: 75,  label: 'Analyzing skill gaps...'         },
+  { pct: 88,  label: 'Generating recommendations...'   },
+  { pct: 95,  label: 'Writing improvements...'         },
+  { pct: 100, label: 'Analysis complete!'              },
 ];
 
 /**
@@ -69,6 +69,7 @@ export function useSmartMatch() {
 
       await new Promise(r => setTimeout(r, 500));
       setResult(data);
+      if (mode === 'rewrite') setActiveTab('rewrite');
       setStep('results');
 
     } catch (err) {

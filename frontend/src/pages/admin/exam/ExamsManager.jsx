@@ -141,7 +141,7 @@ export default function ExamsManager() {
       {/* Error banner with retry */}
       {loadError && !loading && (
         <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-3">
-          <div className="text-sm text-red-500 font-semibold">⚠️ {loadError}</div>
+          <div className="text-sm text-red-500 font-semibold">Warning {loadError}</div>
           <button type="button" onClick={loadData} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
             ↻ Retry
           </button>

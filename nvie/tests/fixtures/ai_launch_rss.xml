@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>AI Launches Feed</title>
+    <link>https://ai.example.org/</link>
+    <description>Model releases and developer APIs</description>
+    <item>
+      <title>Open-Weight LLM Model Released for Code Inference</title>
+      <link>https://ai.example.org/launches/open-weight-llm-2027</link>
+      <pubDate>Mon, 28 Dec 2026 07:00:00 GMT</pubDate>
+      <description>A new open-weight large language model launched today with benchmark results and fast Groq API inference support.</description>
+    </item>
+    <item>
+      <title>NVIDIA Announces Multimodal Vision SDK Update</title>
+      <link>https://ai.example.org/launches/nvidia-multimodal-sdk</link>
+      <pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+      <description>NVIDIA released an updated multimodal foundation model SDK targeting edge GPU deployments.</description>
+    </item>
+  </channel>
+</rss>

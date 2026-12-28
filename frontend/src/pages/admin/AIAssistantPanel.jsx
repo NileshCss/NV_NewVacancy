@@ -75,14 +75,14 @@ export default function AIAssistantPanel() {
     setUploadResult(null)
 
     try {
-      setUrlStep('🌐 Fetching webpage content...')
+      setUrlStep('Fetching webpage content...')
       const scraped = await scrapeURL(examUrl)
 
-      setUrlStep('🤖 AI is reading and extracting job details...')
+      setUrlStep('AI is reading and extracting job details...')
       const jobData = await extractJobDataWithAI(scraped.content, examUrl)
       setExtractedJob(jobData)
 
-      setUrlStep('📤 Uploading to database...')
+      setUrlStep('Uploading to database...')
       const result = await uploadJobToSupabase(jobData, user.id)
       setUploadResult(result)
       setUrlStep('✅ Done!')
@@ -150,7 +150,7 @@ export default function AIAssistantPanel() {
           color: 'var(--text-primary)', fontFamily: 'Sora, sans-serif',
           display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0,
         }}>
-          🤖 AI Assistant
+           AI Assistant
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.3rem', marginBottom: 0 }}>
           Paste exam links → AI extracts &amp; uploads. Give instructions → AI updates dates.
@@ -160,22 +160,16 @@ export default function AIAssistantPanel() {
       {/* ── Stats Row ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
         {[
-          { icon: '🔴', label: 'Expired Jobs',       value: expiringJobs.expired.length,    color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
-          { icon: '⚠️', label: 'Expiring in 7 Days', value: expiringJobs.expiringSoon.length, color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
-          { icon: '🤖', label: 'AI Actions Today',   value: aiActionsToday,                  color: 'var(--brand)', bg: 'rgba(249,115,22,0.1)' },
+          { label: 'Expired Jobs',       value: expiringJobs.expired.length,    color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
+          { label: 'Expiring in 7 Days', value: expiringJobs.expiringSoon.length, color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
+          { label: 'AI Actions Today',   value: aiActionsToday,                  color: 'var(--brand)', bg: 'rgba(249,115,22,0.1)' },
         ].map(stat => (
           <div key={stat.label} style={{
             background: 'var(--bg-card)', border: '1px solid var(--border)',
             borderRadius: 16, padding: '1.25rem',
             display: 'flex', alignItems: 'center', gap: '1rem',
           }}>
-            <div style={{
-              width: 48, height: 48, borderRadius: 12, background: stat.bg,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '1.4rem', flexShrink: 0,
-            }}>
-              {stat.icon}
-            </div>
+
             <div>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, color: stat.color, fontFamily: 'Sora, sans-serif', lineHeight: 1 }}>
                 {jobsLoading && stat.label !== 'AI Actions Today' ? '—' : stat.value}
@@ -194,7 +188,7 @@ export default function AIAssistantPanel() {
         {/* URL Upload Box */}
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 18, padding: '1.5rem' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 0 }}>
-            🔗 Upload Job via URL
+             Upload Job via URL
           </h3>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1rem', marginTop: 0 }}>
             Paste any exam/job notification link. AI will extract all details and upload to database automatically.
@@ -231,7 +225,7 @@ export default function AIAssistantPanel() {
             >
               {urlLoading
                 ? <><Spinner />Processing...</>
-                : '🤖 Extract & Upload'}
+                : 'Extract & Upload'}
             </button>
           </form>
 
@@ -253,7 +247,7 @@ export default function AIAssistantPanel() {
               background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)',
               borderRadius: 10, fontSize: '0.82rem', color: '#ef4444',
             }}>
-              ❌ {urlError}
+              Error — {urlError}
             </div>
           )}
 
@@ -265,7 +259,7 @@ export default function AIAssistantPanel() {
               borderRadius: 12,
             }}>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#22c55e', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                ✅ AI Extracted
+                 AI Extracted
               </div>
               <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
                 {extractedJob.title}
@@ -299,7 +293,7 @@ export default function AIAssistantPanel() {
               background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)',
               borderRadius: 10, fontSize: '0.82rem', color: '#3b82f6', fontWeight: 600,
             }}>
-              🚀 Job {uploadResult.action} successfully in database!
+               Job {uploadResult.action} successfully in database!
             </div>
           )}
         </div>
@@ -307,7 +301,7 @@ export default function AIAssistantPanel() {
         {/* AI Instruction Box */}
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 18, padding: '1.5rem' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 0 }}>
-            💬 AI Date Manager
+             AI Date Manager
           </h3>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1rem', marginTop: 0 }}>
             Type a natural language instruction. AI will find the matching job and update dates automatically.
@@ -365,7 +359,7 @@ export default function AIAssistantPanel() {
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
               }}
             >
-              {aiLoading ? <><Spinner />AI Processing...</> : '✨ Execute Instruction'}
+              {aiLoading ? <><Spinner />AI Processing...</> : 'Execute Instruction'}
             </button>
           </form>
 
@@ -376,7 +370,7 @@ export default function AIAssistantPanel() {
               background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)',
               borderRadius: 10, fontSize: '0.82rem', color: '#ef4444',
             }}>
-              ❌ {aiError}
+              Error — {aiError}
             </div>
           )}
 
@@ -394,7 +388,7 @@ export default function AIAssistantPanel() {
                   borderRadius: 10, marginBottom: '0.5rem', fontSize: '0.8rem',
                 }}>
                   <div style={{ fontWeight: 700, color: result.success ? '#22c55e' : '#ef4444', marginBottom: '0.25rem' }}>
-                    {result.success ? '✅' : '❌'} {result.job_title}
+                    {result.success ? 'Yes' : 'No'} {result.job_title}
                   </div>
                   {result.success && result.reason && (
                     <div style={{ color: 'var(--text-muted)' }}>{result.reason}</div>
@@ -425,7 +419,7 @@ export default function AIAssistantPanel() {
       <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 18, padding: '1.5rem', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
-            📅 Date Monitor
+             Date Monitor
           </h3>
           <button
             onClick={loadExpiringJobs}
@@ -435,7 +429,7 @@ export default function AIAssistantPanel() {
               borderRadius: 8, color: 'var(--text-secondary)', cursor: 'pointer',
             }}
           >
-            🔄 Refresh
+             Refresh
           </button>
         </div>
 
@@ -443,7 +437,7 @@ export default function AIAssistantPanel() {
         {expiringJobs.expired.length > 0 && (
           <div style={{ marginBottom: '1rem' }}>
             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>
-              🔴 Expired ({expiringJobs.expired.length})
+               Expired ({expiringJobs.expired.length})
             </div>
             {expiringJobs.expired.slice(0, 5).map(job => (
               <JobRow key={job.id} job={job} color="#ef4444" bg="rgba(239,68,68,0.05)" border="rgba(239,68,68,0.15)"
@@ -457,7 +451,7 @@ export default function AIAssistantPanel() {
         {expiringJobs.expiringSoon.length > 0 && (
           <div>
             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#f59e0b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>
-              ⚠️ Expiring Soon ({expiringJobs.expiringSoon.length})
+               Expiring Soon ({expiringJobs.expiringSoon.length})
             </div>
             {expiringJobs.expiringSoon.map(job => (
               <JobRow key={job.id} job={job} color="#f59e0b" bg="rgba(245,158,11,0.05)" border="rgba(245,158,11,0.15)"
@@ -469,7 +463,7 @@ export default function AIAssistantPanel() {
 
         {!jobsLoading && expiringJobs.expired.length === 0 && expiringJobs.expiringSoon.length === 0 && (
           <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-            ✅ All jobs have valid dates
+             All jobs have valid dates
           </div>
         )}
       </div>
@@ -477,7 +471,7 @@ export default function AIAssistantPanel() {
       {/* ── Activity Log ── */}
       <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 18, padding: '1.5rem' }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 0 }}>
-          📋 AI Activity Log
+           AI Activity Log
         </h3>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -499,7 +493,7 @@ export default function AIAssistantPanel() {
               {activityLog.map(log => (
                 <tr key={log.id}>
                   <td style={{ padding: '0.6rem 0.75rem', fontSize: '0.82rem', color: 'var(--text-secondary)', borderBottom: '1px solid var(--border)' }}>
-                    {log.action_type === 'extract_and_upload' ? '🔗 URL Extract & Upload' : '💬 Date Extension'}
+                    {log.action_type === 'extract_and_upload' ? 'URL Extract & Upload' : 'Date Extension'}
                   </td>
                   <td style={{ padding: '0.6rem 0.75rem', borderBottom: '1px solid var(--border)' }}>
                     <span style={{

@@ -1,3 +1,4 @@
+import useDialogFocus from '../hooks/useDialogFocus'
 import React, { useState, useEffect } from 'react'
 import { Briefcase, Newspaper, Gift, Users, TrendingUp, LayoutDashboard } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -5,9 +6,9 @@ import { useRouter } from '../context/RouterContext'
 import { useToast } from '../context/ToastContext'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  fetchAllJobs, updateJob, deleteJob,
-  fetchNews,    addNews,   updateNews,   deleteNews,
-  fetchAffiliates, addAffiliate, updateAffiliate, deleteAffiliate,
+  fetchAllJobs, updateJob, deactivateJob,
+  fetchAllNews as fetchNews, addNews, updateNews, deleteNews,
+  fetchAllAffiliates as fetchAffiliates, addAffiliate, updateAffiliate, deleteAffiliate,
   fetchUsers, updateRole, blockUser, deleteUser, SUPER_ADMIN_EMAIL,
   triggerExpiryCheck,
 } from '../services/api'
@@ -19,7 +20,7 @@ import AffiliatesManager from '../components/admin/AffiliatesManager'
 import AdminAIAssistant  from '../components/admin/AdminAIAssistant'
 import LiveUpdatesManager from './admin/LiveUpdatesManager'
 import JobVacancyForm from '../components/admin/JobVacancyForm'
-import AdminScraper from '../components/admin/AdminScraper'
+import AutomationPanel from './admin/AutomationPanel'
 import WhatsAppManager from '../components/admin/WhatsAppManager'
 import ExamCategoriesManager from './admin/exam/ExamCategoriesManager'
 import ExamsManager from './admin/exam/ExamsManager'
@@ -50,6 +51,7 @@ export default function AdminPanel() {
 
   // ── Inline confirm modal (replaces window.confirm) ────────────
   const [confirmModal, setConfirmModal] = useState(null) // { msg, onOk }
+  const confirmRef = useDialogFocus(!!confirmModal)
 
   // ── Job modal: null=closed | {}=Add mode | job object=Edit mode
   const [selectedJob, setSelectedJob] = useState(null)
@@ -101,7 +103,7 @@ export default function AdminPanel() {
   if (!user) {
     return (
       <div className="empty-state" style={{ marginTop: '5rem' }}>
-        <div className="empty-icon">🔒</div>
+
         <div className="empty-title">Sign In Required</div>
         <div className="empty-text">Please sign in to access the admin panel</div>
         <button className="btn btn-primary" style={{ marginTop: '1.25rem' }} onClick={() => navigate('login')}>Sign In</button>
@@ -112,7 +114,7 @@ export default function AdminPanel() {
   if (!isAdmin) {
     return (
       <div className="empty-state" style={{ marginTop: '5rem' }}>
-        <div className="empty-icon">🚫</div>
+
         <div className="empty-title">Admin Access Required</div>
         <div className="empty-text">Your account doesn't have admin privileges.</div>
         <button className="btn btn-primary" style={{ marginTop: '1.25rem' }} onClick={() => navigate('home')}>Go to Home</button>
@@ -136,6 +138,10 @@ export default function AdminPanel() {
     setExpiryResult(null)
     try {
       const res = await triggerExpiryCheck()
+      if (res?.queued) {
+        toast('Expiry check queued. See AI Automation for results.', 'info')
+        return
+      }
       if (res && res.success) {
         const r       = res.result || res.results || {}
         const checked = typeof r.checked === 'number' ? r.checked : null
@@ -143,8 +149,8 @@ export default function AdminPanel() {
         const errors  = r.errors ?? 0
 
         const summary = updated > 0
-          ? `✅ Marked ${updated} ${updated === 1 ? 'job' : 'jobs'} as expired${checked !== null ? ` (checked ${checked})` : ''}`
-          : `✅ 0 expired jobs found${checked !== null ? ` (checked ${checked})` : ''}`
+          ? `Marked ${updated} ${updated === 1 ? 'job' : 'jobs'} as expired${checked !== null ? ` (checked ${checked})` : ''}`
+          : `0 expired jobs found${checked !== null ? ` (checked ${checked})` : ''}`
 
         toast(summary, 'success')
         setExpiryResult({ checked: checked ?? 0, expired: updated, errors, ts: new Date().toLocaleTimeString() })
@@ -156,7 +162,7 @@ export default function AdminPanel() {
         toast((res && res.error) || 'Expiry check failed. No jobs were changed.', 'error')
       }
     } catch (err) {
-      toast(`❌ ${err.message || 'Expiry check failed'}`, 'error')
+      toast(`No ${err.message || 'Expiry check failed'}`, 'error')
     } finally {
       setCheckingExpiry(false)
     }
@@ -173,18 +179,18 @@ export default function AdminPanel() {
   // ── Mutations (news + affiliates) ──────────────────────────────
   const newsMut = useMutation({
     mutationFn: (payload) => editNewsId ? updateNews(editNewsId, payload) : addNews(payload),
-    onSuccess:  () => { queryClient.invalidateQueries({ queryKey: ['admin_news'] }); toast(editNewsId ? 'Article updated! ✅' : 'Article added! ✅', 'success'); closeNewsModal() },
+    onSuccess:  () => { queryClient.invalidateQueries({ queryKey: ['admin_news'] }); toast(editNewsId ? 'Article updated! ' : 'Article added! ', 'success'); closeNewsModal() },
     onError:    (err) => toast(err.message || 'Failed to save article', 'error'),
   })
 
   const affMut = useMutation({
     mutationFn: (payload) => editAffId ? updateAffiliate(editAffId, payload) : addAffiliate(payload),
-    onSuccess:  () => { queryClient.invalidateQueries({ queryKey: ['admin_affs'] }); toast(editAffId ? 'Affiliate updated! ✅' : 'Affiliate added! ✅', 'success'); closeAffModal() },
+    onSuccess:  () => { queryClient.invalidateQueries({ queryKey: ['admin_affs'] }); toast(editAffId ? 'Affiliate updated! ' : 'Affiliate added! ', 'success'); closeAffModal() },
     onError:    (err) => toast(err.message || 'Failed to save affiliate', 'error'),
   })
 
   // ── Delete mutations ───────────────────────────────────────────
-  const delJob     = useMutation({ mutationFn: deleteJob,       onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin_jobs']  }); queryClient.invalidateQueries({ queryKey: ['jobs'] }); toast('Job deleted', 'success') },       onError: (e) => toast(e.message, 'error') })
+  const delJob     = useMutation({ mutationFn: deactivateJob, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin_jobs'] }); queryClient.invalidateQueries({ queryKey: ['jobs'] }); toast('Job deactivated', 'success') }, onError: (e) => toast(e.message, 'error') })
   const delNews    = useMutation({ mutationFn: deleteNews,      onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin_news']  }); toast('News deleted', 'success') },      onError: (e) => toast(e.message, 'error') })
   const delAff     = useMutation({ mutationFn: deleteAffiliate, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin_affs']  }); toast('Affiliate deleted', 'success') }, onError: (e) => toast(e.message, 'error') })
 
@@ -194,7 +200,7 @@ export default function AdminPanel() {
     mutationFn: ({ id, role }) => updateRole(id, role),
     onSuccess: (_, { role }) => {
       queryClient.invalidateQueries({ queryKey: ['admin_users'] })
-      const action = role === 'admin' ? 'promoted to Admin 👑' : 'demoted to User'
+      const action = role === 'admin' ? 'promoted to Admin ' : 'demoted to User'
       toast(
         `User ${action}. They must sign out & back in to activate new access.`,
         'success',
@@ -203,12 +209,19 @@ export default function AdminPanel() {
     onError: (e) => toast(e.message || 'Role update failed', 'error'),
   })
 
-  const blockMut   = useMutation({ mutationFn: ({ id, isBlocked }) => blockUser(id, isBlocked), onSuccess: (_, v) => { queryClient.invalidateQueries({ queryKey: ['admin_users'] }); toast(v.isBlocked ? 'User blocked 🚫' : 'User unblocked ✅', 'success') }, onError: (e) => toast(e.message, 'error') })
-  const delUserMut = useMutation({ mutationFn: (id) => deleteUser(id), onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin_users'] }); toast('User deleted 🗑️', 'success') }, onError: (e) => toast(e.message, 'error') })
+  const blockMut   = useMutation({ mutationFn: ({ id, isBlocked }) => blockUser(id, isBlocked), onSuccess: (_, v) => { queryClient.invalidateQueries({ queryKey: ['admin_users'] }); toast(v.isBlocked ? 'User blocked ' : 'User unblocked ', 'success') }, onError: (e) => toast(e.message, 'error') })
+  const delUserMut = useMutation({ mutationFn: (id) => deleteUser(id), onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin_users'] }); toast('User deleted ', 'success') }, onError: (e) => toast(e.message, 'error') })
 
   // ── Quick toggles ──────────────────────────────────────────────
   const inv = (keys) => keys.forEach(k => queryClient.invalidateQueries({ queryKey: [k] }))
-  const toggleJobActive  = (j) => updateJob(j.id, { is_active:   !j.is_active   }).then(() => { inv(['admin_jobs', 'jobs']); toast('Updated', 'success') }).catch(e => toast(e.message, 'error'))
+  const toggleJobActive = (j) => {
+    if (j.status === 'expired' && !j.is_active && ((j.last_date && j.last_date < new Date(Date.now() + 19800000).toISOString().slice(0,10)) || Date.parse(j.apply_deadline) < Date.now())) {
+      toast('Update the expired deadline before publishing.', 'error')
+      return
+    }
+    updateJob(j.id, { is_active: !j.is_active, ...(!j.is_active && j.status === 'expired' ? { status: 'published' } : {}) })
+      .then(() => { inv(['admin_jobs', 'jobs']); toast('Updated', 'success') }).catch(e => toast(e.message, 'error'))
+  }
   const toggleJobFeat    = (j) => updateJob(j.id, { is_featured: !j.is_featured }).then(() => { inv(['admin_jobs', 'jobs']); toast('Updated', 'success') }).catch(e => toast(e.message, 'error'))
   const toggleNewsActive = (n) => updateNews(n.id, { is_active:   !n.is_active   }).then(() => { inv(['admin_news']); toast('Updated', 'success') }).catch(e => toast(e.message, 'error'))
   const toggleNewsFeat   = (n) => updateNews(n.id, { is_featured: !n.is_featured }).then(() => { inv(['admin_news']); toast('Updated', 'success') }).catch(e => toast(e.message, 'error'))
@@ -264,7 +277,7 @@ export default function AdminPanel() {
     { id: 'live-updates',    label: 'Live Updates' },
     { id: 'users',           label: 'Users' },
     { id: 'ai',              label: 'AI Assistant' },
-    { id: 'scraper',         label: 'AI Scraper' },
+    { id: 'scraper',         label: 'AI Automation' },
     { id: 'whatsapp',        label: 'WhatsApp' },
   ]
   const activeJobsCount = jobs.filter(j => j.is_active !== false).length
@@ -278,24 +291,24 @@ export default function AdminPanel() {
   // ── Sub-components ────────────────────────────────────────────
   const ErrBanner = ({ mut }) => mut.isError ? (
     <div style={{ background: 'rgba(239,68,68,.15)', border: '1px solid var(--red)', borderRadius: 8, padding: '.65rem 1rem', marginBottom: '.75rem', color: 'var(--red)', fontSize: '.85rem', fontWeight: 500 }}>
-      ❌ {mut.error?.message || 'An error occurred. Please try again.'}
+      Error — {mut.error?.message || 'An error occurred. Please try again.'}
     </div>
   ) : null
 
   // ── Inline Confirm Modal ───────────────────────────────────────
-  const ConfirmModal = () => !confirmModal ? null : (
+  const confirmOverlay = !confirmModal ? null : (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 9999,
       background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
     }} onClick={() => setConfirmModal(null)}>
-      <div style={{
+      <div ref={confirmRef} tabIndex={-1} role="alertdialog" aria-modal="true" aria-label={confirmModal.msg} onKeyDown={e=>{if(e.key==="Escape")setConfirmModal(null)}} style={{
         background: 'var(--bg-surface, #1e293b)',
         border: '1px solid rgba(239,68,68,0.3)',
         borderRadius: 16, padding: '1.75rem', maxWidth: 380, width: '100%',
         boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
       }} onClick={e => e.stopPropagation()}>
-        <div style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '0.75rem' }}>⚠️</div>
+
         <p style={{ color: 'var(--text-primary, #f1f5f9)', fontSize: '0.95rem', fontWeight: 600, textAlign: 'center', marginBottom: '0.5rem' }}>
           Are you sure?
         </p>
@@ -316,10 +329,10 @@ export default function AdminPanel() {
     </div>
   )
 
-  const Toggle = ({ active, onToggle }) => (
+  const Toggle = ({ active, onToggle, label }) => (
     <button
       type="button"
-      onClick={onToggle}
+      aria-label={label} onClick={onToggle}
       aria-pressed={active}
       title={active ? 'Click to disable' : 'Click to enable'}
       style={{
@@ -377,9 +390,9 @@ export default function AdminPanel() {
 
   const ActBtns = ({ onEdit, onDel, delPending }) => (
     <div style={{ display: 'flex', gap: '.3rem', alignItems: 'center' }}>
-      <button className="action-btn action-edit" onClick={onEdit}>✏️ Edit</button>
+      <button className="action-btn action-edit" onClick={onEdit}>Edit</button>
       <button className="action-btn action-del" disabled={delPending} onClick={onDel}>
-        {delPending ? '...' : '🗑️ Del'}
+        {delPending ? '...' : 'Deactivate'}
       </button>
     </div>
   )
@@ -516,7 +529,7 @@ export default function AdminPanel() {
         {section === 'jobs' && (
           <>
             <div className="admin-header">
-              <div className="admin-title" style={{ color: 'var(--text-primary)' }}>💼 Manage Jobs</div>
+              <div className="admin-title" style={{ color: 'var(--text-primary)' }}>Manage Jobs</div>
               <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center' }}>
                 {isAdmin && (
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '.2rem' }}>
@@ -531,7 +544,7 @@ export default function AdminPanel() {
                     >
                       {checkingExpiry
                         ? <><Spinner /> Checking…</>
-                        : '🗑 Check Expired'}
+                        : 'Check Expired'}
                     </button>
                     {expiryResult && !checkingExpiry && (
                       <div style={{ fontSize: '.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
@@ -555,12 +568,12 @@ export default function AdminPanel() {
                       <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>{j.title}</td>
                       <td style={{ maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>{j.organization?.split(' ').slice(0,2).join(' ')}</td>
                       <td><span className={`badge badge-${j.category === 'govt' ? 'green' : 'blue'}`} style={{ whiteSpace: 'nowrap' }}>{j.category}</span></td>
-                      <td className="admin-col-hide-xs"><Toggle active={j.is_featured} onToggle={() => toggleJobFeat(j)} /></td>
-                      <td className="admin-col-hide-xs"><Toggle active={j.is_active !== false} onToggle={() => toggleJobActive(j)} /></td>
+                      <td className="admin-col-hide-xs"><Toggle label={"Feature " + j.title} active={j.is_featured} onToggle={() => toggleJobFeat(j)} /></td>
+                      <td className="admin-col-hide-xs"><Toggle label={"Publish " + j.title} active={j.is_active !== false} onToggle={() => toggleJobActive(j)} /></td>
                       <td>
                         <ActBtns
                           onEdit={() => openEditJob(j)}
-                          onDel={() => confirmDel('Delete this job?', () => delJob.mutate(j.id))}
+                          onDel={() => confirmDel('Deactivate this job and keep its record?', () => delJob.mutate(j.id))}
                           delPending={delJob.isPending}
                         />
                       </td>
@@ -583,7 +596,7 @@ export default function AdminPanel() {
         {section === 'users' && (
           <>
             <div className="admin-header">
-              <div className="admin-title" style={{ color: 'var(--text-primary)' }}>👥 Manage Users</div>
+              <div className="admin-title" style={{ color: 'var(--text-primary)' }}>Manage Users</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem' }}>
                 <div style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>{users.length} total users</div>
                 <button
@@ -591,7 +604,7 @@ export default function AdminPanel() {
                   onClick={() => queryClient.invalidateQueries({ queryKey: ['admin_users'] })}
                   title="Refresh user list"
                 >
-                  🔄 Refresh
+                  Refresh
                 </button>
               </div>
             </div>
@@ -602,7 +615,7 @@ export default function AdminPanel() {
             )}
             {isSuperAdmin && (
               <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: 8, padding: '.6rem 1rem', marginBottom: '.75rem', fontSize: '.82rem', color: '#60a5fa' }}>
-                💡 After promoting a user to Admin, they must <strong>sign out and sign back in</strong> to activate dashboard access.
+                After promoting a user to Admin, they must <strong>sign out and sign back in</strong> to activate dashboard access.
               </div>
             )}
             <div className="admin-table-wrap overflow-x-auto" style={{ background: 'var(--bg-card)' }}>
@@ -618,7 +631,7 @@ export default function AdminPanel() {
                         <td style={{ color: 'var(--text-secondary)', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {u.full_name || 'Anonymous'}
                           {isSelf && <span style={{ fontSize: '.7rem', color: 'var(--brand)', marginLeft: '.4rem', fontWeight: 600 }}>(You)</span>}
-                          {isTargetSuper && <span style={{ fontSize: '.7rem', color: '#f59e0b', marginLeft: '.4rem', fontWeight: 700 }}>👑</span>}
+                          {isTargetSuper && <span style={{ fontSize: '.7rem', color: '#f59e0b', marginLeft: '.4rem', fontWeight: 700 }}>Super admin</span>}
                         </td>
                         <td style={{ color: 'var(--text-secondary)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || u.id}</td>
                         <td style={{ whiteSpace: 'nowrap', wordBreak: 'keep-all' }}>
@@ -630,7 +643,7 @@ export default function AdminPanel() {
                             wordBreak: 'keep-all',
                             ...(targetRole === 'super_admin' ? { background: 'rgba(245,158,11,.15)', color: '#d97706', border: '1px solid rgba(245,158,11,.35)' } : {}),
                           }}>
-                            {targetRole === 'super_admin' ? '👑 Super Admin' : targetRole}
+                            {targetRole === 'super_admin' ? 'Super Admin' : targetRole}
                           </span>
                         </td>
                         <td className="admin-col-hide-xs">
@@ -642,7 +655,7 @@ export default function AdminPanel() {
                             fontWeight: '500',
                             whiteSpace: 'nowrap'
                           }}>
-                            {u.provider === 'google' ? '🔵 Google' : '📧 Email'}
+                            {u.provider === 'google' ? 'Google' : 'Email'}
                           </span>
                         </td>
                         <td className="admin-col-hide-xs">
@@ -652,12 +665,12 @@ export default function AdminPanel() {
                             color: u.profile_completed ? '#065F46' : '#991B1B',
                             whiteSpace: 'nowrap'
                           }}>
-                            {u.profile_completed ? '✓ Complete' : '⚠ Incomplete'}
+                            {u.profile_completed ? '✓ Complete' : 'Incomplete'}
                           </span>
                         </td>
                         <td>
                           {u.is_blocked
-                            ? <span className="badge badge-red" style={{ background: 'rgba(239,68,68,.15)', color: '#ef4444', border: '1px solid rgba(239,68,68,.3)' }}>🚫 Blocked</span>
+                            ? <span className="badge badge-red" style={{ background: 'rgba(239,68,68,.15)', color: '#ef4444', border: '1px solid rgba(239,68,68,.3)' }}>Blocked</span>
                             : <span className="badge badge-green" style={{ background: 'rgba(34,197,94,.12)', color: '#22c55e', border: '1px solid rgba(34,197,94,.3)' }}>✓ Active</span>
                           }
                         </td>
@@ -672,15 +685,15 @@ export default function AdminPanel() {
                               {/* Promote/Demote — SUPER ADMIN ONLY */}
                               {isSuperAdmin && !isSelf && (
                                 targetRole !== 'admin'
-                                  ? <button type="button" className="action-btn action-edit" onClick={() => confirmDel('Promote this user to admin?', () => roleMut.mutate({ id: u.id, role: 'admin' }))}>👑 Promote</button>
+                                  ? <button type="button" className="action-btn action-edit" onClick={() => confirmDel('Promote this user to admin?', () => roleMut.mutate({ id: u.id, role: 'admin' }))}>Promote</button>
                                   : <button type="button" className="action-btn" style={{ background: 'rgba(249,115,22,.12)', color: '#ea580c', border: '1px solid rgba(249,115,22,.3)' }} onClick={() => confirmDel('Remove admin rights?', () => roleMut.mutate({ id: u.id, role: 'user' }))}>↓ Demote</button>
                               )}
 
                               {/* Block/Unblock — strictly super_admin only */}
                               {!isSelf && isSuperAdmin && (
                                 u.is_blocked
-                                  ? <button type="button" className="action-btn action-edit" disabled={blockMut.isPending} onClick={() => confirmDel('Unblock this user?', () => blockMut.mutate({ id: u.id, isBlocked: false }))}>✅ Unblock</button>
-                                  : <button type="button" className="action-btn" style={{ background: 'rgba(234,179,8,.14)', color: '#b45309', border: '1px solid rgba(234,179,8,.35)' }} disabled={blockMut.isPending} onClick={() => confirmDel('Block this user?', () => blockMut.mutate({ id: u.id, isBlocked: true }))}>🚫 Block</button>
+                                  ? <button type="button" className="action-btn action-edit" disabled={blockMut.isPending} onClick={() => confirmDel('Unblock this user?', () => blockMut.mutate({ id: u.id, isBlocked: false }))}>Unblock</button>
+                                  : <button type="button" className="action-btn" style={{ background: 'rgba(234,179,8,.14)', color: '#b45309', border: '1px solid rgba(234,179,8,.35)' }} disabled={blockMut.isPending} onClick={() => confirmDel('Block this user?', () => blockMut.mutate({ id: u.id, isBlocked: true }))}>Block</button>
                               )}
 
                               {/* Subscription panel — admin and super_admin */}
@@ -692,14 +705,14 @@ export default function AdminPanel() {
                                   onClick={() => setSubscriptionUserId(u.id)}
                                   title="Manage subscription"
                                 >
-                                  🔑 Sub
+                                  Sub
                                 </button>
                               )}
 
                               {/* Delete — strictly super_admin only */}
                               {!isSelf && isSuperAdmin && (
-                                <button type="button" className="action-btn action-del" disabled={delUserMut.isPending} onClick={() => confirmDel('⚠️ Permanently delete this user?', () => delUserMut.mutate(u.id))}>
-                                  {delUserMut.isPending ? '...' : '🗑️ Delete'}
+                                <button type="button" className="action-btn action-del" disabled={delUserMut.isPending} onClick={() => confirmDel('Permanently delete this user?', () => delUserMut.mutate(u.id))}>
+                                  {delUserMut.isPending ? '...' : 'Delete'}
                                 </button>
                               )}
                             </div>
@@ -717,7 +730,7 @@ export default function AdminPanel() {
 
         {section === 'live-updates' && <LiveUpdatesManager />}
         {section === 'ai'           && <AdminAIAssistant />}
-        {section === 'scraper'      && <AdminScraper />}
+        {section === 'scraper'      && <AutomationPanel isSuperAdmin={isSuperAdmin} />}
         {section === 'whatsapp'     && <WhatsAppManager />}
 
         {/* ── SUBSCRIPTION PANEL slide-over ────────────────────── */}
@@ -743,7 +756,7 @@ export default function AdminPanel() {
         <div className="modal-overlay">
           <div className="modal" style={{ background: 'var(--bg-surface)' }}>
             <div className="modal-header">
-              <div className="modal-title" style={{ color: 'var(--text-primary)' }}>{editNewsId ? '✏️ Edit Article' : '➕ Add Article'}</div>
+              <div className="modal-title" style={{ color: 'var(--text-primary)' }}>{editNewsId ? 'Edit Article' : 'Add Article'}</div>
               <button type="button" className="modal-close" aria-label="Close modal" onClick={closeNewsModal}>✕</button>
             </div>
             <ErrBanner mut={newsMut} />
@@ -786,7 +799,7 @@ export default function AdminPanel() {
       )}
 
       {/* ── CONFIRM MODAL ─────────────────────────────────────── */}
-      <ConfirmModal />
+      {confirmOverlay}
     </AdminLayout>
   )
 }

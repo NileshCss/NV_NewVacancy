@@ -89,7 +89,7 @@ export default function AdminScraper() {
       })
       const json = await res.json()
       if (res.ok) {
-        setRunMsg({ type: 'success', text: '✅ Scraper triggered! Logs will update automatically.' })
+        setRunMsg({ type: 'success', text: 'Scraper triggered! Logs will update automatically.' })
         // Refresh logs after 5s to pick up the new run entry
         setTimeout(fetchData, 5000)
       } else {
@@ -118,7 +118,7 @@ export default function AdminScraper() {
     <div>
       {/* Header */}
       <div className="admin-header">
-        <div className="admin-title">🤖 AI Scraper Panel</div>
+        <div className="admin-title"> AI Scraper Panel</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button
             className="btn btn-secondary btn-sm"
@@ -126,14 +126,14 @@ export default function AdminScraper() {
             disabled={loading}
             title="Refresh logs"
           >
-            {loading ? '⏳' : '🔄'} Refresh
+            {loading ? '⏳' : 'Refresh'} Refresh
           </button>
           <button
             className="btn btn-primary btn-sm"
             onClick={triggerScraper}
             disabled={running}
           >
-            {running ? '⏳ Running…' : '▶️ Run Scraper Now'}
+            {running ? 'Running…' : '▶️ Run Scraper Now'}
           </button>
         </div>
       </div>
@@ -169,7 +169,7 @@ export default function AdminScraper() {
           gap: '12px',
           flexWrap: 'wrap',
         }}>
-          <span>⚠️ {fetchError}</span>
+          <span>Warning {fetchError}</span>
           <button type="button" className="btn btn-sm" style={{ border: '1px solid rgba(239,68,68,0.35)', color: 'var(--red)' }} onClick={fetchData}>
             ↻ Retry
           </button>
@@ -179,23 +179,19 @@ export default function AdminScraper() {
       {/* Stat cards */}
       <div className="admin-cards" style={{ marginBottom: '2rem' }}>
         <div className="admin-stat-card">
-          <div className="admin-stat-icon">📥</div>
-          <div className="admin-stat-val">{scrapedToday.toLocaleString()}</div>
+                    <div className="admin-stat-val">{scrapedToday.toLocaleString()}</div>
           <div className="admin-stat-label">Jobs Scraped Today</div>
         </div>
         <div className="admin-stat-card">
-          <div className="admin-stat-icon">🚩</div>
-          <div className="admin-stat-val">{Number(flaggedJobs || 0).toLocaleString()}</div>
+                    <div className="admin-stat-val">{Number(flaggedJobs || 0).toLocaleString()}</div>
           <div className="admin-stat-label">Flagged Jobs</div>
         </div>
         <div className="admin-stat-card">
-          <div className="admin-stat-icon">🗂️</div>
-          <div className="admin-stat-val">{logs.length.toLocaleString()}</div>
+                    <div className="admin-stat-val">{logs.length.toLocaleString()}</div>
           <div className="admin-stat-label">Total Runs Logged</div>
         </div>
         <div className="admin-stat-card">
-          <div className="admin-stat-icon">✅</div>
-          <div className="admin-stat-val">
+                    <div className="admin-stat-val">
             {logs.reduce((s, l) => s + (l.jobs_inserted || 0), 0).toLocaleString()}
           </div>
           <div className="admin-stat-label">Total Jobs Inserted</div>
@@ -287,7 +283,7 @@ export default function AdminScraper() {
           background: 'rgba(249,115,22,0.05)', border: '1px solid rgba(249,115,22,0.2)',
           fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.7,
         }}>
-          <strong>💡 Why is this empty?</strong>
+          <strong> Why is this empty?</strong>
           <ul style={{ margin: '8px 0 0', paddingLeft: '20px' }}>
             <li>The backend must be running on Render (<code>nv-backend-2bnp.onrender.com</code>) with <code>SCRAPER_ENABLED=true</code></li>
             <li>The hourly cron fires at :05 past each hour IST — check Render logs for <code>[ScrapeScheduler]</code> entries</li>

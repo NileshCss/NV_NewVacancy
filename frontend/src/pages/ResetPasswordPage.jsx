@@ -57,7 +57,7 @@ export default function ResetPasswordPage() {
   // exchangeCodeForSession() internally during client initialisation.
   // After a successful exchange, it fires onAuthStateChange('PASSWORD_RECOVERY').
   //
-  // ⚠️  DO NOT call exchangeCodeForSession() manually here.
+  // DO NOT call exchangeCodeForSession() manually here.
   //     That would consume the one-time PKCE token a second time,
   //     causing Supabase to return otp_expired — exactly the bug we had.
   //
@@ -261,7 +261,7 @@ export default function ResetPasswordPage() {
     <div style={S.page}>
       <style>{KF}</style>
       <div style={{ ...S.card, textAlign: 'center' }}>
-        <div style={{ fontSize: '3.5rem', marginBottom: '1rem', animation: 'nv-pop 0.4s ease' }}>✅</div>
+        <div style={{ fontSize: '3.5rem', marginBottom: '1rem', animation: 'nv-pop 0.4s ease' }}></div>
         <h2 style={{ color: 'var(--text-primary, #f1f5f9)', fontSize: '1.4rem', margin: '0 0 0.5rem' }}>
           Password Updated!
         </h2>
@@ -299,7 +299,7 @@ export default function ResetPasswordPage() {
             style={{
               padding: '0.75rem 1.5rem',
               background: 'linear-gradient(135deg,#f97316,#ea580c)',
-              color: '#fff', border: 'none', borderRadius: 10,
+              color: 'var(--text-primary)', border: 'none', borderRadius: 10,
               fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer',
               boxShadow: '0 8px 24px rgba(249,115,22,0.3)',
             }}
@@ -356,7 +356,7 @@ export default function ResetPasswordPage() {
             background: 'rgba(249,115,22,0.12)', color: '#f97316',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: '1.7rem', margin: '0 auto 1rem',
-          }}>🔐</div>
+          }}></div>
           <h1 style={{
             color: 'var(--text-primary, #f1f5f9)', fontSize: '1.5rem',
             fontWeight: 900, margin: '0 0 0.4rem',
@@ -373,7 +373,7 @@ export default function ResetPasswordPage() {
             background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
             color: '#f87171', fontSize: '0.85rem', display: 'flex', gap: 8, alignItems: 'flex-start',
           }}>
-            <span>❌</span><span>{error}</span>
+            <span></span><span>{error}</span>
           </div>
         )}
 
@@ -398,7 +398,7 @@ export default function ResetPasswordPage() {
                 autoFocus
               />
               <button type="button" onClick={() => setShowPw(p => !p)} style={S.eyeBtn} tabIndex={-1}>
-                {showPw ? '🙈' : '👁️'}
+                {showPw ? '🙈' : '👁'}
               </button>
             </div>
 
@@ -440,12 +440,12 @@ export default function ResetPasswordPage() {
             />
             {pwMismatch && (
               <p style={{ color: '#f87171', fontSize: '0.75rem', marginTop: 4, marginBottom: 0 }}>
-                ⚠️ Passwords do not match
+                Passwords do not match
               </p>
             )}
             {confirm && !pwMismatch && (
               <p style={{ color: '#4ade80', fontSize: '0.75rem', marginTop: 4, marginBottom: 0 }}>
-                ✅ Passwords match
+                Passwords match
               </p>
             )}
           </div>

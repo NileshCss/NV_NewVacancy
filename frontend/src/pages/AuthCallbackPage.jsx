@@ -134,7 +134,7 @@ export default function AuthCallbackPage() {
 
       {error ? (
         <div style={{ textAlign: 'center', maxWidth: 400 }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>❌</div>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}></div>
           <h2 style={{ color: 'var(--text-primary, #f1f5f9)', fontSize: '1.2rem', marginBottom: '0.75rem' }}>
             Verification Failed
           </h2>
@@ -146,7 +146,7 @@ export default function AuthCallbackPage() {
             style={{
               padding: '0.7rem 1.5rem',
               background: 'var(--brand, #f97316)',
-              color: '#fff',
+              color: 'var(--text-primary)',
               border: 'none',
               borderRadius: '8px',
               fontSize: '0.9rem',

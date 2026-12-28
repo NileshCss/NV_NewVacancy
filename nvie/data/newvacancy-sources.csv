@@ -1,0 +1,170 @@
+source_id,name,category,url,url_checked,terms_review,feed_url,enabled
+IN_CENTRAL_GOVT_001,NCS,central_govt,https://ncs.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_002,UPSC,central_govt,https://upsc.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_003,SSC,central_govt,https://ssc.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_004,Employment News,central_govt,https://employmentnews.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_005,Indian Railways,central_govt,https://indianrailways.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_006,IBPS,central_govt,https://ibps.in,no,pending,,false
+IN_CENTRAL_GOVT_007,SBI Careers,central_govt,https://sbi.co.in,no,pending,,false
+IN_CENTRAL_GOVT_008,RBI,central_govt,https://rbi.org.in,no,pending,,false
+IN_CENTRAL_GOVT_009,ISRO,central_govt,https://isro.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_010,DRDO,central_govt,https://drdo.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_011,BARC,central_govt,https://barc.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_012,C-DAC,central_govt,https://cdac.in,no,pending,,false
+IN_CENTRAL_GOVT_013,NIC,central_govt,https://nic.in,no,pending,,false
+IN_CENTRAL_GOVT_014,NIELIT,central_govt,https://nielit.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_015,Indian Army,central_govt,https://joinindianarmy.nic.in,no,pending,,false
+IN_CENTRAL_GOVT_016,Indian Navy,central_govt,https://joinindiannavy.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_017,Indian Air Force,central_govt,https://careerairforce.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_018,India Post,central_govt,https://indiapost.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_019,AIIMS,central_govt,https://aiimsexams.ac.in,no,pending,,false
+IN_CENTRAL_GOVT_020,UGC,central_govt,https://ugc.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_021,CSIR,central_govt,https://csir.res.in,no,pending,,false
+IN_CENTRAL_GOVT_022,Apprenticeship India,central_govt,https://apprenticeshipindia.gov.in,no,pending,,false
+IN_CENTRAL_GOVT_023,NATS,central_govt,https://nats.education.gov.in,no,pending,,false
+IN_PSU_001,ONGC,psu,https://ongcindia.com,no,pending,,false
+IN_PSU_002,NTPC,psu,https://ntpc.co.in,no,pending,,false
+IN_PSU_003,BHEL,psu,https://bhel.com,no,pending,,false
+IN_PSU_004,GAIL,psu,https://gailonline.com,no,pending,,false
+IN_PSU_005,SAIL,psu,https://sail.co.in,no,pending,,false
+IN_PSU_006,IOCL,psu,https://iocl.com,no,pending,,false
+IN_PSU_007,BPCL,psu,https://bharatpetroleum.in,no,pending,,false
+IN_PSU_008,HPCL,psu,https://hindustanpetroleum.com,no,pending,,false
+IN_PSU_009,Coal India,psu,https://coalindia.in,no,pending,,false
+IN_PSU_010,BEL,psu,https://bel-india.in,no,pending,,false
+IN_PSU_011,HAL,psu,https://hal-india.co.in,no,pending,,false
+IN_PSU_012,Power Grid,psu,https://powergrid.in,no,pending,,false
+IN_PSU_013,NPCIL,psu,https://npcil.nic.in,no,pending,,false
+IN_STATE_GOVT_001,Andhra Pradesh PSC,state_govt,https://psc.ap.gov.in,no,pending,,false
+IN_STATE_GOVT_002,Arunachal Pradesh PSC,state_govt,https://appsc.gov.in,no,pending,,false
+IN_STATE_GOVT_003,Assam PSC,state_govt,https://apsc.nic.in,no,pending,,false
+IN_STATE_GOVT_004,Bihar PSC,state_govt,https://bpsc.bihar.gov.in,no,pending,,false
+IN_STATE_GOVT_005,Bihar SSC,state_govt,https://bssc.bihar.gov.in,no,pending,,false
+IN_STATE_GOVT_006,Chhattisgarh PSC,state_govt,https://psc.cg.gov.in,no,pending,,false
+IN_STATE_GOVT_007,Goa PSC,state_govt,https://gpsc.goa.gov.in,no,pending,,false
+IN_STATE_GOVT_008,Gujarat PSC,state_govt,https://gpsc.gujarat.gov.in,no,pending,,false
+IN_STATE_GOVT_009,Gujarat OJAS,state_govt,https://ojas.gujarat.gov.in,no,pending,,false
+IN_STATE_GOVT_010,Haryana PSC,state_govt,https://hpsc.gov.in,no,pending,,false
+IN_STATE_GOVT_011,Haryana SSC,state_govt,https://hssc.gov.in,no,pending,,false
+IN_STATE_GOVT_012,Himachal PSC,state_govt,https://hppsc.hp.gov.in,no,pending,,false
+IN_STATE_GOVT_013,Jharkhand PSC,state_govt,https://jpsc.gov.in,no,pending,,false
+IN_STATE_GOVT_014,Jharkhand SSC,state_govt,https://jssc.nic.in,no,pending,,false
+IN_STATE_GOVT_015,Karnataka PSC,state_govt,https://kpsc.kar.nic.in,no,pending,,false
+IN_STATE_GOVT_016,Karnataka KEA,state_govt,,no,pending,,false
+IN_STATE_GOVT_017,Kerala PSC,state_govt,https://keralapsc.gov.in,no,pending,,false
+IN_STATE_GOVT_018,MP PSC,state_govt,https://mppsc.mp.gov.in,no,pending,,false
+IN_STATE_GOVT_019,MPESB,state_govt,https://esb.mp.gov.in,no,pending,,false
+IN_STATE_GOVT_020,Maharashtra PSC,state_govt,https://mpsc.gov.in,no,pending,,false
+IN_STATE_GOVT_021,Manipur PSC,state_govt,https://mpscmanipur.gov.in,no,pending,,false
+IN_STATE_GOVT_022,Meghalaya PSC,state_govt,https://mpsc.nic.in,no,pending,,false
+IN_STATE_GOVT_023,Mizoram PSC,state_govt,https://mpsc.mizoram.gov.in,no,pending,,false
+IN_STATE_GOVT_024,Nagaland PSC,state_govt,https://npsc.nagaland.gov.in,no,pending,,false
+IN_STATE_GOVT_025,Odisha PSC,state_govt,https://opsc.gov.in,no,pending,,false
+IN_STATE_GOVT_026,Odisha SSC,state_govt,https://ossc.gov.in,no,pending,,false
+IN_STATE_GOVT_027,Punjab PSC,state_govt,https://ppsc.gov.in,no,pending,,false
+IN_STATE_GOVT_028,PSSSB,state_govt,https://sssb.punjab.gov.in,no,pending,,false
+IN_STATE_GOVT_029,Rajasthan PSC,state_govt,https://rpsc.rajasthan.gov.in,no,pending,,false
+IN_STATE_GOVT_030,RSSB,state_govt,https://rssb.rajasthan.gov.in,no,pending,,false
+IN_STATE_GOVT_031,Sikkim PSC,state_govt,https://spsc.sikkim.gov.in,no,pending,,false
+IN_STATE_GOVT_032,Tamil Nadu PSC,state_govt,https://tnpsc.gov.in,no,pending,,false
+IN_STATE_GOVT_033,TN TRB,state_govt,https://trb.tn.gov.in,no,pending,,false
+IN_STATE_GOVT_034,Telangana PSC,state_govt,https://tgpsc.gov.in,no,pending,,false
+IN_STATE_GOVT_035,Tripura PSC,state_govt,https://tpsc.tripura.gov.in,no,pending,,false
+IN_STATE_GOVT_036,UPPSC,state_govt,https://uppsc.up.nic.in,no,pending,,false
+IN_STATE_GOVT_037,UPSSSC,state_govt,https://upsssc.gov.in,no,pending,,false
+IN_STATE_GOVT_038,Uttarakhand PSC,state_govt,https://psc.uk.gov.in,no,pending,,false
+IN_STATE_GOVT_039,UKSSSC,state_govt,https://sssc.uk.gov.in,no,pending,,false
+IN_STATE_GOVT_040,West Bengal PSC,state_govt,https://psc.wb.gov.in,no,pending,,false
+IN_UT_GOVT_001,DSSSB,ut_govt,https://dsssb.delhi.gov.in,no,pending,,false
+IN_UT_GOVT_002,JKPSC,ut_govt,https://jkpsc.nic.in,no,pending,,false
+IN_UT_GOVT_003,JKSSB,ut_govt,https://jkssb.nic.in,no,pending,,false
+IN_UT_GOVT_004,Ladakh,ut_govt,https://ladakh.gov.in,no,pending,,false
+IN_UT_GOVT_005,Chandigarh,ut_govt,https://chandigarh.gov.in,no,pending,,false
+IN_UT_GOVT_006,Puducherry,ut_govt,https://py.gov.in,no,pending,,false
+IN_UT_GOVT_007,Lakshadweep,ut_govt,https://lakshadweep.gov.in,no,pending,,false
+IN_UT_GOVT_008,Andaman and Nicobar,ut_govt,https://andaman.gov.in,no,pending,,false
+IN_UT_GOVT_009,DNH and DD,ut_govt,https://ddd.gov.in,no,pending,,false
+IN_IT_PRIVATE_001,TCS,it_private,https://tcs.com,no,pending,,false
+IN_IT_PRIVATE_002,Infosys,it_private,https://infosys.com,no,pending,,false
+IN_IT_PRIVATE_003,Wipro,it_private,https://wipro.com,no,pending,,false
+IN_IT_PRIVATE_004,Accenture,it_private,https://accenture.com,no,pending,,false
+IN_IT_PRIVATE_005,Cognizant,it_private,https://cognizant.com,no,pending,,false
+IN_IT_PRIVATE_006,HCLTech,it_private,https://hcltech.com,no,pending,,false
+IN_IT_PRIVATE_007,IBM,it_private,https://ibm.com,no,pending,,false
+IN_IT_PRIVATE_008,Capgemini,it_private,https://capgemini.com,no,pending,,false
+IN_IT_PRIVATE_009,Tech Mahindra,it_private,https://techmahindra.com,no,pending,,false
+IN_IT_PRIVATE_010,LTIMindtree,it_private,,no,pending,,false
+IN_IT_PRIVATE_011,Microsoft,it_private,https://careers.microsoft.com,no,pending,,false
+IN_IT_PRIVATE_012,Google,it_private,https://careers.google.com,no,pending,,false
+IN_IT_PRIVATE_013,Amazon,it_private,https://amazon.jobs,no,pending,,false
+IN_IT_PRIVATE_014,Oracle,it_private,https://oracle.com,no,pending,,false
+IN_IT_PRIVATE_015,SAP,it_private,https://jobs.sap.com,no,pending,,false
+IN_IT_PRIVATE_016,Salesforce,it_private,https://salesforce.com,no,pending,,false
+IN_IT_PRIVATE_017,Adobe,it_private,https://adobe.com,no,pending,,false
+IN_IT_PRIVATE_018,Zoho,it_private,https://zoho.com,no,pending,,false
+IN_IT_PRIVATE_019,NVIDIA,it_private,https://nvidia.com,no,pending,,false
+IN_BPO_BPS_001,EXL,bpo_bps,https://exlservice.com,no,pending,,false
+IN_BPO_BPS_002,Genpact,bpo_bps,https://genpact.com,no,pending,,false
+IN_BPO_BPS_003,Resource Pro,bpo_bps,https://resourcepro.com,no,pending,,false
+IN_BPO_BPS_004,Concentrix,bpo_bps,https://concentrix.com,no,pending,,false
+IN_BPO_BPS_005,Teleperformance,bpo_bps,,no,pending,,false
+IN_BPO_BPS_006,Foundever,bpo_bps,https://foundever.com,no,pending,,false
+IN_BPO_BPS_007,WNS,bpo_bps,,no,pending,,false
+IN_BPO_BPS_008,Sutherland,bpo_bps,https://sutherlandglobal.com,no,pending,,false
+IN_BPO_BPS_009,Firstsource,bpo_bps,https://firstsource.com,no,pending,,false
+IN_BPO_BPS_010,TaskUs,bpo_bps,https://taskus.com,no,pending,,false
+IN_BPO_BPS_011,24/7.ai,bpo_bps,https://247.ai,no,pending,,false
+IN_BPO_BPS_012,TTEC,bpo_bps,https://ttec.com,no,pending,,false
+IN_BPO_BPS_013,eClerx,bpo_bps,https://eclerx.com,no,pending,,false
+IN_BPO_BPS_014,Infosys BPM,bpo_bps,https://infosysbpm.com,no,pending,,false
+IN_BPO_BPS_015,HGS,bpo_bps,https://hgs.cx,no,pending,,false
+IN_TECH_NEWS_001,ET CIO,tech_news,,no,pending,,false
+IN_TECH_NEWS_002,ET Tech,tech_news,,no,pending,,false
+IN_TECH_NEWS_003,ET HRWorld,tech_news,,no,pending,,false
+IN_TECH_NEWS_004,Moneycontrol,tech_news,https://moneycontrol.com,no,pending,,false
+IN_TECH_NEWS_005,YourStory,tech_news,https://yourstory.com,no,pending,,false
+IN_TECH_NEWS_006,Inc42,tech_news,https://inc42.com,no,pending,,false
+IN_TECH_NEWS_007,Analytics India Magazine,tech_news,https://analyticsindiamag.com,no,pending,,false
+IN_TECH_NEWS_008,TechCrunch,tech_news,https://techcrunch.com,no,pending,,false
+IN_TECH_NEWS_009,The Verge,tech_news,https://theverge.com,no,pending,,false
+IN_TECH_NEWS_010,Hacker News,tech_news,https://news.ycombinator.com,no,pending,,false
+IN_TECH_NEWS_011,NASSCOM,tech_news,https://nasscom.in,no,pending,,false
+IN_TECH_NEWS_012,PIB,tech_news,https://pib.gov.in,no,pending,,false
+IN_TECH_NEWS_013,MeitY,tech_news,https://meity.gov.in,no,pending,,false
+IN_TECH_NEWS_014,IndiaAI,tech_news,https://indiaai.gov.in,no,pending,,false
+IN_AI_LAUNCH_001,OpenAI,ai_launch,https://openai.com,no,pending,,false
+IN_AI_LAUNCH_002,Anthropic,ai_launch,https://anthropic.com,no,pending,,false
+IN_AI_LAUNCH_003,Google DeepMind,ai_launch,https://deepmind.google,no,pending,,false
+IN_AI_LAUNCH_004,Microsoft AI,ai_launch,,no,pending,,false
+IN_AI_LAUNCH_005,Meta AI,ai_launch,https://ai.meta.com,no,pending,,false
+IN_AI_LAUNCH_006,Hugging Face,ai_launch,https://huggingface.co,no,pending,,false
+IN_AI_LAUNCH_007,Mistral AI,ai_launch,https://mistral.ai,no,pending,,false
+IN_AI_LAUNCH_008,DeepSeek,ai_launch,https://deepseek.com,no,pending,,false
+IN_AI_LAUNCH_009,NVIDIA Blog,ai_launch,https://blogs.nvidia.com,no,pending,,false
+IN_AI_LAUNCH_010,GitHub Blog,ai_launch,https://github.blog,no,pending,,false
+IN_AI_LAUNCH_011,Product Hunt,ai_launch,https://producthunt.com,no,pending,,false
+IN_AI_LAUNCH_012,arXiv,ai_launch,https://arxiv.org,no,pending,,false
+IN_FREE_OFFERS_001,Microsoft Learn,free_offers,https://learn.microsoft.com,no,pending,,false
+IN_FREE_OFFERS_002,Google Skills,free_offers,https://skills.google,no,pending,,false
+IN_FREE_OFFERS_003,AWS Skill Builder,free_offers,https://skillbuilder.aws,no,pending,,false
+IN_FREE_OFFERS_004,IBM SkillsBuild,free_offers,https://skillsbuild.org,no,pending,,false
+IN_FREE_OFFERS_005,Cisco NetAcad,free_offers,https://netacad.com,no,pending,,false
+IN_FREE_OFFERS_006,Infosys Springboard,free_offers,https://infyspringboard.onwingspan.com,no,pending,,false
+IN_FREE_OFFERS_007,SWAYAM,free_offers,https://swayam.gov.in,no,pending,,false
+IN_FREE_OFFERS_008,NPTEL,free_offers,https://nptel.ac.in,no,pending,,false
+IN_FREE_OFFERS_009,freeCodeCamp,free_offers,https://freecodecamp.org,no,pending,,false
+IN_FREE_OFFERS_010,GitHub Student Pack,free_offers,https://education.github.com/pack,no,pending,,false
+IN_FREE_OFFERS_011,Kaggle,free_offers,https://kaggle.com/learn,no,pending,,false
+IN_FREE_OFFERS_012,Trailhead,free_offers,https://trailhead.salesforce.com,no,pending,,false
+IN_FREE_OFFERS_013,AICTE Internships,free_offers,https://internship.aicte-india.org,no,pending,,false
+IN_HIRING_TRENDS_001,Naukri JobSpeak,hiring_trends,https://naukri.com,no,pending,,false
+IN_HIRING_TRENDS_002,Foundit,hiring_trends,https://foundit.in,no,pending,,false
+IN_HIRING_TRENDS_003,TeamLease,hiring_trends,,no,pending,,false
+IN_HIRING_TRENDS_004,ManpowerGroup,hiring_trends,,no,pending,,false
+IN_HIRING_TRENDS_005,Indeed Hiring Lab,hiring_trends,https://hiringlab.org,no,pending,,false
+IN_HIRING_TRENDS_006,MoSPI,hiring_trends,https://mospi.gov.in,no,pending,,false
+IN_HIRING_TRENDS_007,EPFO,hiring_trends,https://epfindia.gov.in,no,pending,,false
+IN_HIRING_TRENDS_008,CMIE,hiring_trends,https://cmie.com,no,pending,,false
+IN_HIRING_TRENDS_009,Startup India,hiring_trends,https://startupindia.gov.in,no,pending,,false
+IN_HIRING_TRENDS_010,BSE,hiring_trends,https://bseindia.com,no,pending,,false
+IN_HIRING_TRENDS_011,NSE,hiring_trends,https://nseindia.com,no,pending,,false

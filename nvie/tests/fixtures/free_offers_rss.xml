@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Developer Learning Offers</title>
+    <link>https://offers.example.org/</link>
+    <description>AI tools, trials, and courses</description>
+    <item>
+      <title>Open-Source Code Formatter (Free Forever)</title>
+      <link>https://offers.example.org/code-formatter</link>
+      <pubDate>Mon, 28 Dec 2026 04:00:00 GMT</pubDate>
+      <description>Completely free open-source desktop tool at no cost for developers.</description>
+    </item>
+    <item>
+      <title>Cloud IDE 30-Day Free Trial</title>
+      <link>https://offers.example.org/cloud-ide-trial</link>
+      <pubDate>Mon, 28 Dec 2026 04:00:00 GMT</pubDate>
+      <description>Start a 30-day free trial of managed workspaces. Credit card required after trial period.</description>
+    </item>
+    <item>
+      <title>GitHub Education Student Pack</title>
+      <link>https://offers.example.org/student-pack</link>
+      <pubDate>Mon, 28 Dec 2026 04:00:00 GMT</pubDate>
+      <description>Available for university students with a valid .edu email or student ID.</description>
+    </item>
+    <item>
+      <title>Cloud Foundations Course (Audit Free, Paid Certificate)</title>
+      <link>https://offers.example.org/cloud-foundations</link>
+      <pubDate>Mon, 28 Dec 2026 04:00:00 GMT</pubDate>
+      <description>Free to audit all lectures; upgrade for a verified paid certificate.</description>
+    </item>
+    <item>
+      <title>AI Prompting Workshop Bundle</title>
+      <link>https://offers.example.org/prompting-bundle</link>
+      <pubDate>Mon, 28 Dec 2026 04:00:00 GMT</pubDate>
+      <description>Limited-time access offer valid until 31/01/2027 for registered learners.</description>
+    </item>
+    <item>
+      <title>Old Winter Hackathon Credits</title>
+      <link>https://offers.example.org/old-hackathon</link>
+      <pubDate>Mon, 01 Dec 2025 04:00:00 GMT</pubDate>
+      <description>Offer ends on 31/12/2025. Limited-time developer credits.</description>
+    </item>
+  </channel>
+</rss>

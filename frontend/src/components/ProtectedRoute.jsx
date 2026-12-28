@@ -4,29 +4,26 @@ import { useRouter } from '../context/RouterContext'
 
 const FEATURE_PREVIEWS = {
   affiliates: {
-    icon: '🎁',
     badge: 'Members Only • Free Access',
     title: 'Exclusive Student Offers & Deals',
     description: 'Unlock curated partner discounts on exam prep courses, test series, laptops, and career tools handpicked for New_vacancy aspirants.',
     highlights: [
-      'Verified discounts on top SSC, UPSC & IT learning platforms',
-      'Early access to seasonal student deals & scholarship coupons',
-      '100% free with your New_vacancy account',
+      'Browse offers by provider',
+      'Review the terms before visiting a partner',
+      'Check expiry dates and exclusions',
     ],
   },
   smartmatch: {
-    icon: '🧠',
-    badge: 'AI Career Tool • Free',
+    badge: 'CV review',
     title: 'SmartMatch™ Resume Analyzer',
-    description: 'Upload your resume to get an instant ATS compatibility score, skill gap breakdown, and tailored Govt & Private job matches.',
+    description: 'Compare your CV with a job description and review any missing skills.',
     highlights: [
-      'Instant ATS score & section-by-section resume feedback',
-      'Personalized skill gap roadmap & salary insights',
-      'Matched opportunities across Govt & Private sectors',
+      'Check how your CV reads to a screening tool',
+      'Compare skills with the posting',
+      'Edit the extracted text before you download it',
     ],
   },
   'mock-tests': {
-    icon: '📝',
     badge: 'Exam Prep • Free',
     title: 'Full-Length Mock Tests & Analytics',
     description: 'Practice with timed exam-pattern mock tests for SSC, UPSC, Railway, Banking, and more with instant scorecards and detailed solutions.',
@@ -43,7 +40,6 @@ function getFeaturePreview(page = '') {
   if (page === 'smartmatch') return FEATURE_PREVIEWS.smartmatch
   if (page === 'mock-tests' || page.startsWith('mock-tests/')) return FEATURE_PREVIEWS['mock-tests']
   return {
-    icon: '🔒',
     badge: 'Sign in Required',
     title: 'Sign in to continue',
     description: 'This feature requires a free New_vacancy account so we can save your progress and personalize your experience.',
@@ -103,14 +99,13 @@ export default function ProtectedRoute({ children }) {
       <section className="gate-preview-page">
         <div className="gate-preview-card anim-up">
           <div className="gate-preview-badge">{preview.badge}</div>
-          <div className="gate-preview-icon" aria-hidden="true">{preview.icon}</div>
           <h1 className="gate-preview-title">{preview.title}</h1>
           <p className="gate-preview-desc">{preview.description}</p>
 
           <ul className="gate-preview-list">
             {preview.highlights.map((item) => (
               <li key={item}>
-                <span className="gate-preview-check" aria-hidden="true">✓</span>
+
                 <span>{item}</span>
               </li>
             ))}
@@ -133,6 +128,7 @@ export default function ProtectedRoute({ children }) {
             </button>
           </div>
 
+          {page === "smartmatch" && <a className="nv-alt" href="/cv">Build a CV without signing in</a>}
           <button
             type="button"
             className="gate-preview-back"
