@@ -25,7 +25,7 @@
 | F16 | NVIE | 4 | P3 | F19,F23 | pending | Hackathons team size, registration, event date | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
 | F17 | NVIE | 4 | P2 | F03,F21 | pending | Skills demand report window, sample size, dedupe counts | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
 | F18 | NVIE | 4 | P3 | F26 | pending | Funding/expansion dated evidence, never infers open jobs | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
-| F19 | NVIE | 1 | P0 | — | in_progress | Canonical registry + 1-sheet `NVIE_Sources.xlsx` + dry-run diff | `nvie/data/newvacancy-sources.csv` | fixture | 2026-12-29 | None | Implement Stage 1 Excel registry |
+| F19 | NVIE | 1 | P0 | — | verified_local | Canonical registry + 1-sheet `NVIE_Sources.xlsx` + dry-run diff | `nvie/data/NVIE_Sources.xlsx` | fixture | 2026-12-29 | None | Feed into Stage 2 pipeline |
 | F20 | NVIE | 2 | P0 | F19 | in_progress | Scheduling, per-host limits, backoff, Retry-After, locks | `nvie/app/collectors/compliance.py` | fixture | 2026-12-29 | None | Implement Stage 2 resilience |
 | F21 | NVIE | 3 | P0 | F20 | in_progress | Exact + fuzzy dedupe preserving distinct roles & corrigenda | `nvie/app/verification/verifier.py` | fixture | 2026-12-29 | None | Enhance Stage 3 fuzzy + corrigenda |
 | F22 | NVIE | 3 | P0 | F20 | pending | Scam screening (domains, fees, personal contact, claims) | — | not_run | 2026-12-29 | None | Implement Stage 3 `scam_screener.py` |
@@ -36,10 +36,10 @@
 | F27 | NVIE | 2 | P2 | F19,F20 | pending | Domain discovery queued as pending_review (never auto-on) | — | not_run | 2026-12-29 | None | Implement Stage 2 `discovery.py` |
 | F28 | NVIE | 5 | P1 | F23,F26 | pending | Multi-channel alerts, opt-in, quiet hours, dedupe, sandbox | — | not_run | 2026-12-29 | Live SMTP/WA creds (sandbox only) | Implement Stage 5 `alerts/engine.py` |
 | F29 | NVIE | 5 | P1 | F19,F24,F28 | pending | Accessible responsive admin dashboard + RBAC + audit | — | not_run | 2026-12-29 | None | Implement Stage 5 `NvieMonitorPanel.jsx` |
-| F30 | NVIE | 1,5 | P0 | — | in_progress | Shared backend, country isolation, reversible migrations, flag | `nvie/migrations/` | fixture | 2026-12-29 | Docker/Postgres absent locally | Stage 1 migration `0004` + Stage 5 adapter |
+| F30 | NVIE | 1,5 | P0 | — | in_progress | Shared backend, country isolation, reversible migrations, flag | `nvie/migrations/versions/0004_stage1_registry_and_pipeline.py` | fixture | 2026-12-29 | Docker/Postgres absent locally | Stage 5 Express adapter |
 | U01 | US2027 | 0 | P0 | — | verified_local | Direct `/us-2027` metadata, India preserved, demo isolated | `backend/src/career/htmlMeta.js` | local_browser | 2026-12-29 | None | Re-check in Stage 6 E2E |
-| U02 | US2027 | 1 | P0 | U01 | in_progress | Auth, profile persistence, leading ZIP zero, acct isolation | `backend/supabase/migrations/030_usa_2027.sql` | pglite_pending | 2026-12-29 | Local mail sink for real OTP | Add `us2027Stage1.test.js` |
-| U03 | US2027 | 1 | P0 | U02 | in_progress | Card-free 168h server trial, boundary clocks, no restart | `shared/career.mjs` | pglite_pending | 2026-12-29 | None | Add `us2027Stage1.test.js` |
+| U02 | US2027 | 1 | P0 | U01 | verified_local | Auth, profile persistence, leading ZIP zero, acct isolation | `backend/tests/us2027Stage1.test.js` | pglite | 2026-12-29 | Local mail sink for real OTP | Re-check in Stage 6 E2E |
+| U03 | US2027 | 1 | P0 | U02 | verified_local | Card-free 168h server trial, boundary clocks, no restart | `backend/tests/us2027Stage1.test.js` | pglite | 2026-12-29 | None | Re-check in Stage 6 E2E |
 | U04 | US2027 | 2 | P0 | U02,F19 | in_progress | Authorized US feed, withdrawal, dedupe, honest empty state | `backend/src/career/partners.js` | fixture_pending | 2026-12-29 | Authorized partner board key | Add `us2027Stage2.test.js` |
 | U05 | US2027 | 2 | P0 | U04 | in_progress | Nearby/Remote filters, approx distance, 70/30 score match | `shared/career.mjs` | fixture_pending | 2026-12-29 | Licensed ZIP dataset for prod | Label approx distance + Stage 2 test |
 | U06 | US2027 | 3 | P1 | U02 | in_progress | Editable résumé, versioning, PDF/text export, ATS gaps | `frontend/src/career/Discovery.jsx` | pending | 2026-12-29 | None | Add versioning & Stage 3 test |
