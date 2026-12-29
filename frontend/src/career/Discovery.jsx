@@ -6,7 +6,7 @@ import {
 import { downloadText, letter, resume } from './documents'
 
 const calendar = date => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-const location = job => job.mode === 'Remote' ? 'US remote' : [job.city, job.mode, job.miles != null ? job.miles + ' mi' : ''].filter(Boolean).join(' · ')
+const location = job => job.mode === 'Remote' ? 'US remote' : [job.city, job.mode, job.miles != null ? '~' + job.miles + ' mi (approx.)' : 'Distance unknown'].filter(Boolean).join(' · ')
 const status = { review: 'Needs review', ready: 'Ready', skipped: 'Skipped' }
 
 function Mark({ job }) {
