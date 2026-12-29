@@ -27,12 +27,12 @@
 | F18 | NVIE | 4 | P3 | F26 | pending | Funding/expansion dated evidence, never infers open jobs | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
 | F19 | NVIE | 1 | P0 | — | verified_local | Canonical registry + 1-sheet `NVIE_Sources.xlsx` + dry-run diff | `nvie/data/NVIE_Sources.xlsx` | fixture | 2026-12-29 | None | Feed into Stage 2 pipeline |
 | F20 | NVIE | 2 | P0 | F19 | verified_local | Scheduling, per-host limits, backoff, Retry-After, locks | `nvie/app/tasks/resilience.py` | fixture | 2026-12-29 | None | Wire Celery beat in prod |
-| F21 | NVIE | 3 | P0 | F20 | in_progress | Exact + fuzzy dedupe preserving distinct roles & corrigenda | `nvie/app/verification/verifier.py` | fixture | 2026-12-29 | None | Enhance Stage 3 fuzzy + corrigenda |
-| F22 | NVIE | 3 | P0 | F20 | pending | Scam screening (domains, fees, personal contact, claims) | — | not_run | 2026-12-29 | None | Implement Stage 3 `scam_screener.py` |
-| F23 | NVIE | 3 | P0 | F20 | in_progress | Local-TZ expiry before pagination + history + reopen | `nvie/tests/test_phase2.py` | fixture | 2026-12-29 | None | Add `reopen_job()` in Stage 3 |
+| F21 | NVIE | 3 | P0 | F20 | verified_local | Exact + fuzzy dedupe preserving distinct roles & corrigenda | `nvie/app/verification/verifier.py` | fixture | 2026-12-29 | None | Surface in Stage 5 UI |
+| F22 | NVIE | 3 | P0 | F20 | verified_local | Scam screening (domains, fees, personal contact, claims) | `nvie/app/verification/scam_screener.py` | fixture | 2026-12-29 | None | Monitor flagged queue |
+| F23 | NVIE | 3 | P0 | F20 | verified_local | Local-TZ expiry before pagination + history + reopen | `nvie/app/lifecycle/expiry.py` | fixture | 2026-12-29 | None | Monitor in Stage 5 UI |
 | F24 | NVIE | 2 | P0 | F20 | verified_local | Checkpoints, failure queue, manual replay, outage recovery | `nvie/tests/test_stage2_pipeline.py` | fixture | 2026-12-29 | None | Monitor in Stage 5 dashboard |
 | F25 | NVIE | 3 | P1 | F20 | verified_local | PDF magic/size guard, text extraction, scanned->draft | `nvie/app/collectors/pdf.py` | fixture | 2026-12-29 | Win VC++ DLL for fitz (fallback active) | Verify in Stage 3 gate |
-| F26 | NVIE | 3 | P1 | F21,F22 | in_progress | Separate reliability/completeness scores + evidence map | `nvie/app/verification/verifier.py` | fixture | 2026-12-29 | None | Split scores & evidence in Stage 3 |
+| F26 | NVIE | 3 | P1 | F21,F22 | verified_local | Separate reliability/completeness scores + evidence map | `nvie/tests/test_stage3_verification.py` | fixture | 2026-12-29 | None | Expose in API |
 | F27 | NVIE | 2 | P2 | F19,F20 | verified_local | Domain discovery queued as pending_review (never auto-on) | `nvie/app/registry/discovery.py` | fixture | 2026-12-29 | None | Review queue in Stage 5 UI |
 | F28 | NVIE | 5 | P1 | F23,F26 | pending | Multi-channel alerts, opt-in, quiet hours, dedupe, sandbox | — | not_run | 2026-12-29 | Live SMTP/WA creds (sandbox only) | Implement Stage 5 `alerts/engine.py` |
 | F29 | NVIE | 5 | P1 | F19,F24,F28 | pending | Accessible responsive admin dashboard + RBAC + audit | — | not_run | 2026-12-29 | None | Implement Stage 5 `NvieMonitorPanel.jsx` |
@@ -42,8 +42,8 @@
 | U03 | US2027 | 1 | P0 | U02 | verified_local | Card-free 168h server trial, boundary clocks, no restart | `backend/tests/us2027Stage1.test.js` | pglite | 2026-12-29 | None | Re-check in Stage 6 E2E |
 | U04 | US2027 | 2 | P0 | U02,F19 | verified_local | Authorized US feed, withdrawal, dedupe, honest empty state | `backend/tests/us2027Stage2.test.js` | fixture | 2026-12-29 | Authorized partner board key | Re-check in Stage 6 E2E |
 | U05 | US2027 | 2 | P0 | U04 | verified_local | Nearby/Remote filters, approx distance, 70/30 score match | `backend/tests/us2027Stage2.test.js` | fixture | 2026-12-29 | Licensed ZIP dataset for prod | Re-check in Stage 6 E2E |
-| U06 | US2027 | 3 | P1 | U02 | in_progress | Editable résumé, versioning, PDF/text export, ATS gaps | `frontend/src/career/Discovery.jsx` | pending | 2026-12-29 | None | Add versioning & Stage 3 test |
-| U07 | US2027 | 3 | P1 | U05,U06 | in_progress | Per-match cover note diff, edit/reject/regen, rev hash | `frontend/src/career/Discovery.jsx` | pending | 2026-12-29 | None | Add diff & Stage 3 test |
+| U06 | US2027 | 3 | P1 | U02 | verified_local | Editable résumé, versioning, PDF/text export, ATS gaps | `backend/tests/us2027Stage3.test.js` | fixture | 2026-12-29 | None | Re-check in Stage 6 E2E |
+| U07 | US2027 | 3 | P1 | U05,U06 | verified_local | Per-match cover note diff, edit/reject/regen, rev hash | `backend/tests/us2027Stage3.test.js` | fixture | 2026-12-29 | None | Re-check in Stage 6 E2E |
 | U08 | US2027 | 4 | P0 | U07 | in_progress | Review queue, alerts, approve/reject, stale 409, handoff | `backend/src/career/endpoints.js` | pending | 2026-12-29 | None | Add Stage 4 test |
 | U09 | US2027 | 4 | P0 | U08 | in_progress | AutoApply off default, exact-match opt-in, precheck, manual | `backend/src/career/partners.js` | pending | 2026-12-29 | Authorized test board submission | Add Stage 4 test |
 | U10 | US2027 | 4 | P0 | U09 | in_progress | Activity, timeout->uncertain, single sandbox receipt, isolation | `backend/src/career/partners.js` | pending | 2026-12-29 | None | Add Stage 4 test |

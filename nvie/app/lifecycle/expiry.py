@@ -217,3 +217,64 @@ async def check_dead_links_for_country(
             await asyncio.to_thread(meili.delete_jobs, expired_ids)
 
     return stats
+
+
+def filter_active_before_pagination(
+    jobs: list[dict[str, Any]],
+    country_code: str,
+    *,
+    now: datetime | None = None,
+    offset: int = 0,
+    limit: int = 20,
+) -> tuple[list[dict[str, Any]], int]:
+    """Hide expired listings using the country's local timezone BEFORE applying pagination."""
+    cfg = get_country_registry().get(country_code)
+    current_local = (now or datetime.now(timezone.utc)).astimezone(cfg.tz())
+    active: list[dict[str, Any]] = []
+    for job in jobs:
+        if job.get("status") != "active":
+            continue
+        dl = job.get("deadline_at")
+        if dl is not None:
+            if isinstance(dl, str):
+                dl = datetime.fromisoformat(dl.replace("Z", "+00:00"))
+            dl_local = (dl if dl.tzinfo is not None else dl.replace(tzinfo=cfg.tz())).astimezone(cfg.tz())
+            if dl_local < current_local:
+                continue
+        active.append(job)
+    total = len(active)
+    start = max(0, offset)
+    return active[start : start + max(1, limit)], total
+
+
+def reopen_job_with_history(
+    job: dict[str, Any],
+    history: list[dict[str, Any]],
+    *,
+    new_deadline: datetime | None = None,
+    reason: str = "deadline_extended",
+    actor: str = "admin",
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Reopen an expired/rejected job without losing prior status history."""
+    ts = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()
+    prev_status = job.get("status")
+    prev_deadline = job.get("deadline_at")
+    history.append(
+        {
+            "action": "job_reopened",
+            "from_status": prev_status,
+            "to_status": "active",
+            "from_deadline": prev_deadline.isoformat() if isinstance(prev_deadline, datetime) else prev_deadline,
+            "to_deadline": new_deadline.isoformat() if isinstance(new_deadline, datetime) else new_deadline,
+            "reason": reason,
+            "actor": actor,
+            "at": ts,
+        }
+    )
+    job["status"] = "active"
+    job["status_reason"] = reason
+    if new_deadline is not None:
+        job["deadline_at"] = new_deadline
+    job["updated_at"] = ts
+    return job

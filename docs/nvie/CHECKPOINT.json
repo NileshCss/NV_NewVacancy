@@ -1,13 +1,13 @@
 {
   "track": "all",
-  "current_stage": 2,
+  "current_stage": 3,
   "status": "completed",
-  "branch": "nvie/stage-2-pipeline-us-jobs",
-  "base_branch": "nvie/stage-1-registry-accounts",
-  "updated_at": "2026-12-29T10:28:00+05:30",
+  "branch": "nvie/stage-3-verification-docs",
+  "base_branch": "nvie/stage-2-pipeline-us-jobs",
+  "updated_at": "2026-12-29T10:33:00+05:30",
   "last_checks": {
-    "nvie_pytest": "35 passed, 0 failed, 0 skipped (exit 0)",
-    "us2027_stage2": "2 passed, 0 failed (exit 0)"
+    "nvie_pytest": "38 passed, 0 failed, 0 skipped (exit 0)",
+    "us2027_stage3": "1 passed, 0 failed (exit 0)"
   },
-  "next_command": "RUN STAGE 3"
+  "next_command": "RUN STAGE 4"
 }
