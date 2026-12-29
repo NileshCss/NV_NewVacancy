@@ -34,9 +34,9 @@
 | F25 | NVIE | 3 | P1 | F20 | verified_local | PDF magic/size guard, text extraction, scanned->draft | `nvie/app/collectors/pdf.py` | fixture | 2026-12-29 | Win VC++ DLL for fitz (fallback active) | Verify in Stage 3 gate |
 | F26 | NVIE | 3 | P1 | F21,F22 | verified_local | Separate reliability/completeness scores + evidence map | `nvie/tests/test_stage3_verification.py` | fixture | 2026-12-29 | None | Expose in API |
 | F27 | NVIE | 2 | P2 | F19,F20 | verified_local | Domain discovery queued as pending_review (never auto-on) | `nvie/app/registry/discovery.py` | fixture | 2026-12-29 | None | Review queue in Stage 5 UI |
-| F28 | NVIE | 5 | P1 | F23,F26 | pending | Multi-channel alerts, opt-in, quiet hours, dedupe, sandbox | — | not_run | 2026-12-29 | Live SMTP/WA creds (sandbox only) | Implement Stage 5 `alerts/engine.py` |
-| F29 | NVIE | 5 | P1 | F19,F24,F28 | pending | Accessible responsive admin dashboard + RBAC + audit | — | not_run | 2026-12-29 | None | Implement Stage 5 `NvieMonitorPanel.jsx` |
-| F30 | NVIE | 1,5 | P0 | — | in_progress | Shared backend, country isolation, reversible migrations, flag | `nvie/migrations/versions/0004_stage1_registry_and_pipeline.py` | fixture | 2026-12-29 | Docker/Postgres absent locally | Stage 5 Express adapter |
+| F28 | NVIE | 5 | P1 | F23,F26 | verified_local | Multi-channel alerts, opt-in, quiet hours, dedupe, sandbox | `nvie/app/alerts/engine.py` | fixture | 2026-12-29 | Live SMTP/WA creds (sandbox only) | Connect prod provider |
+| F29 | NVIE | 5 | P1 | F19,F24,F28 | verified_local | Accessible responsive admin dashboard + RBAC + audit | `frontend/src/pages/admin/NvieMonitorPanel.jsx` | fixture | 2026-12-29 | None | Check in Stage 6 browser |
+| F30 | NVIE | 1,5 | P0 | — | verified_local | Shared backend, country isolation, reversible migrations, flag | `backend/src/routes/nvie.routes.js` | fixture | 2026-12-29 | Docker/Postgres absent locally | Verify rollback in Stage 6 |
 | U01 | US2027 | 0 | P0 | — | verified_local | Direct `/us-2027` metadata, India preserved, demo isolated | `backend/src/career/htmlMeta.js` | local_browser | 2026-12-29 | None | Re-check in Stage 6 E2E |
 | U02 | US2027 | 1 | P0 | U01 | verified_local | Auth, profile persistence, leading ZIP zero, acct isolation | `backend/tests/us2027Stage1.test.js` | pglite | 2026-12-29 | Local mail sink for real OTP | Re-check in Stage 6 E2E |
 | U03 | US2027 | 1 | P0 | U02 | verified_local | Card-free 168h server trial, boundary clocks, no restart | `backend/tests/us2027Stage1.test.js` | pglite | 2026-12-29 | None | Re-check in Stage 6 E2E |
@@ -47,5 +47,5 @@
 | U08 | US2027 | 4 | P0 | U07 | verified_local | Review queue, alerts, approve/reject, stale 409, handoff | `backend/tests/us2027Stage4.test.js` | pglite | 2026-12-29 | None | Re-check in Stage 6 E2E |
 | U09 | US2027 | 4 | P0 | U08 | verified_local | AutoApply off default, exact-match opt-in, precheck, manual | `backend/tests/us2027Stage4.test.js` | pglite | 2026-12-29 | Authorized test board submission | Re-check in Stage 6 E2E |
 | U10 | US2027 | 4 | P0 | U09 | verified_local | Activity, timeout->uncertain, single sandbox receipt, isolation | `backend/tests/us2027Stage4.test.js` | pglite | 2026-12-29 | None | Re-check in Stage 6 E2E |
-| U11 | US2027 | 5 | P1 | U03 | in_progress | $5.50/$19.50/$215.50, signed webhook, redirect-safe, IN separate | `backend/src/career/billing.js` | pending | 2026-12-29 | Stripe test keys for live sandbox | Add Stage 5 billing test |
+| U11 | US2027 | 5 | P1 | U03 | verified_local | $5.50/$19.50/$215.50, signed webhook, redirect-safe, IN separate | `backend/tests/us2027Stage5Billing.test.js` | fixture | 2026-12-29 | Stripe test keys for live sandbox | Re-check in Stage 6 E2E |
 | U12 | US2027 | 6 | P0 | U01..U11 | pending | Full desktop+mobile E2E, rollback, readiness decisions | — | not_run | 2026-12-29 | None | Run in Stage 6 |
