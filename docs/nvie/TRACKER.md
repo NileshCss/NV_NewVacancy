@@ -48,4 +48,4 @@
 | U09 | US2027 | 4 | P0 | U08 | verified_local | AutoApply off default, exact-match opt-in, precheck, manual | `backend/tests/us2027Stage4.test.js` | pglite | 2026-12-29 | Authorized test board submission | Re-check in Stage 6 E2E |
 | U10 | US2027 | 4 | P0 | U09 | verified_local | Activity, timeout->uncertain, single sandbox receipt, isolation | `backend/tests/us2027Stage4.test.js` | pglite | 2026-12-29 | None | Re-check in Stage 6 E2E |
 | U11 | US2027 | 5 | P1 | U03 | verified_local | $5.50/$19.50/$215.50, signed webhook, redirect-safe, IN separate | `backend/tests/us2027Stage5Billing.test.js` | fixture | 2026-12-29 | Stripe test keys for live sandbox | Re-check in Stage 6 E2E |
-| U12 | US2027 | 6 | P0 | U01..U11 | pending | Full desktop+mobile E2E, rollback, readiness decisions | — | not_run | 2026-12-29 | None | Run in Stage 6 |
+| U12 | US2027 | 6 | P0 | U01..U11 | verified_local | Full desktop+mobile E2E, rollback, readiness decisions | `docs/nvie/RELEASE_HANDOFF.md` | local_browser | 2026-12-29 | Prod creds/legal review | Merge PR stack after owner review |
