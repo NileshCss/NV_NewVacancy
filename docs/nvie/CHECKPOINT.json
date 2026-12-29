@@ -1,13 +1,13 @@
 {
   "track": "all",
-  "current_stage": 3,
+  "current_stage": 5,
   "status": "completed",
-  "branch": "nvie/stage-3-verification-docs",
-  "base_branch": "nvie/stage-2-pipeline-us-jobs",
-  "updated_at": "2026-12-29T10:33:00+05:30",
+  "branch": "nvie/stage-5-alerts-admin-billing",
+  "base_branch": "nvie/stage-4-categories-autoapply",
+  "updated_at": "2026-12-29T10:42:00+05:30",
   "last_checks": {
-    "nvie_pytest": "38 passed, 0 failed, 0 skipped (exit 0)",
-    "us2027_stage3": "1 passed, 0 failed (exit 0)"
+    "nvie_pytest": "58 passed, 0 failed, 0 skipped (exit 0)",
+    "stage5_node_tests": "3 passed, 0 failed (exit 0)"
   },
-  "next_command": "RUN STAGE 4"
+  "next_command": "RUN STAGE 6"
 }
