@@ -46,6 +46,7 @@ const SIDEBAR_SECTIONS = [
     items: [
       { id: 'ai', label: 'AI Assistant', icon: Bot },
       { id: 'scraper', label: 'AI Automation', icon: Cpu },
+      { id: 'nvie', label: 'NVIE Monitor', icon: Cpu },
     ]
   },
 ]

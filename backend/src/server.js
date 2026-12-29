@@ -26,6 +26,7 @@ const topicsRoutes         = require('./routes/exam/topics.routes');
 const questionsRoutes      = require('./routes/exam/questions.routes');
 const mockTestsRoutes      = require('./routes/exam/mockTests.routes');
 const subscriptionRoutes   = require('./routes/subscription.routes');
+const { createNvieRouter } = require('./routes/nvie.routes');
 const sitemapRoutes    = require('./routes/sitemap');
 const whatsappService  = require('./services/whatsappService');
 const { startExpiryJob }          = require('./jobs/expiryJob');
@@ -112,6 +113,7 @@ app.use('/api/exam/topics', topicsRoutes);
 app.use('/api/exam/questions',   questionsRoutes);
 app.use('/api/exam/mock-tests',  mockTestsRoutes);
 app.use('/api/subscription',     subscriptionRoutes);
+app.use('/api/nvie',             createNvieRouter());
 app.use('/api/career', careerRouter(careerDb, require('./middleware/rbac').attachUser, careerServices));
 app.use('/',               sitemapRoutes);   // /sitemap.xml, /robots.txt
 
