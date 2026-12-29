@@ -11,20 +11,18 @@
 const cheerio    = require('cheerio');
 const BaseScraper = require('../base/BaseScraper');
 
-// Curated list of company career page listing URLs
-// These pages list multiple jobs — we extract individual job links from each
-const CAREER_SOURCES = [
-  { company: 'Infosys',  url: 'https://career.infosys.com/jobdesc?reqId=', listUrl: 'https://career.infosys.com/jobs/search?tags=fresher', linkSelector: 'a[href*="jobdesc"]' },
-  { company: 'Wipro',    url: 'https://careers.wipro.com/careers-home/', listUrl: 'https://careers.wipro.com/careers-home/jobs?stretch=10&stretchUnit=PERCENTAGE&location=India&timeType=Full_time', linkSelector: 'a[href*="/jobs/"]' },
-  { company: 'TCS',      url: 'https://www.tcs.com/careers', listUrl: 'https://www.tcs.com/careers/tcs-freshers', linkSelector: 'a[href*="tcs.com/careers"]' },
-  { company: 'HCL',      url: 'https://www.hcltech.com/careers', listUrl: 'https://www.hcltech.com/careers/fresh-talent', linkSelector: 'a.job-link, a[href*="careers"]' },
-  { company: 'Cognizant', url: 'https://careers.cognizant.com/global/en', listUrl: 'https://careers.cognizant.com/global/en/search-results?keywords=fresher', linkSelector: 'a[data-ph-at-id="job-link"]' },
-];
+// Dead/blocked career portals (Infosys/TCS/Cognizant 403, HCL 404, Wipro SPA) removed.
+// Add verified HTTP-accessible career listing URLs here as needed.
+const CAREER_SOURCES = [];
 
 class CompanyCareerPagesScraper extends BaseScraper {
   getSourceName() { return 'company-career-pages'; }
 
   async fetchListingPages() {
+    if (CAREER_SOURCES.length === 0) {
+      console.warn('[CompanyCareerPages] No active career page sources configured (previous sources returned 403/404)');
+      return [];
+    }
     const allUrls = [];
 
     for (const source of CAREER_SOURCES) {

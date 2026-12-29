@@ -1,25 +1,31 @@
+import useDialogFocus from '../../hooks/useDialogFocus'
+import { Bookmark, Link2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toggleSavedJob } from '../../services/api'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchSavedJobs, toggleSavedJob } from '../../services/api'
 
 /**
  * JobApplyModal — popup that appears when user clicks "Apply Now"
  * Mirrors the existing JobCard light/dark styles exactly.
  */
 export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially = false }) {
+  const dialog = useDialogFocus(isOpen && !!job)
   const { user } = useAuth()
   const toast = useToast()
   const queryClient = useQueryClient()
   
-  const [applyState, setApplyState] = useState('idle') // idle | loading | success
+  const { data: saved } = useQuery({
+    queryKey:['saved_jobs',user?.id], queryFn:()=>fetchSavedJobs(user.id),
+    enabled:!!user && isOpen, staleTime:600000
+  })
   const [isSaved, setIsSaved] = useState(isSavedInitially)
 
   // Sync with prop when it changes
   useEffect(() => {
-    setIsSaved(isSavedInitially)
-  }, [isSavedInitially])
+    setIsSaved(saved ? saved.some(item => item.id === job?.id) : isSavedInitially)
+  }, [isSavedInitially, saved, job?.id, isOpen])
 
   // ── Lock body scroll while open ────────────────────────────
   useEffect(() => {
@@ -36,19 +42,12 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
     return () => window.removeEventListener('keydown', onKey)
   }, [isOpen, onClose])
 
-  // ── Reset state when a new job is opened ───────────────────
-  useEffect(() => {
-    if (isOpen && job?.id) {
-      setApplyState('idle')
-    }
-  }, [job?.id, isOpen])
-
   const mutation = useMutation({
     mutationFn: () => toggleSavedJob(user?.id, job.id),
     onSuccess: (isNowSaved) => {
       setIsSaved(isNowSaved)
       queryClient.invalidateQueries({ queryKey: ['saved_jobs', user?.id] })
-      toast(isNowSaved ? 'Job saved! 🔖' : 'Removed from saved', 'success')
+      toast(isNowSaved ? 'Job saved! ' : 'Removed from saved', 'success')
     },
     onError: () => toast('Failed to save job', 'error'),
   })
@@ -58,24 +57,8 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
     mutation.mutate()
   }
 
-  const handleApply = () => {
-    if (applyState !== 'idle') return
-    setApplyState('loading')
-    setTimeout(() => {
-      window.open(job.apply_url, '_blank', 'noopener,noreferrer')
-      setApplyState('success')
-      setTimeout(onClose, 1200)
-    }, 700)
-  }
-
   if (!isOpen || !job) return null
-
-  const applyLabel = {
-    idle: 'Apply Now ↗',
-    loading: 'Redirecting...',
-    success: '✓ Opening...',
-  }[applyState]
-
+  const applyUrl = /^https?:\/\//i.test(job.apply_url) ? job.apply_url : null
   return (
     <>
       {/* ── Backdrop ─────────────────────────────────────────── */}
@@ -91,7 +74,7 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
 
       {/* ── Modal box ───────────────────────────────────────── */}
       <div
-        role="dialog"
+        role="dialog" ref={dialog} tabIndex={-1} aria-label={job.title}
         aria-modal="true"
         className="job-card"
         style={{
@@ -119,6 +102,8 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
 
         {/* Close button */}
         <button
+          type="button"
+          aria-label="Close job details"
           onClick={onClose}
           style={{
             position: 'absolute',
@@ -140,7 +125,7 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
           onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'}
           onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
         >
-          ✕
+          <X size={18}/>
         </button>
 
         {/* ── Header ─────────────────────────────────────────── */}
@@ -167,8 +152,8 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
 
           {/* Meta row */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '.85rem', color: 'var(--text-secondary)' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>🏢 {job.organization}</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>📍 {job.state || job.location}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>{job.organization}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>{job.state || job.location}</span>
           </div>
         </div>
 
@@ -178,10 +163,10 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
           {/* Info grid */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.5rem' }}>
             {[
-              { label: 'Salary',   value: job.salary_range  || 'Not specified', icon: '💰' },
-              { label: 'Vacancies', value: job.vacancies ? `${job.vacancies.toLocaleString()} posts` : 'Not specified', icon: '👥' },
-              { label: 'Qualification', value: job.qualification || 'Not specified', icon: '🎓' },
-              { label: 'Last Date', value: job.last_date ? new Date(job.last_date).toLocaleDateString() : 'N/A', icon: '📅' },
+              { label: 'Salary',   value: job.salary_range  || 'Not specified' },
+              { label: 'Vacancies', value: job.vacancies ? `${job.vacancies.toLocaleString()} posts` : 'Not specified' },
+              { label: 'Qualification', value: job.qualification || 'Not specified' },
+              { label: 'Last Date', value: job.last_date ? new Date(job.last_date).toLocaleDateString() : 'N/A' },
             ].map(item => (
               <div key={item.label} style={{
                 background: 'var(--bg-input)',
@@ -189,11 +174,11 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
                 borderRadius: '12px',
                 padding: '0.75rem'
               }}>
-                <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+                <div style={{ fontSize: '0.875rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
                   {item.label}
                 </div>
                 <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {item.icon} {item.value}
+                  {item.value}
                 </div>
               </div>
             ))}
@@ -237,7 +222,7 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
                       }}>•</span>
                       <span style={{ 
                         flex: 1, 
-                        fontFamily: "'Inter', system-ui, sans-serif",
+                        fontFamily: 'inherit',
                         fontWeight: 450,
                         letterSpacing: '-0.01em'
                       }}>
@@ -255,14 +240,14 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
             display: 'flex', 
             alignItems: 'center', 
             gap: '0.5rem', 
-            fontSize: '0.75rem', 
+            fontSize: '0.875rem',
             color: 'var(--text-muted)', 
             background: 'var(--bg-input)', 
             padding: '0.6rem 0.8rem', 
             borderRadius: '10px',
             border: '1px solid var(--border)'
           }}>
-            <span>🔗</span>
+            <Link2 size={18}/>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
               {job.apply_url}
             </span>
@@ -271,23 +256,14 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
 
         {/* ── Footer ─────────────────────────────────────────── */}
         <div style={{ padding: '0 1.5rem 1.5rem', display: 'flex', gap: '0.75rem' }}>
-          <button
-            className="job-apply-btn"
-            onClick={handleApply}
-            disabled={applyState !== 'idle'}
-            style={{
-              flex: 1,
-              background: applyState === 'success' ? 'var(--green)' : 'var(--brand)',
-              opacity: applyState === 'loading' ? 0.8 : 1
-            }}
-          >
-            {applyLabel}
-          </button>
+          {applyUrl ? <a className="job-apply-btn" style={{flex:1}} href={applyUrl} target="_blank" rel="noopener noreferrer">
+            Open application site ↗
+          </a> : <p>Application link unavailable.</p>}
 
           {user && (
             <button
               className={`job-save-btn ${isSaved ? 'saved' : ''}`}
-              onClick={handleSave}
+              aria-label={isSaved ? "Remove saved job" : "Save job"} aria-pressed={isSaved} onClick={handleSave}
               disabled={mutation.isPending}
               style={{
                 width: '48px',
@@ -301,7 +277,7 @@ export default function JobApplyModal({ job, isOpen, onClose, isSavedInitially =
                 fontSize: '1.25rem'
               }}
             >
-              {isSaved ? '🔖' : '🔗'}
+              <Bookmark size={18} fill={isSaved ? "currentColor" : "none"}/>
             </button>
           )}
         </div>

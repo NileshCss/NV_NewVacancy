@@ -22,57 +22,9 @@ class UnstopScraper extends BaseScraper {
   getSourceName() { return 'unstop'; }
 
   async fetchListingPages() {
-    const allUrls = [];
-
-    for (const listUrl of LISTING_URLS) {
-      try {
-        const allowed = await this.isAllowedByRobots(listUrl);
-        if (!allowed) {
-          console.info(`[Unstop] robots.txt disallows: ${listUrl}`);
-          continue;
-        }
-
-        // Unstop is a React SPA — basic cheerio may not capture dynamic content.
-        // We scrape what's server-side rendered (SSR data is embedded in __NEXT_DATA__).
-        const html = await this.fetchHtml(listUrl);
-        const $    = cheerio.load(html);
-
-        // Try to extract Next.js SSR data
-        const nextDataScript = $('script#__NEXT_DATA__').html();
-        if (nextDataScript) {
-          try {
-            const nextData = JSON.parse(nextDataScript);
-            const pageProps = nextData?.props?.pageProps;
-            const items = pageProps?.listings || pageProps?.jobs || pageProps?.data || [];
-
-            for (const item of (Array.isArray(items) ? items : []).slice(0, 10)) {
-              const id  = item.id || item.opportunity_id;
-              const type = listUrl.includes('internship') ? 'internships' : 'jobs';
-              if (id) allUrls.push(`https://unstop.com/${type}/${id}`);
-            }
-          } catch {
-            console.warn(`[Unstop] Could not parse __NEXT_DATA__ from ${listUrl}`);
-          }
-        }
-
-        // Fallback: static link extraction
-        if (allUrls.length === 0) {
-          $('a[href*="/jobs/"], a[href*="/internships/"]').each((_, el) => {
-            const href = $(el).attr('href') || '';
-            const full = href.startsWith('http') ? href : `https://unstop.com${href}`;
-            if (!allUrls.includes(full) && /\/jobs\/|\/internships\//.test(full)) {
-              allUrls.push(full);
-            }
-          });
-        }
-
-        await this.politeDelay();
-      } catch (err) {
-        console.error(`[Unstop] ${listUrl} failed: ${err.message}`);
-      }
-    }
-
-    return [...new Set(allUrls)].slice(0, 20);
+    // Unstop gates HTML requests behind a cookie/bot check ("Error: Cookies Disabled") and has no SSR __NEXT_DATA__.
+    console.warn('[Unstop] Disabled: source requires browser cookies/JS rendering (returns cookie gate to HTTP clients)');
+    return [];
   }
 
   async parse(html, url) {

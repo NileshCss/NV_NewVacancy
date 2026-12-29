@@ -1,3 +1,4 @@
+import { CheckCircle2, CircleAlert, Info } from "lucide-react"
 import { createContext, useContext, useState, useCallback } from 'react'
 
 const ToastCtx = createContext(null)
@@ -12,10 +13,10 @@ export function ToastProvider({ children }) {
   return (
     <ToastCtx.Provider value={add}>
       {children}
-      <div className="toast-container">
+      <div className="toast-container" role="status" aria-live="polite">
         {toasts.map(t => (
           <div key={t.id} className={`toast toast-${t.type}`}>
-            <span>{t.type==='success' ? '✓' : t.type==='error' ? '✕' : 'ℹ'}</span>
+            {t.type==='success' ? <CheckCircle2 size={18}/> : t.type==='error' ? <CircleAlert size={18}/> : <Info size={18}/>}
             {t.msg}
           </div>
         ))}

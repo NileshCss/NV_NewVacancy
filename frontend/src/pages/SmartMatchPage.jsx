@@ -1,27 +1,25 @@
+import { Upload, CheckCircle2, TriangleAlert } from 'lucide-react'
 import { useState, useRef, useCallback } from 'react'
 import { useSmartMatch } from '../hooks/useSmartMatch'
+import CVBuilder, { Requirements, UploadedCV } from '../components/career/CVBuilder'
 
 // ── Constants (hoisted — never re-created on render) ──
 const COLORS = { brand:'#f97316', green:'#22c55e', red:'#ef4444', yellow:'#f59e0b', purple:'#8b5cf6', blue:'#3b82f6' }
-const ALLOWED_EXTS  = new Set(['pdf','docx','doc','txt'])
-const ALLOWED_MIMES = new Set(['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword','text/plain'])
+const ALLOWED_EXTS  = new Set(['pdf','docx','txt'])
+const ALLOWED_MIMES = new Set(['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain'])
 const MAX_FILE_BYTES = 5 * 1024 * 1024
 const MAX_JD_CHARS   = 8000
-const ANALYSIS_MODES = [{v:'full',l:'🧠 Full Analysis'},{v:'ats_only',l:'📊 ATS Only'},{v:'skill_gap',l:'🛠 Skill Gap'},{v:'rewrite',l:'✍️ Rewrite'}]
-const TABS = [{id:'summary',icon:'🎯',label:'Summary'},{id:'ats',icon:'📊',label:'ATS Score'},{id:'jobs',icon:'💼',label:'Matches'},{id:'gaps',icon:'🛠',label:'Skill Gap'},{id:'tips',icon:'💡',label:'Improve'},{id:'rewrite',icon:'✍️',label:'Rewrite'}]
-const FEATURES = [{ icon: '🎯', title: 'ATS Score', sub: 'Grade A+ to D' }, { icon: '💼', title: 'Job Match', sub: '% confidence score' }, { icon: '📈', title: 'Skill Gaps', sub: '+ learning roadmap' }]
-const STEP_LABELS = ['📄 Extracting text', '🔍 Parsing structure', '🎯 Scoring ATS', '💼 Matching jobs', '💡 Generating tips', '✍️ Rewriting bullets']
+const ANALYSIS_MODES = [{v:'full',l:'Full Analysis'},{v:'ats_only',l:'ATS Only'},{v:'skill_gap',l:'Skill Gap'},{v:'rewrite',l:'Edit locally'}]
+const TABS = [{id:'summary',label:'Summary'},{id:'ats',label:'ATS Score'},{id:'jobs',label:'Matches'},{id:'gaps',label:'Skill Gap'},{id:'tips',label:'Improve'},{id:'rewrite',label:'Edit CV'}]
+const FEATURES = [{  title: 'ATS Score', sub: 'Grade A+ to D' }, {  title: 'Job Match', sub: '% confidence score' }, {  title: 'Skill Gaps', sub: '+ learning roadmap' }]
+const STEP_LABELS = ['Extracting text', 'Parsing structure', 'Scoring ATS', 'Matching jobs', 'Generating tips', 'Preparing editor']
 
 const REC_STYLES = {
-  critical: { badge:'🔴 Critical', className:'critical', badgeColor: COLORS.red },
-  high:     { badge:'🟡 High',     className:'high',     badgeColor: COLORS.yellow },
-  medium:   { badge:'🔵 Medium',   className:'medium',   badgeColor: '#94a3b8' },
+  critical: { badge:'Critical', className:'critical', badgeColor: COLORS.red },
+  high:     { badge:'High',     className:'high',     badgeColor: COLORS.yellow },
+  medium:   { badge:'Medium',   className:'medium',   badgeColor: '#94a3b8' },
 }
 
-async function safeClip(text) {
-  try { await navigator.clipboard.writeText(text); return true }
-  catch { return false }
-}
 
 // ── Score Ring ────────────────────────────────────────
 function ScoreRing({ score = 0, size = 120, color = COLORS.brand, label }) {
@@ -107,21 +105,14 @@ export default function SmartMatchPage() {
   const [jobDesc,  setJobDesc]  = useState('')
   const [mode,     setMode]     = useState('full')
   const [dragging, setDragging] = useState(false)
-  const [clipMsg,  setClipMsg]  = useState('')
-
-  const copyText = useCallback(async (text) => {
-    const ok = await safeClip(text)
-    setClipMsg(ok ? 'Copied!' : 'Copy failed — select manually.')
-    setTimeout(() => setClipMsg(''), 2200)
-  }, [])
-
   const handleFile = useCallback((f) => {
     setFileErr('')
     if (!f) return
+    setFile(null)
     const ext  = f.name.split('.').pop().toLowerCase()
     const mime = f.type || ''
     if (!ALLOWED_EXTS.has(ext) || (mime && !ALLOWED_MIMES.has(mime))) {
-      setFileErr('Only PDF, DOCX, DOC, or TXT files are accepted.')
+      setFileErr('Only PDF, DOCX, or TXT files are accepted.')
       return
     }
     if (f.size > MAX_FILE_BYTES) {
@@ -142,10 +133,10 @@ export default function SmartMatchPage() {
     <div className="sm-page">
       <div className="sm-hero">
         <div className="container">
-          <div className="sm-badge">🧠 SmartMatch™ Engine v2.0</div>
+          <div className="sm-badge">SmartMatch™ Engine v2.0</div>
           <h1 className="sm-h1">AI Resume Analyzer</h1>
           <p className="sm-subtitle">
-            Get your ATS score, job match %, skill gaps, and rewritten bullets — for any resume, instantly free.
+            Get your ATS score, job match %, skill gaps, and editable text — for any resume, instantly free.
           </p>
         </div>
       </div>
@@ -154,7 +145,7 @@ export default function SmartMatchPage() {
         <div className="sm-features">
           {FEATURES.map(f => (
             <div key={f.title} className="sm-feat anim-up">
-              <div className="sm-feat-icon">{f.icon}</div>
+
               <div>
                 <div className="sm-feat-title">{f.title}</div>
                 <div className="sm-feat-sub">{f.sub}</div>
@@ -164,38 +155,39 @@ export default function SmartMatchPage() {
         </div>
 
         {/* Upload Zone */}
-        <div
+        <details>
+          <summary>Build a CV from your own details</summary>
+          <CVBuilder />
+        </details>
+        <button type="button"
           className={`sm-upload${file ? ' has-file' : ''}${dragging ? ' dragging' : ''}`}
           onDrop={onDrop}
           onDragOver={e => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onClick={() => fileRef.current?.click()}
-          tabIndex={0}
-          role="button"
-          aria-label="Upload resume file"
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') fileRef.current?.click() }}
+          aria-label="Upload resume file" aria-describedby={fileErr ? "file-error" : undefined}
         >
-          <input ref={fileRef} type="file" accept=".pdf,.docx,.doc,.txt" style={{ display: 'none' }} onChange={e => handleFile(e.target.files?.[0])} />
           {file ? (
             <>
-              <span className="sm-upload-icon">✅</span>
+              <span className="sm-upload-icon"><CheckCircle2/></span>
               <div className="sm-upload-name">{file.name}</div>
               <div className="sm-upload-meta">{(file.size / 1024).toFixed(1)}KB — Click to change</div>
             </>
           ) : (
             <>
-              <span className="sm-upload-icon">📄</span>
+              <span className="sm-upload-icon"><Upload/></span>
               <div className="sm-upload-title">Drop resume here or click to upload</div>
-              <div className="sm-upload-hint">Supports PDF, DOCX, DOC, TXT — Max 5MB</div>
+              <div className="sm-upload-hint">Supports PDF, DOCX, TXT — Max 5MB</div>
               <div className="sm-upload-tags">
-                {['PDF', 'DOCX', 'DOC', 'TXT'].map(f => <span key={f} className="sm-upload-tag">{f}</span>)}
+                {['PDF', 'DOCX', 'TXT'].map(f => <span key={f} className="sm-upload-tag">{f}</span>)}
               </div>
             </>
           )}
-        </div>
+        </button>
+          <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" style={{ display: 'none' }} onChange={e => handleFile(e.target.files?.[0])} />
 
         {/* File Error */}
-        {fileErr && <div className="sm-error-inline" role="alert">⚠ {fileErr}</div>}
+        {fileErr && <div id="file-error" className="sm-error-inline" role="alert">{fileErr}</div>}
 
         {/* JD Input */}
         <details style={{ marginBottom: '1.25rem' }}>
@@ -212,6 +204,7 @@ export default function SmartMatchPage() {
             aria-label="Job description (optional)"
           />
           <div className="sm-jd-count">{jobDesc.length} / {MAX_JD_CHARS}</div>
+          {jobDesc.trim() && <Requirements description={jobDesc} />}
         </details>
 
         {/* Mode Selector */}
@@ -234,11 +227,11 @@ export default function SmartMatchPage() {
           onClick={() => file && analyze(file, jobDesc.trim(), mode)}
           disabled={!file}
           aria-disabled={!file}
-          aria-label="Analyze my resume"
+          aria-describedby={fileErr ? "file-error" : undefined}
         >
-          🚀 Analyze My Resume
+          {mode === 'rewrite' ? 'Open CV editor' : 'Analyze my CV'}
         </button>
-        <p className="sm-privacy">🔒 Your resume is analyzed securely. Never stored without login.</p>
+        <p className="sm-privacy">{mode === 'rewrite' ? 'Local edit mode keeps the file on this device.' : 'Analysis sends extracted text and job details to the configured AI service.'}</p>
       </div>
     </div>
   )
@@ -268,7 +261,7 @@ export default function SmartMatchPage() {
   // ─ ERROR ────────────────────────────────────────────
   if (step === 'error') return (
     <div className="sm-error-page">
-      <div className="sm-error-icon">⚠️</div>
+      <div className="sm-error-icon"><TriangleAlert/></div>
       <h2 className="sm-error-title">Analysis Failed</h2>
       <p className="sm-error-msg">{error}</p>
       <button className="sm-retry-btn" onClick={reset}>Try Again</button>
@@ -277,7 +270,7 @@ export default function SmartMatchPage() {
 
   // ─ RESULTS ──────────────────────────────────────────
   if (step === 'results' && result) {
-    const { parsed, ats, job_match, weaknesses, strengths, top_actions, salary, skill_roadmap, rewritten_bullets, meta, detected_role } = result
+    const { parsed, ats, job_match, weaknesses, strengths, top_actions, salary, skill_roadmap, meta, detected_role } = result
     const atsScore = Math.min(100, Math.max(0, Number(ats?.score) || 0))
     const jmScore  = Math.min(100, Math.max(0, Number(job_match?.score) || 0))
     const summary  = {
@@ -323,7 +316,7 @@ export default function SmartMatchPage() {
       ANDROID: 'Android Developer',
       GENERAL_FULLSTACK: 'Full Stack Developer',
     }
-    const roleLabel = ROLE_LABELS[detected_role] || detected_role || 'Developer'
+    const roleLabel = ROLE_LABELS[detected_role] || detected_role || 'Unspecified'
 
     return (
       <div className="sm-page">
@@ -331,7 +324,7 @@ export default function SmartMatchPage() {
         <div className="sm-results-header">
           <div className="sm-results-inner">
             <div className="sm-results-info">
-              <div className="sm-results-label">🧠 SmartMatch™ Analysis Complete</div>
+              <div className="sm-results-label">SmartMatch™ Analysis Complete</div>
               <h1 className="sm-results-name">{summary.name}'s Results</h1>
               <p className="sm-results-meta">
                 {allSkills.length} skills from CV • {parsed?.total_experience_years || 0} yrs exp • {parsed?.projects?.length || 0} projects • Detected: <strong>{roleLabel}</strong>
@@ -350,24 +343,25 @@ export default function SmartMatchPage() {
           <div className="sm-tabs">
             {TABS.map(tab => (
               <button key={tab.id} className={`sm-tab${activeTab === tab.id ? ' active' : ''}`} onClick={() => setActiveTab(tab.id)}>
-                {tab.icon} {tab.label}
+                {tab.label}
               </button>
             ))}
             <button className="sm-tab-reset" onClick={reset}>↺ Analyze Another</button>
           </div>
 
+          {meta?.local && <p>Local keyword estimates only. No AI results were used.</p>}
           {/* ── SUMMARY TAB ── */}
           {activeTab === 'summary' && (
             <div className="sm-tab-panel">
               <div className="sm-stat-grid">
                 {[
-                  { icon: '🎯', label: 'ATS Score',   value: `${summary.atsScore}%`,              sub: `Grade ${summary.atsGrade}`,            color: COLORS.brand  },
-                  { icon: '💼', label: 'Job Match',    value: `${job_match?.score || 0}%`,          sub: job_match?.verdict || 'No JD provided', color: COLORS.green  },
-                  { icon: '🛠', label: 'Skills Found', value: allSkills.length,                     sub: 'detected from your CV',                color: COLORS.purple },
-                  { icon: '⚡', label: 'Skill Gaps',   value: totalMissing,                         sub: `${missingCritical.length} critical gaps for ${roleLabel}`, color: COLORS.yellow },
+                  {  label: 'ATS Score',   value: `${summary.atsScore}%`,              sub: `Grade ${summary.atsGrade}`,            color: COLORS.brand  },
+                  {  label: 'Job Match',    value: `${job_match?.score || 0}%`,          sub: job_match?.verdict || 'No JD provided', color: COLORS.green  },
+                  {  label: 'Skills Found', value: allSkills.length,                     sub: 'detected from your CV',                color: COLORS.purple },
+                  {  label: 'Skill Gaps',   value: totalMissing,                         sub: `${missingCritical.length} critical gaps for ${roleLabel}`, color: COLORS.yellow },
                 ].map(item => (
                   <div key={item.label} className="sm-stat">
-                    <div className="sm-stat-icon" style={{ background: `${item.color}18` }}>{item.icon}</div>
+
                     <div>
                       <div className="sm-stat-val" style={{ color: item.color }}>{item.value}</div>
                       <div className="sm-stat-name">{item.label}</div>
@@ -379,7 +373,7 @@ export default function SmartMatchPage() {
 
               {salary && (
                 <div className="sm-card">
-                  <div className="sm-card-title">💰 Salary Projection (India 2026)</div>
+                  <div className="sm-card-title">Salary Projection (India 2026)</div>
                   <div className="sm-salary-grid">
                     {[
                       { label: 'Current',       value: salary.current_band,  color: 'var(--text-muted)' },
@@ -398,7 +392,7 @@ export default function SmartMatchPage() {
 
               {top_actions?.length > 0 && (
                 <div className="sm-wins">
-                  <div className="sm-wins-title">⚡ Quick Wins — Do These Now</div>
+                  <div className="sm-wins-title">Quick Wins — Do These Now</div>
                   {top_actions.slice(0, 5).map((a, i) => (
                     <div key={i} className="sm-win-row">
                       <span className="sm-win-text">
@@ -425,21 +419,21 @@ export default function SmartMatchPage() {
                   <div>
                     <div style={{ fontFamily: 'Sora,sans-serif', fontSize: '3rem', fontWeight: 900, color: COLORS.brand, lineHeight: 1 }}>{summary.atsGrade}</div>
                     <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '.35rem' }}>
-                      {ats?.verdict || (summary.atsScore >= 85 ? 'Excellent Resume ✨' : summary.atsScore >= 70 ? 'Very Good 👍' : summary.atsScore >= 55 ? 'Good — Improvable' : summary.atsScore >= 40 ? 'Needs Work' : 'Major Improvement Needed')}
+                      {ats?.verdict || (summary.atsScore >= 85 ? 'Excellent Resume ' : summary.atsScore >= 70 ? 'Very Good ' : summary.atsScore >= 55 ? 'Good — Improvable' : summary.atsScore >= 40 ? 'Needs Work' : 'Major Improvement Needed')}
                     </div>
                     <div style={{ fontSize: '.82rem', color: 'var(--text-muted)', marginTop: '.3rem' }}>{ats?.percentile || 'Calculated vs Indian market'}</div>
                   </div>
                 </div>
                 {ats?.breakdown && (
                   <>
-                    <Bar value={ats.breakdown.skills?.raw_score     || ats.breakdown.skills?.raw     || 0} color={COLORS.brand}  label="🛠 Skill Match"   weight="40%" />
-                    <Bar value={ats.breakdown.experience?.raw_score || ats.breakdown.experience?.raw || 0} color={COLORS.green}  label="💼 Experience"    weight="25%" />
-                    <Bar value={ats.breakdown.education?.raw_score  || ats.breakdown.education?.raw  || 0} color={COLORS.purple} label="🎓 Education"     weight="15%" />
-                    <Bar value={ats.breakdown.completeness?.raw_score || ats.breakdown.completeness?.raw || 0} color={COLORS.yellow} label="📋 Completeness" weight="10%" />
-                    <Bar value={ats.breakdown.keywords?.raw_score   || ats.breakdown.keywords?.raw   || 0} color={COLORS.blue}   label="🔑 Keywords"     weight="10%" />
+                    <Bar value={ats.breakdown.skills?.raw_score     || ats.breakdown.skills?.raw     || 0} color={COLORS.brand}  label="Skill Match"   weight="40%" />
+                    <Bar value={ats.breakdown.experience?.raw_score || ats.breakdown.experience?.raw || 0} color={COLORS.green}  label="Experience"    weight="25%" />
+                    <Bar value={ats.breakdown.education?.raw_score  || ats.breakdown.education?.raw  || 0} color={COLORS.purple} label="Education"     weight="15%" />
+                    <Bar value={ats.breakdown.completeness?.raw_score || ats.breakdown.completeness?.raw || 0} color={COLORS.yellow} label="Completeness" weight="10%" />
+                    <Bar value={ats.breakdown.keywords?.raw_score   || ats.breakdown.keywords?.raw   || 0} color={COLORS.blue}   label="Keywords"     weight="10%" />
                     {ats.breakdown.cert_bonus > 0 && (
                       <div style={{ fontSize: '.82rem', color: COLORS.green, marginTop: '.5rem', fontWeight: 600 }}>
-                        🏆 Certification Bonus: +{ats.breakdown.cert_bonus} pts
+                        Certification Bonus: +{ats.breakdown.cert_bonus} pts
                       </div>
                     )}
                   </>
@@ -462,7 +456,7 @@ export default function SmartMatchPage() {
                         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                           <span style={{ color: 'var(--text-muted)' }}>{exp.months}mo</span>
                           <span style={{ color: exp.is_tech_role ? COLORS.green : COLORS.yellow, fontSize: '11px', fontWeight: 600 }}>
-                            {exp.is_tech_role ? '🖥 Tech' : '📋 Non-tech'} T{exp.tier}
+                            {exp.is_tech_role ? '🖥 Tech' : 'Non-tech'} T{exp.tier}
                           </span>
                           <span style={{ color: COLORS.brand, fontWeight: 700 }}>{exp.weighted_months?.toFixed(1)}w</span>
                         </div>
@@ -483,7 +477,7 @@ export default function SmartMatchPage() {
             <div className="sm-tab-panel">
               {!job_match?.enabled ? (
                 <div className="sm-card" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
-                  <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>💼</div>
+                  <div style={{ fontSize: '3rem', marginBottom: '1rem' }}></div>
                   <h3 style={{ fontFamily: 'Sora,sans-serif', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '.5rem' }}>No Job Description Provided</h3>
                   <p style={{ color: 'var(--text-muted)', fontSize: '.88rem', marginBottom: '1.25rem' }}>Go back and paste a job description to see your match score.</p>
                   <button className="sm-retry-btn" onClick={reset}>↺ Analyze Again with JD</button>
@@ -495,7 +489,7 @@ export default function SmartMatchPage() {
                     <div>
                       <div style={{ fontFamily: 'Sora,sans-serif', fontSize: '1.5rem', fontWeight: 900, color: COLORS.green }}>{job_match.verdict}</div>
                       <div style={{ fontSize: '.9rem', color: 'var(--text-secondary)', marginTop: '.3rem' }}>
-                        {job_match.apply_recommended ? '✅ Recommended to apply' : '⚠️ Consider improving first'}
+                        Review the posting and decide whether to apply.
                       </div>
                     </div>
                   </div>
@@ -505,7 +499,7 @@ export default function SmartMatchPage() {
                   <Bar value={job_match.breakdown?.keywords   || 0} color={COLORS.blue}   label="Keyword Match"    weight="10%" />
                   <div className="sm-match-grid">
                     <div>
-                      <div className="sm-match-section-label" style={{ color: COLORS.green }}>✅ You Have</div>
+                      <div className="sm-match-section-label" style={{ color: COLORS.green }}>You Have</div>
                       {job_match.required_matched?.map(s => <Chip key={s} label={s} type="match" />)}
                     </div>
                     <div>
@@ -523,7 +517,7 @@ export default function SmartMatchPage() {
             <div className="sm-tab-panel">
               <div className="sm-gaps-grid">
                 <div className="sm-gap-card strengths">
-                  <h3 className="sm-gap-title" style={{ color: COLORS.green }}>✅ Your Strengths ({allSkills.length})</h3>
+                  <h3 className="sm-gap-title" style={{ color: COLORS.green }}>Your Strengths ({allSkills.length})</h3>
                   <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>Skills extracted directly from your CV</p>
                   {allSkills.length === 0 ? (
                     <p style={{ fontSize: '.85rem', color: 'var(--text-muted)' }}>No skills detected. Make sure your resume clearly lists your technical skills.</p>
@@ -532,10 +526,10 @@ export default function SmartMatchPage() {
                   )}
                 </div>
                 <div className="sm-gap-card missing-skills">
-                  <h3 className="sm-gap-title" style={{ color: COLORS.red }}>⚠️ Skill Gaps ({totalMissing})</h3>
+                  <h3 className="sm-gap-title" style={{ color: COLORS.red }}>Skill Gaps ({totalMissing})</h3>
                   <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>Based on your detected role: <strong>{roleLabel}</strong></p>
                   {totalMissing === 0 && missingMediumRaw.length === 0 ? (
-                    <p style={{ fontSize: '.85rem', color: COLORS.green }}>🎉 Great profile! No critical skill gaps for a {roleLabel} role.</p>
+                    <p style={{ fontSize: '.85rem', color: COLORS.green }}>Great profile! No critical skill gaps for a {roleLabel} role.</p>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '.5rem' }}>
                       {missingCriticalRaw.map((item, i) => {
@@ -579,14 +573,14 @@ export default function SmartMatchPage() {
                 {skill_roadmap?.length > 0 && (
                   <div className="sm-roadmap">
                     <div className="sm-card">
-                      <div className="sm-card-title">📈 Learning Roadmap</div>
+                      <div className="sm-card-title">Learning Roadmap</div>
                       <div className="sm-roadmap-grid">
                         {skill_roadmap.map((phase, i) => (
                           <div key={i} className="sm-roadmap-phase" style={{ borderLeftColor: i === 0 ? COLORS.red : i === 1 ? COLORS.yellow : COLORS.green }}>
                             <div className="sm-phase-label" style={{ color: i === 0 ? COLORS.red : i === 1 ? COLORS.yellow : COLORS.green }}>{phase.phase} — {phase.duration}</div>
                             <div className="sm-phase-skills">{phase.skills?.join(', ')}</div>
-                            <div className="sm-phase-milestone">🎯 {phase.milestone}</div>
-                            <div className="sm-phase-salary">💰 {phase.salary_unlocked}</div>
+                            <div className="sm-phase-milestone">{phase.milestone}</div>
+                            <div className="sm-phase-salary">{phase.salary_unlocked}</div>
                           </div>
                         ))}
                       </div>
@@ -602,7 +596,7 @@ export default function SmartMatchPage() {
             <div className="sm-tab-panel">
               {allSkills.length > 0 && (
                 <div className="sm-strengths">
-                  <h3 className="sm-card-title" style={{ color: COLORS.green, marginBottom: '.4rem' }}>✅ Detected Strengths from CV</h3>
+                  <h3 className="sm-card-title" style={{ color: COLORS.green, marginBottom: '.4rem' }}>Detected Strengths from CV</h3>
                   <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '.8rem' }}>Role: <strong>{roleLabel}</strong></p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '1rem' }}>
                     {allSkills.slice(0, 16).map(s => (
@@ -615,31 +609,9 @@ export default function SmartMatchPage() {
             </div>
           )}
 
-          {/* ── REWRITE TAB ── */}
-          {activeTab === 'rewrite' && (
-            <div className="sm-tab-panel">
-              {clipMsg && <div className="sm-toast" role="status" aria-live="polite">✓ {clipMsg}</div>}
-              {rewritten_bullets?.summary && (
-                <div className="sm-rewrite-card">
-                  <h3 className="sm-card-title" style={{ marginBottom: '.75rem' }}>📝 Rewritten Professional Summary</h3>
-                  <p style={{ fontSize: '.88rem', color: 'var(--text-secondary)', lineHeight: 1.7, fontStyle: 'italic' }}>"{rewritten_bullets.summary}"</p>
-                  <button className="sm-copy-btn" onClick={() => copyText(rewritten_bullets.summary)} aria-label="Copy summary">📋 Copy Summary</button>
-                </div>
-              )}
-              {rewritten_bullets?.experience_improvements?.map((exp, i) => (
-                <div key={i} className="sm-rewrite-card">
-                  <h3 className="sm-card-title" style={{ marginBottom: '1rem' }}>✍️ {exp?.role} @ {exp?.company}</h3>
-                  {Array.isArray(exp?.improved_bullets) && exp.improved_bullets.map((bullet, j) => (
-                    <div key={j} className="sm-bullet-row">
-                      <span className="sm-bullet-arrow">→</span>
-                      <span className="sm-bullet-text">{bullet}</span>
-                      <button className="sm-bullet-copy" onClick={() => copyText(bullet)} aria-label="Copy bullet" title="Copy bullet">📋</button>
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
+          <div hidden={activeTab !== 'rewrite'}>
+            <UploadedCV source={result.sourceText} />
+          </div>
         </div>
       </div>
     )

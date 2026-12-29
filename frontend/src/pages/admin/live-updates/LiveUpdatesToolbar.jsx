@@ -52,10 +52,10 @@ export default function LiveUpdatesToolbar({
             className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] font-semibold focus:outline-none focus:border-orange-500"
           >
             <option value="all">All Types</option>
-            <option value="job">🧾 Job</option>
-            <option value="exam">🎓 Exam</option>
-            <option value="deadline">⏰ Deadline</option>
-            <option value="news">📰 News</option>
+            <option value="job"> Job</option>
+            <option value="exam"> Exam</option>
+            <option value="deadline"> Deadline</option>
+            <option value="news"> News</option>
           </select>
 
           <select

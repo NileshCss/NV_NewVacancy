@@ -16,6 +16,37 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    // Require authenticated admin caller
+    const authHeader = req.headers.get('Authorization') || ''
+    const bearer = authHeader.replace(/^Bearer\s+/i, '').trim()
+    if (!bearer) {
+      return new Response(JSON.stringify({ error: 'Authentication required' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+    if (supabaseUrl && supabaseServiceKey && bearer !== supabaseServiceKey) {
+      const authClient = createClient(supabaseUrl, supabaseAnonKey || supabaseServiceKey)
+      const { data: { user }, error: authErr } = await authClient.auth.getUser(bearer)
+      if (authErr || !user) {
+        return new Response(JSON.stringify({ error: 'Invalid or expired token' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      const adminClient = createClient(supabaseUrl, supabaseServiceKey)
+      const { data: profile } = await adminClient.from('profiles').select('role, is_blocked').eq('id', user.id).single()
+      if (profile?.is_blocked || !['admin', 'super_admin'].includes(profile?.role)) {
+        return new Response(JSON.stringify({ error: 'Admin access required' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+    }
+
     const { action, vacancyData } = await req.json()
 
     const token = Deno.env.get('WHATSAPP_API_TOKEN')

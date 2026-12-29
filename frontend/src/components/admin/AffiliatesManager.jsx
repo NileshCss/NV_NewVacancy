@@ -35,25 +35,29 @@ const INPUT_STYLE = {
 }
 
 const BUTTON_STYLE = {
-  background: 'var(--accent)',
+  background: 'var(--brand, #f97316)',
   color: '#fff',
   border: 'none',
-  padding: '8px 16px',
-  borderRadius: '6px',
+  padding: '9px 16px',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontSize: '14px',
-  fontWeight: '500',
+  fontWeight: '600',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '6px',
 }
 
-const Spinner = () => (
+const Spinner = ({ onSurface = false }) => (
   <span style={{
-    width: 14,
-    height: 14,
-    border: '2px solid rgba(255,255,255,.4)',
-    borderTopColor: '#fff',
+    width: 16,
+    height: 16,
+    border: onSurface ? '2px solid var(--border)' : '2px solid rgba(255,255,255,.4)',
+    borderTopColor: onSurface ? 'var(--brand, #f97316)' : '#fff',
     borderRadius: '50%',
     animation: 'spin .7s linear infinite',
     display: 'inline-block',
+    verticalAlign: 'middle',
   }} />
 )
 
@@ -69,9 +73,16 @@ export default function AffiliatesManager() {
   const [uploadingImage, setUploadingImage] = useState(false)
 
   // Queries
-  const { data: affiliates = [], isLoading: isLoadingAffiliates } = useQuery({
+  const {
+    data: affiliates = [],
+    isLoading: isLoadingAffiliates,
+    isError: isAffError,
+    error: affError,
+    refetch: refetchAffiliates,
+  } = useQuery({
     queryKey: ['admin_affiliates', filters],
     queryFn: () => fetchAffiliates(filters),
+    retry: 1,
   })
 
   // Mutations
@@ -79,7 +90,7 @@ export default function AffiliatesManager() {
     mutationFn: (data) => editId ? updateAffiliate(editId, data) : addAffiliate(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin_affiliates'] })
-      toast(editId ? 'Affiliate updated! ✅' : 'Affiliate added! ✅', 'success')
+      toast(editId ? 'Affiliate updated! ' : 'Affiliate added! ', 'success')
       closeModal()
     },
     onError: (err) => toast(err.message || 'Failed to save affiliate', 'error'),
@@ -89,7 +100,7 @@ export default function AffiliatesManager() {
     mutationFn: deleteAffiliate,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin_affiliates'] })
-      toast('Affiliate deleted ✅', 'success')
+      toast('Affiliate deleted ', 'success')
     },
     onError: (err) => toast(err.message, 'error'),
   })
@@ -137,7 +148,7 @@ export default function AffiliatesManager() {
       const fileName = await uploadAffiliateImage(file, file.name)
       const imageUrl = getAffiliateImageUrl(fileName)
       setForm({ ...form, image: imageUrl })
-      toast('Image uploaded! ✅', 'success')
+      toast('Image uploaded! ', 'success')
     } catch (err) {
       toast(err.message || 'Failed to upload image', 'error')
     } finally {
@@ -187,7 +198,7 @@ export default function AffiliatesManager() {
     <div style={{ padding: '20px' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>🤝 Affiliates Management</h2>
+        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}> Affiliates Management</h2>
         <button style={BUTTON_STYLE} onClick={openAdd}>+ Add Affiliate</button>
       </div>
 
@@ -228,12 +239,19 @@ export default function AffiliatesManager() {
 
       {/* Affiliates Table */}
       {isLoadingAffiliates ? (
-        <div style={{ textAlign: 'center', padding: '40px' }}>
-          <Spinner /> Loading affiliates...
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+          <Spinner onSurface /> <span>Loading affiliates...</span>
+        </div>
+      ) : isAffError ? (
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
+          <div style={{ color: 'var(--red)', fontWeight: 600, marginBottom: '12px' }}>
+            Warning {affError?.message || 'Failed to load affiliates.'}
+          </div>
+          <button type="button" style={BUTTON_STYLE} onClick={() => refetchAffiliates()}>↻ Retry</button>
         </div>
       ) : affiliates.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
-          No affiliates found. Create one to get started! 🎯
+          No affiliates found. Create one to get started!
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
@@ -300,7 +318,7 @@ export default function AffiliatesManager() {
                     </span>
                   </td>
                   <td style={{ padding: '12px', fontSize: '14px', fontWeight: '600' }}>
-                    {aff.clicks || 0} 📊
+                    {aff.clicks || 0} clicks
                   </td>
                   <td style={{ padding: '12px', textAlign: 'center' }}>
                     <button
@@ -314,7 +332,7 @@ export default function AffiliatesManager() {
                         fontSize: '14px',
                       }}
                     >
-                      ✏️ Edit
+                       Edit
                     </button>
                     <button
                       onClick={() => handleDelete(aff.id)}
@@ -327,7 +345,7 @@ export default function AffiliatesManager() {
                         fontSize: '14px',
                       }}
                     >
-                      {deleteMutation.isPending ? <Spinner /> : '🗑️'}
+                      {deleteMutation.isPending ? <Spinner /> : 'Delete'}
                     </button>
                   </td>
                 </tr>
@@ -366,7 +384,7 @@ export default function AffiliatesManager() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 style={{ marginTop: 0, fontSize: '20px', fontWeight: '600' }}>
-              {editId ? '✏️ Edit Affiliate' : '🤝 Add New Affiliate'}
+              {editId ? 'Edit Affiliate' : 'Add New Affiliate'}
             </h3>
 
             <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -451,7 +469,7 @@ export default function AffiliatesManager() {
                   disabled={uploadingImage}
                   style={INPUT_STYLE}
                 />
-                {uploadingImage && <span style={{ marginLeft: '8px' }}>⏳ Uploading...</span>}
+                {uploadingImage && <span style={{ marginLeft: '8px' }}> Uploading...</span>}
               </div>
 
               {/* Status */}

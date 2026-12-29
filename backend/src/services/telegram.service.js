@@ -21,6 +21,27 @@ function isConfigured() {
   return Boolean(BOT_TOKEN && CHANNEL_ID);
 }
 
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeHttpUrl(url, fallback = SITE_URL) {
+  try {
+    const parsed = new URL(String(url || ''));
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return fallback;
+}
+
 /**
  * Send a Telegram message.
  * @param {string} text         Message text (HTML or Markdown)
@@ -67,27 +88,29 @@ async function notifyJobTelegram(job, action = 'new') {
     apply_url, slug, last_date,
   } = job;
 
-  const jobUrl    = slug ? `${SITE_URL}/jobs/${slug}` : apply_url || SITE_URL;
+  const rawJobUrl = slug ? `${SITE_URL}/jobs/${encodeURIComponent(slug)}` : apply_url || SITE_URL;
+  const jobUrl    = escapeHtml(sanitizeHttpUrl(rawJobUrl, SITE_URL));
+  const safeSite  = escapeHtml(sanitizeHttpUrl(SITE_URL, 'https://www.newvacancy.live'));
   const isUpdate  = action === 'updated';
   const emoji     = isUpdate ? '🔄' : '🔥';
   const header    = isUpdate ? 'JOB UPDATED' : 'NEW JOB VACANCY';
 
-  const lastDate  = last_date
+  const lastDate  = last_date && !Number.isNaN(new Date(last_date).getTime())
     ? new Date(last_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
     : 'Open';
 
   let msg = `${emoji} <b>${header}</b> ${emoji}\n\n`;
-  if (title)          msg += `📌 <b>${title}</b>\n`;
-  if (organization)   msg += `🏢 ${organization}\n`;
-  if (location)       msg += `📍 ${location}\n`;
-  if (salary_range)   msg += `💰 ${salary_range}\n`;
-  if (qualification)  msg += `🎓 ${qualification}\n`;
-  if (employment_type) msg += `💼 ${employment_type}`;
-  if (work_mode && work_mode !== 'Office') msg += ` (${work_mode})`;
+  if (title)          msg += `📌 <b>${escapeHtml(title)}</b>\n`;
+  if (organization)   msg += `🏢 ${escapeHtml(organization)}\n`;
+  if (location)       msg += `📍 ${escapeHtml(location)}\n`;
+  if (salary_range)   msg += `💰 ${escapeHtml(salary_range)}\n`;
+  if (qualification)  msg += `🎓 ${escapeHtml(qualification)}\n`;
+  if (employment_type) msg += `💼 ${escapeHtml(employment_type)}`;
+  if (work_mode && work_mode !== 'Office') msg += ` (${escapeHtml(work_mode)})`;
   msg += `\n`;
-  msg += `⏳ Last Date: <b>${lastDate}</b>\n\n`;
+  msg += `⏳ Last Date: <b>${escapeHtml(lastDate)}</b>\n\n`;
   msg += `👉 <a href="${jobUrl}">Apply Now</a>\n`;
-  msg += `🌐 <a href="${SITE_URL}">${SITE_URL}</a>`;
+  msg += `🌐 <a href="${safeSite}">${safeSite}</a>`;
 
   return sendTelegramMessage(msg, { parse_mode: 'HTML' });
 }

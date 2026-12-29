@@ -3,39 +3,16 @@
  * Reads a resume file, builds an OpenAI prompt, sends it to the
  * Supabase "analyze-resume" Edge Function, and returns parsed results.
  */
-import { supabase } from '../services/supabase'
+const client = async () => (await import('../services/supabase.js')).supabase
 
 // ── Helpers ───────────────────────────────────────────
 
-/** Read a File as plain text (works for .txt; .pdf/.docx need server-side parsing). */
-async function readFileAsText(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload  = () => resolve(reader.result)
-    reader.onerror = () => reject(new Error('Could not read file'))
-    reader.readAsText(file)
-  })
-}
+import { readCV } from '../components/career/readCV.mjs'
 
-/** Read a file as base64 for binary formats. */
-async function readFileAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload  = () => {
-      const base64 = reader.result.split(',')[1]
-      resolve(base64)
-    }
-    reader.onerror = () => reject(new Error('Could not read file'))
-    reader.readAsDataURL(file)
-  })
-}
-
-// ── Mode-specific instructions ────────────────────────
 const MODE_INSTRUCTIONS = {
-  full: `Perform a FULL analysis: ATS score, job match, skill gaps, strengths, weaknesses with recommendations, salary projection, skill roadmap, and rewritten resume bullets.`,
+  full: `Perform a FULL analysis: ATS score, job match, skill gaps, strengths, weaknesses with recommendations, salary projection, and skill roadmap.`,
   ats_only: `Perform ATS scoring ONLY: return a detailed ATS score with breakdown (skills, experience, education, completeness, keywords).`,
   skill_gap: `Perform skill gap analysis ONLY: return detected skills, missing critical skills, and a learning roadmap.`,
-  rewrite: `Perform resume rewrite ONLY: return a rewritten professional summary and improved experience bullets.`,
 }
 
 function buildSystemPrompt(mode) {
@@ -100,12 +77,6 @@ ALWAYS respond with valid JSON matching this structure (include ALL fields even 
     "skill_roadmap": [
       { "phase": "string", "duration": "string", "skills": [], "milestone": "string", "salary_unlocked": "string" }
     ],
-    "rewritten_bullets": {
-      "summary": "string",
-      "experience_improvements": [
-        { "role": "string", "company": "string", "improved_bullets": [] }
-      ]
-    },
     "meta": {
       "experience_level": "fresher|junior|mid|senior|lead"
     }
@@ -122,21 +93,9 @@ ALWAYS respond with valid JSON matching this structure (include ALL fields even 
  * @param {string} mode    — 'full' | 'ats_only' | 'skill_gap' | 'rewrite'
  * @returns {Promise<object>} parsed analysis data
  */
-export async function analyzeResume(file, jobDesc = '', mode = 'full') {
-  // 1. Read file content
-  let resumeText = ''
-  const ext = file.name.split('.').pop().toLowerCase()
-
-  if (ext === 'pdf' || ext === 'docx' || ext === 'doc') {
-    const base64 = await readFileAsBase64(file)
-    resumeText = `[Base64 encoded ${ext.toUpperCase()} file — filename: ${file.name}]\n${base64}`
-  } else {
-    resumeText = await readFileAsText(file)
-  }
-
-  if (!resumeText || resumeText.trim().length < 20) {
-    throw new Error('Could not extract text from your resume. Please try a .txt or .docx file.')
-  }
+export async function analyzeResume(file, jobDesc = '', mode = 'full', analyze = callEdgeFunction) {
+  const resumeText = await readCV(file)
+  if (mode === 'rewrite') return { ...generateLocalAnalysis(resumeText, jobDesc), sourceText:resumeText }
 
   // 2. Build messages array for OpenAI
   const systemPrompt = buildSystemPrompt(mode)
@@ -151,13 +110,14 @@ export async function analyzeResume(file, jobDesc = '', mode = 'full') {
 
   // 3. Call Edge Function with timeout
   try {
-    const result = await callEdgeFunction(messages)
-    return result
+    const result = await analyze(messages)
+    const { rewritten_bullets, ...analysis } = result
+    return { ...analysis, sourceText:resumeText }
   } catch (edgeErr) {
     console.warn('[smartmatch.api] Edge function failed:', edgeErr.message)
     console.warn('[smartmatch.api] Falling back to local analysis from resume text...')
     // Fallback: generate results locally from the resume text
-    return generateLocalAnalysis(resumeText, jobDesc, file.name)
+    return { ...generateLocalAnalysis(resumeText, jobDesc), sourceText:resumeText }
   }
 }
 
@@ -167,7 +127,8 @@ async function callEdgeFunction(messages) {
   const timeout = setTimeout(() => controller.abort(), 25000)
 
   try {
-    const { data, error } = await supabase.functions.invoke('analyze-resume', {
+    const { data, error } = await (await client()).functions.invoke('analyze-resume', {
+      signal: controller.signal,
       body: { messages, max_tokens: 3500, temperature: 0.15 },
     })
 
@@ -189,7 +150,7 @@ async function callEdgeFunction(messages) {
 }
 
 /** Extract basic info from resume text and generate local analysis */
-function generateLocalAnalysis(text, jobDesc, fileName) {
+function generateLocalAnalysis(text, jobDesc) {
   // Extract name (first non-empty line that looks like a name)
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean)
   const nameLine = lines[0] || 'Candidate'
@@ -212,10 +173,14 @@ function generateLocalAnalysis(text, jobDesc, fileName) {
   }
 
   const detected = {}
+  const mentions = (source, skill) => {
+    const escaped = skill.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp('(?:^|[^a-z0-9])' + escaped + '(?![a-z0-9])').test(source)
+  }
   const textLower = text.toLowerCase()
   let totalSkills = 0
   for (const [cat, keywords] of Object.entries(skillKeywords)) {
-    detected[cat] = keywords.filter(k => textLower.includes(k.toLowerCase()))
+    detected[cat] = keywords.filter(k => mentions(textLower, k))
     totalSkills += detected[cat].length
   }
 
@@ -239,17 +204,15 @@ function generateLocalAnalysis(text, jobDesc, fileName) {
   // Job match (if JD provided)
   const hasJd = Boolean(jobDesc && jobDesc.trim())
   const jdLower = (jobDesc || '').toLowerCase()
-  const matchedSkills = hasJd ? Object.values(detected).flat().filter(s => jdLower.includes(s.toLowerCase())) : []
-  const missingSkills = hasJd ? ['Docker','Kubernetes','AWS','CI/CD','Testing'].filter(s => jdLower.includes(s.toLowerCase()) && !textLower.includes(s.toLowerCase())).slice(0, 5) : []
+  const requested = hasJd ? Object.values(skillKeywords).flat().filter(s => mentions(jdLower, s)) : []
+  const matchedSkills = requested.filter(s => mentions(textLower, s))
+  const missingSkills = requested.filter(s => !mentions(textLower, s))
   const jmScore = hasJd ? Math.min(95, Math.round((matchedSkills.length / Math.max(1, matchedSkills.length + missingSkills.length)) * 100)) : 0
 
   // Determine experience level
   const expLevel = expYears >= 8 ? 'senior' : expYears >= 4 ? 'mid' : expYears >= 1 ? 'junior' : 'fresher'
 
-  // Missing critical skills
-  const criticalMissing = ['Docker','Kubernetes','AWS','CI/CD','TypeScript','GraphQL','Redis']
-    .filter(s => !textLower.includes(s.toLowerCase()))
-    .slice(0, 4)
+  const criticalMissing = missingSkills
 
   return {
     parsed: {
@@ -265,7 +228,6 @@ function generateLocalAnalysis(text, jobDesc, fileName) {
       score: atsScore,
       grade: atsGrade,
       verdict: atsScore >= 75 ? 'Strong Resume ✨' : atsScore >= 55 ? 'Good — Room for Improvement' : atsScore >= 40 ? 'Needs Work' : 'Major Improvement Needed',
-      percentile: `Top ${Math.max(5, 100 - atsScore)}% among Indian tech resumes`,
       breakdown: {
         skills:       { raw_score: skillScore,    missing_critical: criticalMissing },
         experience:   { raw_score: expScore },
@@ -278,7 +240,6 @@ function generateLocalAnalysis(text, jobDesc, fileName) {
       enabled: hasJd,
       score: jmScore,
       verdict: !hasJd ? 'No JD provided' : jmScore >= 75 ? 'Strong Match' : jmScore >= 50 ? 'Moderate Match' : 'Weak Match',
-      apply_recommended: jmScore >= 60,
       breakdown: { skills: jmScore, experience: Math.min(100, expYears * 18), education: eduScore, keywords: keywordScore },
       required_matched: matchedSkills.slice(0, 10),
       required_missing: missingSkills,
@@ -291,66 +252,14 @@ function generateLocalAnalysis(text, jobDesc, fileName) {
       detected.frontend.length > 0 && `Frontend skills: ${detected.frontend.join(', ')}`,
       detected.backend.length > 0 && `Backend skills: ${detected.backend.join(', ')}`,
     ].filter(Boolean),
-    weaknesses: [
-      ...criticalMissing.slice(0, 2).map(s => ({
-        severity: 'critical',
-        title: `Add ${s} to your resume`,
-        description: `${s} is a high-demand skill in the current job market. Even basic exposure should be mentioned.`,
-        score_boost: 5,
-        before: '',
-        after: `Add "${s}" to your skills section with relevant context`,
-      })),
-      {
-        severity: 'high',
-        title: 'Quantify your achievements',
-        description: 'Add metrics and numbers to your bullet points (e.g., "Improved load time by 40%").',
-        score_boost: 8,
-        before: 'Worked on improving application performance',
-        after: 'Optimized application performance, reducing load time by 40% and improving Lighthouse score from 62 to 94',
-      },
-      {
-        severity: 'medium',
-        title: 'Add a professional summary',
-        description: 'A 2-3 line summary at the top helps recruiters quickly understand your profile.',
-        score_boost: 4,
-        before: '',
-        after: '',
-      },
-    ],
-    top_actions: [
-      { action: 'Add missing high-value skills to skills section', score_boost: 8, time_estimate: '10 min' },
-      { action: 'Quantify 3-5 bullet points with metrics', score_boost: 10, time_estimate: '20 min' },
-      { action: 'Add a professional summary section', score_boost: 5, time_estimate: '15 min' },
-      { action: 'Include links to GitHub/LinkedIn/Portfolio', score_boost: 4, time_estimate: '5 min' },
-      { action: 'Use stronger action verbs (Built, Led, Optimized)', score_boost: 3, time_estimate: '15 min' },
-    ],
-    salary: {
-      current_band: expLevel === 'fresher' ? '₹3-6 LPA' : expLevel === 'junior' ? '₹6-12 LPA' : expLevel === 'mid' ? '₹12-22 LPA' : '₹22-40 LPA',
-      after_rewrite: expLevel === 'fresher' ? '₹5-8 LPA' : expLevel === 'junior' ? '₹8-15 LPA' : expLevel === 'mid' ? '₹15-28 LPA' : '₹28-50 LPA',
-      after_3months: expLevel === 'fresher' ? '₹6-10 LPA' : expLevel === 'junior' ? '₹10-18 LPA' : expLevel === 'mid' ? '₹18-32 LPA' : '₹32-55 LPA',
-      after_6months: expLevel === 'fresher' ? '₹8-14 LPA' : expLevel === 'junior' ? '₹14-24 LPA' : expLevel === 'mid' ? '₹24-40 LPA' : '₹40-65 LPA',
-    },
-    skill_roadmap: [
-      { phase: 'Phase 1', duration: '1-2 weeks', skills: criticalMissing.slice(0, 2), milestone: 'Add to resume with small projects', salary_unlocked: '+₹1-2 LPA' },
-      { phase: 'Phase 2', duration: '1-2 months', skills: ['System Design', 'Testing', 'Performance'], milestone: 'Build portfolio projects', salary_unlocked: '+₹2-5 LPA' },
-      { phase: 'Phase 3', duration: '3-6 months', skills: ['Cloud Architecture', 'Leadership', 'Open Source'], milestone: 'Senior-level readiness', salary_unlocked: '+₹5-10 LPA' },
-    ],
-    rewritten_bullets: {
-      summary: `Results-driven ${expLevel}-level developer with ${expYears}+ years of experience building scalable web applications using ${Object.values(detected).flat().slice(0, 5).join(', ')}. Passionate about clean code, performance optimization, and delivering impactful user experiences.`,
-      experience_improvements: [
-        {
-          role: 'Software Developer',
-          company: 'Current/Recent',
-          improved_bullets: [
-            'Architected and delivered production-grade web applications serving 10K+ users, leveraging React and Node.js for a responsive, scalable frontend-backend stack',
-            'Reduced page load time by 35% through code splitting, lazy loading, and image optimization techniques',
-            'Implemented RESTful APIs with proper authentication, input validation, and error handling, maintaining 99.9% uptime',
-            'Collaborated cross-functionally with design and product teams to ship 12+ features per quarter using Agile methodology',
-          ],
-        },
-      ],
-    },
-    meta: { experience_level: expLevel },
+    weaknesses: criticalMissing.map(skill => ({
+      title: 'Check the listed skill: ' + skill,
+      description: 'Only include it if you have used it and can describe your experience.',
+      severity: 'medium'
+    })),
+    top_actions: [],
+    skill_roadmap: [],
+    meta: { experience_level: expLevel, local:true },
   }
 }
 
@@ -361,7 +270,7 @@ function generateLocalAnalysis(text, jobDesc, fileName) {
  */
 export async function getHistory(userId) {
   if (!userId) return []
-  const { data, error } = await supabase
+  const { data, error } = await (await client())
     .from('smartmatch_results')
     .select('id, created_at, ats_score, match_count')
     .eq('user_id', userId)
@@ -377,7 +286,7 @@ export async function getHistory(userId) {
  * @returns {Promise<object>}
  */
 export async function getAnalysis(id) {
-  const { data, error } = await supabase
+  const { data, error } = await (await client())
     .from('smartmatch_results')
     .select('*')
     .eq('id', id)

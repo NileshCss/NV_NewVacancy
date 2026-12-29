@@ -12,15 +12,31 @@ const softAuth = async (req, res, next) => {
   try {
     const { data: { user } } = await supabaseRegular.auth.getUser(token);
     if (user) {
-      const { data: profile } = await supabaseAdmin.from('profiles').select('*').eq('id', user.id).single();
+      const { data: profile } = await supabaseAdmin.from('profiles').select('id, email, role, is_blocked').eq('id', user.id).single();
+      if (profile?.is_blocked) {
+        return res.status(403).json({ success: false, error: 'Account suspended', code: 'ACCOUNT_BLOCKED' });
+      }
       req.user = { id: user.id, email: user.email, role: getEffectiveRole(profile, user.email) };
     }
   } catch (err) {}
   next();
 };
 
+const path = require('path');
 const multer = require('multer');
-const upload = multer({ storage: multer.memoryStorage() });
+const ALLOWED_IMPORT_EXTS = new Set(['.csv', '.xlsx', '.xls', '.pdf']);
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10 MB cap
+    files: 1,
+  },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (ALLOWED_IMPORT_EXTS.has(ext)) return cb(null, true);
+    cb(new Error(`Unsupported import file type: ${ext}. Allowed: .csv, .xlsx, .xls, .pdf`));
+  },
+});
 
 // Public/Admin list & view
 router.get('/', softAuth, questionsController.listQuestions);

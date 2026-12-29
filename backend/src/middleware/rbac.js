@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 
 // ── Service-role client ────────────────────────────────────────────────────────
@@ -17,7 +18,18 @@ const supabaseRegular = createClient(
 // ─────────────────────────────────────────────────────────────────────────────
 // IMMUTABLE CONSTANTS — never derive from DB, always from this file
 // ─────────────────────────────────────────────────────────────────────────────
-const SUPER_ADMIN_EMAIL = 'rajputnileshsingh3@gmail.com';
+const SUPER_ADMIN_EMAIL = (process.env.SUPER_ADMIN_EMAIL || 'rajputnileshsingh3@gmail.com').trim();
+
+/**
+ * Constant-time token comparison to prevent timing side-channels.
+ */
+function safeTokenEquals(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 /**
  * Role hierarchy — higher index = more power.
@@ -63,7 +75,8 @@ const getClientForRequest = (req) => {
       }
     });
   }
-  return supabaseAdmin;
+  // Security: NEVER fall back to supabaseAdmin (service_role) for unauthenticated requests
+  return supabaseRegular;
 };
 
 async function attachUser(req, res, next) {
@@ -83,6 +96,7 @@ async function attachUser(req, res, next) {
 
     // Fetch profile (try service-role first, fall back to user-authenticated token client)
     let profile = null;
+    let profileFetchFailed = false;
     try {
       const { data, error: profileErr } = await supabaseAdmin
         .from('profiles')
@@ -96,20 +110,27 @@ async function attachUser(req, res, next) {
             auth: { persistSession: false, autoRefreshToken: false },
             global: { headers: { Authorization: `Bearer ${token}` } }
           });
-          const { data: fallbackProfile } = await reqClient
+          const { data: fallbackProfile, error: fbErr } = await reqClient
             .from('profiles')
             .select('id, email, role, full_name, is_blocked')
             .eq('id', user.id)
             .single();
+          if (fbErr && fbErr.code !== 'PGRST116') profileFetchFailed = true;
           profile = fallbackProfile;
-        } else {
-          throw profileErr;
+        } else if (profileErr.code !== 'PGRST116') {
+          profileFetchFailed = true;
         }
       } else {
         profile = data;
       }
     } catch (fetchErr) {
+      profileFetchFailed = true;
       console.warn('[RBAC] profile fetch error:', fetchErr.message);
+    }
+
+    // Fail closed if profile verification failed so suspended accounts cannot bypass is_blocked
+    if (profileFetchFailed) {
+      return res.status(503).json({ success: false, error: 'Unable to verify account status. Please retry.', code: 'AUTH_UNAVAILABLE' });
     }
 
     if (profile?.is_blocked) {
@@ -168,9 +189,9 @@ const requireServiceOrSuperAdmin = async (req, res, next) => {
     return res.status(401).json({ success: false, error: 'Authorization header missing', code: 'AUTH_REQUIRED' });
   }
 
-  // (b) Static service token check first — fast path for GitHub Actions
+  // (b) Static service token check first — constant-time comparison for GitHub Actions
   const serviceToken = process.env.BACKEND_SERVICE_TOKEN;
-  if (serviceToken && token === serviceToken) {
+  if (serviceToken && safeTokenEquals(token, serviceToken)) {
     req.user = { id: 'service', email: 'github-actions@service', role: 'super_admin', isSuperAdmin: true };
     return next();
   }

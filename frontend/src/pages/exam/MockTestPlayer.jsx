@@ -394,7 +394,7 @@ export default function MockTestPlayer() {
           <h1 className="text-lg font-bold text-[var(--text-primary)] line-clamp-1">{test?.name}</h1>
           {tabSwitches > 0 && (
             <span className="text-[10px] text-red-400 font-bold flex items-center gap-1 mt-0.5">
-              ⚠️ Anti-Cheat Warning: {tabSwitches}/5 Violations
+               Anti-Cheat Warning: {tabSwitches}/5 Violations
             </span>
           )}
         </div>

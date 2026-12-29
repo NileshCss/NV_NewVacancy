@@ -1,4 +1,5 @@
 import React from 'react'
+import { Bookmark, Building2, MapPin, Users, CalendarDays, GraduationCap, FileText } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { daysLeft, fmtDate, timeAgo } from '../utils/helpers'
@@ -24,7 +25,7 @@ export default function JobCard({ job, onApplyClick }) {
     mutationFn: () => toggleSavedJob(user?.id, job.id),
     onSuccess: (isNowSaved) => {
       queryClient.invalidateQueries({ queryKey: ['saved_jobs', user?.id] })
-      toast(isNowSaved ? 'Job saved! 🔖' : 'Removed from saved', 'success')
+      toast(isNowSaved ? 'Job saved' : 'Removed from saved', 'success')
     },
     onError: () => toast('Failed to save job', 'error'),
   })
@@ -38,35 +39,35 @@ export default function JobCard({ job, onApplyClick }) {
   return (
     <div className="job-card anim-up" 
          style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}
-         onClick={() => onApplyClick?.(job, isSaved)}
     >
 
-      {/* Featured badge */}
-      {job.is_featured && (
-        <div className="job-featured-badge">Featured</div>
-      )}
-
-      {/* ── HEADER: category + save ── */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem', marginBottom: '.3rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap' }}>
+      {/* ── HEADER: category, featured badge, deadline + save ── */}
+      <div className="job-card-header">
+        <div className="job-card-badges">
           <span className={`job-cat-tag ${job.category}`}>
             <span className="job-cat-dot" />
             {job.category === 'govt' ? 'Govt Job' : 'Private Job'}
           </span>
-          {dl !== null && dl <= 7 && dl > 0 && (
-            <span className="deadline-warn" style={{ color: 'var(--red)' }}>⚡{dl}d left!</span>
+          {job.is_featured && (
+            <span className="job-featured-badge">Featured</span>
           )}
-          {dl !== null && dl <= 0 && (
-            <span style={{ fontSize: '.7rem', color: 'var(--text-muted)', fontWeight: 700 }}>Expired</span>
+          {dl !== null && dl <= 7 && dl > 0 && (
+            <span className="deadline-warn" style={{ color: 'var(--red)' }}>{dl} days left</span>
+          )}
+          {dl === 0 && <span>Closes today</span>}
+          {dl !== null && dl < 0 && (
+            <span style={{ fontSize: '.875rem', color: 'var(--text-muted)', fontWeight: 700 }}>Expired</span>
           )}
         </div>
         <button
+          type="button"
           className={`job-save-btn ${isSaved ? 'saved' : ''}`}
-          onClick={handleSave}
-          title={isSaved ? 'Remove saved' : 'Save job'}
-          style={{ flexShrink: 0 }}
+          disabled={mutation.isPending} onClick={handleSave}
+          title={isSaved ? 'Remove from saved jobs' : 'Save job'}
+          aria-label={isSaved ? 'Remove from saved jobs' : 'Save job'}
+          aria-pressed={isSaved}
         >
-          {isSaved ? '🔖' : '🔗'}
+          <Bookmark size={17} strokeWidth={2} fill={isSaved ? 'currentColor' : 'none'} />
         </button>
       </div>
 
@@ -74,11 +75,11 @@ export default function JobCard({ job, onApplyClick }) {
       <div className="job-card-body">
 
         {/* Title — always 2-line clamped, min-height reserved */}
-        <div className="job-title" style={{ color: 'var(--text-primary)' }}>{job.title}</div>
+        <div className="job-title" style={{ color: 'var(--text-primary)' }} title={job.title}>{job.title}</div>
 
         {/* Organisation */}
-        <div className="job-org" style={{ color: 'var(--text-secondary)' }}>
-          <span>🏢</span>
+        <div className="job-org" style={{ color: 'var(--text-secondary)' }} title={[job.organization, job.department].filter(Boolean).join(' • ')}>
+          <Building2 size={17} aria-hidden="true"/>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{job.organization}</span>
           {job.department && (
             <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>• {job.department}</span>
@@ -88,30 +89,30 @@ export default function JobCard({ job, onApplyClick }) {
         {/* Meta grid — location, posts, date, qualification */}
         <div className="job-meta">
           {(job.state || job.location) && (
-            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }}>
-              <span>📍</span><span>{job.state || job.location}</span>
+            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }} title={job.state || job.location}>
+              <MapPin size={16} aria-hidden="true"/><span>{job.state || job.location}</span>
             </div>
           )}
           {job.vacancies && (
-            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }}>
-              <span>👥</span><span>{job.vacancies.toLocaleString()} posts</span>
+            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }} title={`${job.vacancies.toLocaleString()} ${Number(job.vacancies) === 1 ? 'post' : 'posts'}`}>
+              <Users size={16} aria-hidden="true"/><span>{job.vacancies.toLocaleString()} {Number(job.vacancies) === 1 ? 'post' : 'posts'}</span>
             </div>
           )}
           {job.last_date && (
-            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }}>
-              <span>📅</span><span>Last: {fmtDate(job.last_date)}</span>
+            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }} title={`Last date: ${fmtDate(job.last_date)}`}>
+              <CalendarDays size={16} aria-hidden="true"/><span>Last: {fmtDate(job.last_date)}</span>
             </div>
           )}
           {job.qualification && (
-            <div className="job-meta-item" style={{ color: 'var(--text-muted)' }}>
-              <span>🎓</span><span>{job.qualification}</span>
+            <div className="job-meta-item job-meta-qual" style={{ color: 'var(--text-muted)' }} title={job.qualification}>
+              <GraduationCap size={16} aria-hidden="true"/><span>{job.qualification}</span>
             </div>
           )}
         </div>
 
         {/* Salary */}
         {job.salary_range && (
-          <div className="job-salary" style={{ color: 'var(--green)' }}>💰 {job.salary_range}</div>
+          <div className="job-salary" style={{ color: 'var(--green)' }}>{job.salary_range}</div>
         )}
 
         {/* Tags */}
@@ -137,19 +138,19 @@ export default function JobCard({ job, onApplyClick }) {
               onApplyClick?.(job, isSaved)
             }}
           >
-            Apply Now <span>↗</span>
+            View details
           </button>
           {job.notification_url && (
             <button
               className="job-notif-btn"
-              title="View notification"
+              aria-label="Open notification in a new tab" title="View notification"
               onClick={(e) => {
                 e.stopPropagation()
                 window.open(job.notification_url, '_blank')
               }}
               style={{ background: 'var(--bg-input)', color: 'var(--text-primary)' }}
             >
-              📄
+              <FileText size={18} aria-hidden="true"/>
             </button>
           )}
         </div>

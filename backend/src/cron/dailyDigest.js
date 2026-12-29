@@ -15,16 +15,21 @@ const supabase = createClient(
   { auth: { persistSession: false } }
 );
 
+const { getTodayIST } = require('./expireJobs');
+
 async function runDailyDigest() {
   console.log('[DailyDigest] 📢 Preparing daily digest...');
 
   try {
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const todayIST = getTodayIST();
 
     const { data: jobs, error } = await supabase
       .from('jobs')
       .select('id, title, organization, location, salary_range, category, apply_url, slug')
       .eq('status', 'published')
+      .eq('is_active', true)
+      .or(`last_date.is.null,last_date.gte.${todayIST}`)
       .gte('posted_at', since)
       .order('posted_at', { ascending: false })
       .limit(20);
@@ -72,12 +77,14 @@ async function runDailyDigest() {
     }
 
     // ── Log to notifications table ───────────────────────────────────────────
-    await supabase.from('notifications').insert({
-      type:      'telegram',
-      recipient: process.env.TELEGRAM_CHANNEL_ID || 'digest',
-      status:    'sent',
-      sent_at:   new Date().toISOString(),
-    }).catch(() => {});
+    try {
+      await supabase.from('notifications').insert({
+        type:      'telegram',
+        recipient: process.env.TELEGRAM_CHANNEL_ID || 'digest',
+        status:    'sent',
+        sent_at:   new Date().toISOString(),
+      });
+    } catch {}
 
     console.log(`[DailyDigest] ✅ Digest sent for ${jobs.length} jobs`);
 
@@ -87,17 +94,18 @@ async function runDailyDigest() {
 }
 
 function startDailyDigestCron() {
-  // 8:00 AM IST = 2:30 UTC
-  const schedule = process.env.DAILY_DIGEST_CRON || '30 2 * * *';
+  // 8:00 AM IST (node-cron interprets fields in Asia/Kolkata directly)
+  const schedule = process.env.DAILY_DIGEST_CRON || '0 8 * * *';
 
-  cron.schedule(schedule, () => {
+  const task = cron.schedule(schedule, () => {
     console.log('[DailyDigest] ⏰ Cron triggered');
     runDailyDigest().catch(err =>
       console.error('[DailyDigest] Unhandled error:', err.message)
     );
   }, { timezone: 'Asia/Kolkata' });
 
-  console.log(`[DailyDigest] Scheduled: "${schedule}" (IST)`);
+  console.log(`[DailyDigest] Scheduled: "${schedule}" (Asia/Kolkata)`);
+  return task;
 }
 
 module.exports = { startDailyDigestCron, runDailyDigest };

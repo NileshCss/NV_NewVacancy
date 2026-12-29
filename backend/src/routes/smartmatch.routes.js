@@ -14,9 +14,9 @@ const { analysisRateLimit }  = require('../middleware/rateLimit');
  */
 router.post(
   '/analyze',
-  handleUpload,
   authenticate,
   analysisRateLimit,
+  handleUpload,
   async (req, res) => {
     const startTime = Date.now();
     try {
@@ -45,10 +45,9 @@ router.post(
         mode
       );
 
-      // Debug: log key extraction details to diagnose date-parse issues
+      // Log non-PII metrics only (no original filename)
       console.log(
-        `[SmartMatch][PDF] File: ${file.originalname} | ` +
-        `Size: ${file.size}B | Role: ${result.detected_role} | ` +
+        `[SmartMatch][PDF] Size: ${file.size}B | Role: ${result.detected_role} | ` +
         `Score: ${result.ats?.score} | ExpRaw: ${result.ats?.breakdown?.experience?.raw || result.ats?.breakdown?.experience?.raw_score || 0} | ` +
         `TechMonths: ${result.ats?.breakdown?.experience?.total_tech_months || 0} | ` +
         `SkillsFound: ${Object.values(result.found_skills || {}).flat().length}`

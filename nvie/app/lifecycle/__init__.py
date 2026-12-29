@@ -1,0 +1,1 @@
+"""Never-delete lifecycle transitions."""

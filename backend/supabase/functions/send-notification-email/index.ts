@@ -23,6 +23,32 @@ serve(async (req) => {
       })
     }
 
+    // Require valid authenticated admin/service caller to prevent open email relay
+    const authHeader = req.headers.get("Authorization") || ""
+    const bearer = authHeader.replace(/^Bearer\s+/i, "").trim()
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+    if (!bearer) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+    if (!serviceRoleKey || bearer !== serviceRoleKey) {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")
+      const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")
+      const userRes = supabaseUrl && supabaseAnonKey
+        ? await fetch(`${supabaseUrl}/auth/v1/user`, {
+            headers: { Authorization: `Bearer ${bearer}`, apikey: supabaseAnonKey },
+          })
+        : null
+      if (!userRes || !userRes.ok) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        })
+      }
+    }
+
     const { userId, jobId, userEmail, userName, jobTitle, organization } = await req.json()
 
     // Validate required fields

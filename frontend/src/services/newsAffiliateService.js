@@ -39,8 +39,25 @@ export const fetchNews = async (filters = {}) => {
   }
 
   const { data, error } = await query
-  if (error) throw dbError(error)
-  return data ?? []
+  if (!error) return data ?? []
+
+  // Fallback to legacy `news` table if `news_v2` is unavailable
+  const isMissingTable = error.code === '42P01' || error.code === 'PGRST205' || /news_v2/i.test(error.message || '')
+  if (isMissingTable) {
+    let legacy = supabase.from('news').select('*').order('created_at', { ascending: false })
+    if (filters.category) legacy = legacy.eq('category', filters.category)
+    if (filters.search) legacy = legacy.ilike('title', `%${filters.search}%`)
+    const { data: legacyData, error: legacyErr } = await legacy
+    if (legacyErr) throw dbError(legacyErr)
+    return (legacyData ?? []).map(item => ({
+      ...item,
+      excerpt: item.excerpt || item.summary || '',
+      content: item.content || item.summary || '',
+      status: item.status || (item.is_active === false ? 'draft' : 'published'),
+    }))
+  }
+
+  throw dbError(error)
 }
 
 export const getNewsById = async (id) => {
@@ -141,8 +158,25 @@ export const fetchAffiliates = async (filters = {}) => {
   }
 
   const { data, error } = await query
-  if (error) throw dbError(error)
-  return data ?? []
+  if (!error) return data ?? []
+
+  // Fallback to legacy `affiliates` table if `affiliates_v2` is unavailable
+  const isMissingTable = error.code === '42P01' || error.code === 'PGRST205' || /affiliates_v2/i.test(error.message || '')
+  if (isMissingTable) {
+    let legacy = supabase.from('affiliates').select('*').order('created_at', { ascending: false })
+    if (filters.search) legacy = legacy.ilike('name', `%${filters.search}%`)
+    const { data: legacyData, error: legacyErr } = await legacy
+    if (legacyErr) throw dbError(legacyErr)
+    return (legacyData ?? []).map(item => ({
+      ...item,
+      url: item.url || item.redirect_url || '',
+      platform: item.platform || item.category || 'Other',
+      clicks: item.clicks ?? item.click_count ?? 0,
+      status: item.status || (item.is_active === false ? 'inactive' : 'active'),
+    }))
+  }
+
+  throw dbError(error)
 }
 
 export const getAffiliateById = async (id) => {

@@ -9,6 +9,10 @@
 const supabase = require('../config/supabase');
 const { businessDate } = require('../utils/jobVisibility');
 
+function getTodayIST() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
 /**
  * Get similar/related jobs for a given job.
  *
@@ -23,6 +27,8 @@ async function getSimilarJobs(job, limit = 6) {
     // Strategy: score by (skills overlap × 3) + (same category × 2) + (same location × 1)
     // Implemented as a series of queries combined client-side for simplicity
 
+    const todayIST = getTodayIST();
+    const activeDeadlineFilter = `last_date.is.null,last_date.gte.${todayIST}`;
     const queries = [];
 
     // 1. Same category + at least one overlapping skill
@@ -106,6 +112,7 @@ async function getSimilarJobs(job, limit = 6) {
  */
 async function getTrendingJobs(limit = 8) {
   try {
+    const todayIST = getTodayIST();
     const { data, error } = await supabase
       .from('jobs')
       .select('id, title, organization, location, salary_range, category, slug, view_count, posted_at')

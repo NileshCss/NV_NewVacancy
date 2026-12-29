@@ -1,0 +1,16 @@
+[
+  {
+    "id": "lev-us-001",
+    "text": "Senior Backend Engineer",
+    "hostedUrl": "https://jobs.lever.co/exampleus/lev-us-001",
+    "applyUrl": "https://jobs.lever.co/exampleus/lev-us-001/apply",
+    "workplaceType": "remote",
+    "createdAt": 1798365600000,
+    "categories": {
+      "team": "Core Infrastructure",
+      "location": "Remote, United States",
+      "commitment": "Full-time"
+    },
+    "descriptionPlain": "5+ years of experience with TypeScript, Golang, Kubernetes, PostgreSQL, and AWS. Compensation: $145,000 - $175,000 per year."
+  }
+]

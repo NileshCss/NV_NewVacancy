@@ -6,18 +6,21 @@ import toast from 'react-hot-toast'
 export default function ExamCategoriesManager() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCat, setEditingCat] = useState(null)
-  
-  const [formData, setFormData] = useState({ name: '', slug: '', icon: '', display_order: 0 })
+
+  const [formData, setFormData] = useState({ name: '', slug: '', display_order: 0 })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const loadData = async () => {
     try {
       setLoading(true)
+      setLoadError(null)
       const data = await fetchExamCategories()
-      setCategories(data)
+      setCategories(Array.isArray(data) ? data : [])
     } catch (err) {
+      setLoadError(err?.message || 'Failed to load exam categories.')
       toast.error('Failed to load categories')
     } finally {
       setLoading(false)
@@ -31,7 +34,7 @@ export default function ExamCategoriesManager() {
     if (cat) {
       setFormData({ name: cat.name, slug: cat.slug, icon: cat.icon || '', display_order: cat.display_order || 0 })
     } else {
-      setFormData({ name: '', slug: '', icon: '', display_order: categories.length })
+      setFormData({ name: '', slug: '', display_order: categories.length })
     }
     setIsModalOpen(true)
   }
@@ -73,7 +76,25 @@ export default function ExamCategoriesManager() {
     }
   }
 
-  if (loading) return <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-gray-500" /></div>
+  if (loading) {
+    return (
+      <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+        <Loader2 className="animate-spin text-orange-500" size={22} />
+        <span>Loading exam categories...</span>
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div className="p-8 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl text-center space-y-3">
+        <div className="text-sm text-red-500 font-semibold">Warning {loadError}</div>
+        <button type="button" onClick={loadData} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
+          ↻ Retry
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -87,8 +108,8 @@ export default function ExamCategoriesManager() {
         </button>
       </div>
 
-      <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-hidden">
-        <table className="w-full text-left border-collapse">
+      <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-x-auto">
+        <table className="w-full min-w-[540px] text-left border-collapse">
           <thead>
             <tr className="bg-[var(--bg-surface)] border-b border-[var(--border)] text-[var(--text-muted)] text-sm">
               <th className="p-4 font-semibold">Order</th>
@@ -133,27 +154,27 @@ export default function ExamCategoriesManager() {
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Name</label>
-                <input required type="text" className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--text-primary)]" 
-                       value={formData.name} onChange={e => {
-                         const name = e.target.value
-                         setFormData({ ...formData, name, slug: !editingCat ? name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : formData.slug })
-                       }} />
+                <input required type="text" className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--text-primary)]"
+                  value={formData.name} onChange={e => {
+                    const name = e.target.value
+                    setFormData({ ...formData, name, slug: !editingCat ? name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : formData.slug })
+                  }} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Slug</label>
-                <input required type="text" className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--text-primary)]" 
-                       value={formData.slug} onChange={e => setFormData({ ...formData, slug: e.target.value })} />
+                <input required type="text" className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--text-primary)]"
+                  value={formData.slug} onChange={e => setFormData({ ...formData, slug: e.target.value })} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Icon (Emoji)</label>
-                  <input type="text" className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--text-primary)]" 
-                         value={formData.icon} onChange={e => setFormData({ ...formData, icon: e.target.value })} />
+                  <input type="text" className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--text-primary)]"
+                    value={formData.icon} onChange={e => setFormData({ ...formData, icon: e.target.value })} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Display Order</label>
-                  <input type="number" className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--text-primary)]" 
-                         value={formData.display_order} onChange={e => setFormData({ ...formData, display_order: parseInt(e.target.value)||0 })} />
+                  <input type="number" className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--text-primary)]"
+                    value={formData.display_order} onChange={e => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })} />
                 </div>
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border)]">

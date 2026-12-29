@@ -25,10 +25,28 @@ serve(async (req: Request) => {
   const jsonHeaders = { ...corsHeaders, 'Content-Type': 'application/json' }
 
   try {
-    // ── Auth check (optional — allow anonymous resume analysis) ─
-    const authHeader = req.headers.get('Authorization')
-    if (!authHeader) {
-      console.warn('[analyze-resume] No Authorization header — proceeding anyway')
+    // ── Auth check (required — prevents unauthenticated OpenAI billing abuse) ─
+    const authHeader = req.headers.get('Authorization') || ''
+    const bearer = authHeader.replace(/^Bearer\s+/i, '').trim()
+    if (!bearer) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication required' }),
+        { status: 401, headers: jsonHeaders }
+      )
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+    if (supabaseUrl && supabaseAnonKey) {
+      const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        headers: { Authorization: `Bearer ${bearer}`, apikey: supabaseAnonKey },
+      })
+      if (!userRes.ok) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid or expired authentication token' }),
+          { status: 401, headers: jsonHeaders }
+        )
+      }
     }
 
     // ── Parse request body ────────────────────────────────────

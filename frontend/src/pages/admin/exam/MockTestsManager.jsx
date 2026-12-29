@@ -10,9 +10,9 @@ import toast from 'react-hot-toast'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 const STATUS_COLORS = {
-  draft:     { bg: 'bg-gray-100 dark:bg-gray-800',   text: 'text-gray-600 dark:text-gray-300' },
+  draft: { bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-gray-600 dark:text-gray-300' },
   published: { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-700 dark:text-green-300' },
-  expired:   { bg: 'bg-red-100 dark:bg-red-900/30',  text: 'text-red-700 dark:text-red-300' },
+  expired: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-700 dark:text-red-300' },
 }
 const fmtDate = (dt) => dt ? new Date(dt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 
@@ -33,7 +33,7 @@ function DraggableQuestion({ q, index, onRemove, onMoveUp, onMoveDown, total }) 
             {q.questions?.difficulty || ''}
           </span>
           {q.questions?.status === 'approved' && <span className="text-[10px] text-green-400 font-bold">✓ approved</span>}
-          {q.questions?.status !== 'approved' && q.questions?.status && <span className="text-[10px] text-red-400 font-bold">⚠ {q.questions.status}</span>}
+          {q.questions?.status !== 'approved' && q.questions?.status && <span className="text-[10px] text-red-400 font-bold">Warning {q.questions.status}</span>}
         </div>
       </div>
       <button onClick={onRemove} className="shrink-0 p-1 text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 transition">
@@ -116,12 +116,12 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
   const [publishErrors, setPublishErrors] = useState([])
 
   useEffect(() => {
-    fetchExams().then(setExams).catch(() => {})
+    fetchExams().then(setExams).catch(() => { })
   }, [])
 
   useEffect(() => {
     if (!form.exam_id) return
-    fetchSubjects(form.exam_id).then(setSubjects).catch(() => {})
+    fetchSubjects(form.exam_id).then(setSubjects).catch(() => { })
     // Only reset dependent fields when the user manually changes the exam (not during initial load)
     if (!isInitialLoad.current) {
       setForm(f => ({ ...f, subject_id: '', chapter_id: '' }))
@@ -130,7 +130,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
 
   useEffect(() => {
     if (!form.subject_id) return
-    fetchChapters(form.subject_id).then(setChapters).catch(() => {})
+    fetchChapters(form.subject_id).then(setChapters).catch(() => { })
     // Only reset chapter when user manually changes subject (not during initial load)
     if (!isInitialLoad.current) {
       setForm(f => ({ ...f, chapter_id: '' }))
@@ -218,7 +218,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
       toast.error('All visible questions are already added')
       return
     }
-    
+
     const totalNewCount = selectedQuestions.length + toAdd.length
     const targetCount = parseInt(form.total_questions) || 0
     if (targetCount > 0 && totalNewCount > targetCount) {
@@ -258,7 +258,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
   const moveQuestion = (index, direction) => {
     const newList = [...selectedQuestions]
     const swapIdx = direction === 'up' ? index - 1 : index + 1
-    ;[newList[index], newList[swapIdx]] = [newList[swapIdx], newList[index]]
+      ;[newList[index], newList[swapIdx]] = [newList[swapIdx], newList[index]]
     setSelectedQuestions(newList.map((q, i) => ({ ...q, display_order: i })))
   }
 
@@ -407,7 +407,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-bold text-[var(--text-primary)]">{testId ? '✏️ Edit Mock Test' : '➕ Create Mock Test'}</h3>
+          <h3 className="text-lg font-bold text-[var(--text-primary)]">{testId ? 'Edit Mock Test' : 'Create Mock Test'}</h3>
           <p className="text-sm text-[var(--text-muted)]">Fill in details, select questions, then save or publish.</p>
         </div>
         <button onClick={onClose} className="text-gray-500 hover:text-gray-300 transition p-2">✕ Close</button>
@@ -418,7 +418,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
         <div className="space-y-4">
           {/* Basic Info */}
           <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-            <h4 className="text-sm font-bold text-[var(--text-primary)]">📋 Basic Info</h4>
+            <h4 className="text-sm font-bold text-[var(--text-primary)]"> Basic Info</h4>
 
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Test Name *</label>
@@ -525,7 +525,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
 
           {/* Selection Mode Tabs */}
           <div className="flex border-b border-[var(--border)]">
-            {[{ id: 'manual', label: '✋ Manual' }, { id: 'random', label: '🎲 Random' }, { id: 'ai', label: '✨ AI-Assisted' }].map(tab => (
+            {[{ id: 'manual', label: 'Manual' }, { id: 'random', label: 'Random' }, { id: 'ai', label: 'AI-Assisted' }].map(tab => (
               <button key={tab.id} onClick={() => setSelectionTab(tab.id)}
                 className={`pb-2 px-4 text-sm font-semibold border-b-2 transition ${selectionTab === tab.id ? 'border-blue-500 text-blue-500' : 'border-transparent text-[var(--text-muted)]'}`}>
                 {tab.label}
@@ -594,7 +594,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
               {!searchLoading && searchResults.length === 0 && (
                 <div className="text-center py-6 text-xs text-[var(--text-muted)]">
                   {!form.exam_id
-                    ? '👆 Select an Exam above to browse approved questions'
+                    ? 'Select an Exam above to browse approved questions'
                     : searchTerm.length > 0
                       ? `No approved questions found matching "${searchTerm}". Try a different keyword.`
                       : 'No approved questions found for the selected exam/subject. Try changing the subject filter or adding questions to the bank first.'
@@ -629,7 +629,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
           {selectionTab === 'ai' && (
             <div className="space-y-3">
               <div className="bg-purple-50 dark:bg-purple-950/10 border border-purple-200 dark:border-purple-900/30 rounded-xl p-3 text-xs text-purple-700 dark:text-purple-300">
-                <strong>🤖 AI Proposes, Admin Disposes.</strong> AI will suggest questions from the approved bank. You must review and confirm before they're added. Requires Ollama to be running.
+                <strong> AI Proposes, Admin Disposes.</strong> AI will suggest questions from the approved bank. You must review and confirm before they're added. Requires Ollama to be running.
               </div>
               <textarea rows={3} className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)]"
                 value={aiContext} onChange={e => setAiContext(e.target.value)}
@@ -643,7 +643,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
               {aiSuggestions.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold text-purple-400">🤖 {aiSuggestions.length} AI Suggestions — Review before accepting</span>
+                    <span className="text-sm font-bold text-purple-400">{aiSuggestions.length} AI Suggestions — Review before accepting</span>
                     <div className="flex gap-2">
                       <button onClick={acceptAiSuggestions} className="px-3 py-1.5 bg-purple-600 text-white rounded-lg text-xs font-bold">Accept All</button>
                       <button onClick={() => setAiSuggestions([])} className="px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border)] text-[var(--text-secondary)] rounded-lg text-xs">Discard</button>
@@ -699,13 +699,13 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
         <button onClick={handleSave} disabled={saving}
           className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2">
           {saving ? <Loader2 size={14} className="animate-spin" /> : null}
-          {saving ? 'Saving...' : testId ? '💾 Save Changes' : '💾 Save Draft'}
+          {saving ? 'Saving...' : testId ? 'Save Changes' : 'Save Draft'}
         </button>
         {testId && (
           <button onClick={handlePublish} disabled={publishing}
             className="flex-1 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2">
             {publishing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-            {publishing ? 'Publishing...' : '🚀 Publish Test'}
+            {publishing ? 'Publishing...' : 'Publish Test'}
           </button>
         )}
       </div>
@@ -717,6 +717,7 @@ function MockTestBuilder({ testId, onClose, onSaved }) {
 export default function MockTestsManager() {
   const [tests, setTests] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [filters, setFilters] = useState({ exam_id: '', status: '', search: '' })
   const [exams, setExams] = useState([])
   const [builderTestId, setBuilderTestId] = useState(undefined)   // undefined = list, null = create, string = edit
@@ -724,18 +725,21 @@ export default function MockTestsManager() {
 
   const loadTests = async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       const params = {}
       if (filters.exam_id) params.exam_id = filters.exam_id
       if (filters.status) params.status = filters.status
       if (filters.search) params.search = filters.search
       const data = await fetchMockTests(params)
-      setTests(data)
-    } catch { toast.error('Failed to load mock tests') }
-    finally { setLoading(false) }
+      setTests(Array.isArray(data) ? data : [])
+    } catch (err) {
+      setLoadError(err?.message || 'Failed to load mock tests.')
+      toast.error('Failed to load mock tests')
+    } finally { setLoading(false) }
   }
 
-  useEffect(() => { fetchExams().then(setExams).catch(() => {}) }, [])
+  useEffect(() => { fetchExams().then(setExams).catch(() => { }) }, [])
   useEffect(() => { if (builderTestId === undefined) loadTests() }, [filters, builderTestId])
 
   const handleDelete = async (id, name) => {
@@ -782,7 +786,7 @@ export default function MockTestsManager() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[var(--text-primary)]">📋 Mock Tests</h2>
+          <h2 className="text-xl font-bold text-[var(--text-primary)]"> Mock Tests</h2>
           <p className="text-sm text-[var(--text-muted)]">Create, manage and publish mock tests from the approved question bank.</p>
         </div>
         <button onClick={() => setBuilderTestId(null)}
@@ -814,12 +818,22 @@ export default function MockTestsManager() {
       </div>
 
       {/* Table */}
-      <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-hidden">
+      <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-x-auto">
         {loading ? (
-          <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-gray-500" size={24} /></div>
+          <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+            <Loader2 className="animate-spin text-orange-500" size={24} />
+            <span>Loading mock tests...</span>
+          </div>
+        ) : loadError ? (
+          <div className="p-10 text-center space-y-3">
+            <div className="text-sm text-red-500 font-semibold">Warning {loadError}</div>
+            <button type="button" onClick={loadTests} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
+              ↻ Retry
+            </button>
+          </div>
         ) : tests.length === 0 ? (
           <div className="p-10 text-center">
-            <div className="text-4xl mb-3">📋</div>
+
             <div className="text-[var(--text-muted)] text-sm">No mock tests yet. Create your first one!</div>
           </div>
         ) : (

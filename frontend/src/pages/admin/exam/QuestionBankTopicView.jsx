@@ -480,7 +480,7 @@ export default function QuestionBankTopicView({
           <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl w-full max-w-xl shadow-2xl p-6 space-y-4" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center border-b border-[var(--border)] pb-3">
               <h3 className="font-bold text-base text-[var(--text-primary)]">Question Preview</h3>
-              <button onClick={() => setPreviewQuestion(null)} className="text-gray-400 hover:text-gray-200 text-sm font-bold">✕</button>
+              <button aria-label="Close" onClick={() => setPreviewQuestion(null)} className="text-gray-400 hover:text-gray-200 text-sm font-bold">×</button>
             </div>
             <div className="space-y-3 text-xs text-[var(--text-primary)]">
               <div className="font-semibold text-sm leading-relaxed">{previewQuestion.question_text}</div>
@@ -526,7 +526,7 @@ export default function QuestionBankTopicView({
                 <AlertTriangle className="text-amber-500" size={18} />
                 <span>Duplicate Question Comparison</span>
               </h3>
-              <button onClick={() => setDuplicateComparisonModal(null)} className="text-gray-400 hover:text-gray-200 font-bold">✕</button>
+              <button aria-label="Close" onClick={() => setDuplicateComparisonModal(null)} className="text-gray-400 hover:text-gray-200 font-bold">×</button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">

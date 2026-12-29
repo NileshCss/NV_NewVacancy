@@ -6,6 +6,7 @@ import HierarchyTree from './HierarchyTree'
 export default function SyllabusHierarchyPanel({ selectedTopic, onSelectTopic }) {
   const [exams, setExams] = useState([])
   const [loadingExams, setLoadingExams] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [search, setSearch] = useState('')
 
   const [subjectsMap, setSubjectsMap]   = useState({})
@@ -18,10 +19,16 @@ export default function SyllabusHierarchyPanel({ selectedTopic, onSelectTopic })
   const [expandedChapters,  setExpandedChapters]  = useState(new Set())
   const [loadingNodes,      setLoadingNodes]       = useState(new Set())
 
-  useEffect(() => {
+  const loadExams = () => {
+    setLoadingExams(true)
+    setLoadError(null)
     fetchExams()
-      .then(data => { setExams(data || []); setLoadingExams(false) })
-      .catch(() => setLoadingExams(false))
+      .then(data => { setExams(Array.isArray(data) ? data : []); setLoadingExams(false) })
+      .catch((err) => { setLoadError(err?.message || 'Failed to load syllabus hierarchy.'); setLoadingExams(false) })
+  }
+
+  useEffect(() => {
+    loadExams()
   }, [])
 
   const setNodeLoading = (id, isLoading) =>
@@ -132,6 +139,8 @@ export default function SyllabusHierarchyPanel({ selectedTopic, onSelectTopic })
         <HierarchyTree
           exams={exams}
           loadingExams={loadingExams}
+          loadError={loadError}
+          onRetry={loadExams}
           search={search}
           subjectsMap={subjectsMap}
           chaptersMap={chaptersMap}

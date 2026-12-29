@@ -61,7 +61,7 @@ async function listWalkins(req, res) {
         required_docs, dress_code, map_url, registration_url,
         jobs:job_id (
           id, title, organization, location, salary_range,
-          qualification, skills, tags, apply_url, slug, status
+          qualification, skills, tags, apply_url, slug, status, is_active, last_date
         )
       `)
       .gte('date', gte)
@@ -70,8 +70,14 @@ async function listWalkins(req, res) {
 
     if (error) throw error;
 
-    // Filter to active/published jobs only
-    const filtered = (data || []).filter(w => w.jobs?.status === 'published');
+    // Filter to active, non-expired, published jobs only
+    const todayIST = toIST(new Date());
+    const filtered = (data || []).filter((w) => {
+      const job = w.jobs;
+      if (!job || job.status !== 'published' || job.is_active === false) return false;
+      if (job.last_date && String(job.last_date).slice(0, 10) < todayIST) return false;
+      return true;
+    });
 
     res.json({ success: true, data: filtered, period, count: filtered.length });
 
@@ -113,9 +119,16 @@ async function createWalkin(req, res) {
 
 async function updateWalkin(req, res) {
   const { id } = req.params;
-  const updates = req.body;
-  delete updates.id;
-  delete updates.job_id;
+  const ALLOWED = ['venue', 'address', 'date', 'start_time', 'end_time', 'required_docs', 'dress_code', 'map_url', 'registration_url'];
+  const updates = {};
+  for (const key of ALLOWED) {
+    if (req.body && req.body[key] !== undefined) {
+      updates[key] = req.body[key];
+    }
+  }
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ success: false, error: 'No valid update fields provided' });
+  }
 
   try {
     const { data, error } = await supabaseAdmin.from('walkins').update(updates).eq('id', id).select().single();

@@ -11,6 +11,7 @@ export default function ExamsManager() {
   const [exams, setExams] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingExam, setEditingExam] = useState(null)
 
@@ -27,10 +28,12 @@ export default function ExamsManager() {
   const loadData = async () => {
     try {
       setLoading(true)
+      setLoadError(null)
       const [exData, catData] = await Promise.all([ fetchExams(), fetchExamCategories() ])
-      setExams(exData || [])
-      setCategories(catData || [])
+      setExams(Array.isArray(exData) ? exData : [])
+      setCategories(Array.isArray(catData) ? catData : [])
     } catch (err) {
+      setLoadError(err?.message || 'Failed to load exams.')
       toast.error('Failed to load exams')
     } finally {
       setLoading(false)
@@ -135,7 +138,18 @@ export default function ExamsManager() {
         count={filteredExams.length}
       />
 
+      {/* Error banner with retry */}
+      {loadError && !loading && (
+        <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-3">
+          <div className="text-sm text-red-500 font-semibold">Warning {loadError}</div>
+          <button type="button" onClick={loadData} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
+            ↻ Retry
+          </button>
+        </div>
+      )}
+
       {/* Desktop & Tablet Table */}
+      {!loadError && (
       <div className="hidden md:block">
         <ExamTable
           exams={filteredExams}
@@ -146,8 +160,10 @@ export default function ExamsManager() {
           onAddClick={() => handleOpenModal()}
         />
       </div>
+      )}
 
       {/* Mobile Stacked Cards */}
+      {!loadError && (
       <div className="md:hidden space-y-3">
         {loading ? (
           <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-12 text-center text-xs text-[var(--text-muted)] font-medium">
@@ -169,6 +185,7 @@ export default function ExamsManager() {
           ))
         )}
       </div>
+      )}
 
       {/* Create / Edit Exam Modal */}
       {isModalOpen && (

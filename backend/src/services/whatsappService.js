@@ -280,16 +280,8 @@ class WhatsAppService {
           this._currentQRPng = null;
         }
 
-        // Print to terminal (fallback for SSH access)
-        console.log('\n' + '═'.repeat(60));
-        console.log('  📱  SCAN THIS QR CODE WITH WHATSAPP ON YOUR PHONE');
-        console.log('═'.repeat(60) + '\n');
-        qrcode.generate(qr, { small: true });
-        console.log('\n' + '═'.repeat(60));
-        console.log('  ⏳  Waiting for scan… (also visible in Admin Dashboard)');
-        console.log('═'.repeat(60) + '\n');
-
-        logger.info('[WhatsApp] QR code generated');
+        // Do not print live pairing QR payload to stdout logs; admins scan via Admin Dashboard
+        logger.info('[WhatsApp] QR code generated (available in Admin Dashboard)');
         await _writeLog('qr_generated');
       }
 
@@ -360,8 +352,11 @@ class WhatsAppService {
           this._phoneNumber = digits ? `+${digits}` : null;
         } catch { this._phoneNumber = null; }
 
-        logger.info('[WhatsApp] 🚀 Connected', { phone: this._phoneNumber });
-        console.log(`\n✅  WhatsApp connected! Phone: ${this._phoneNumber || 'unknown'}\n`);
+        const maskedPhone = this._phoneNumber
+          ? `${this._phoneNumber.slice(0, 4)}****${this._phoneNumber.slice(-2)}`
+          : 'unknown';
+        logger.info('[WhatsApp] Connected', { phone: maskedPhone });
+        console.log(`\n✅  WhatsApp connected (${maskedPhone})\n`);
 
         await _writeLog('connected', { phoneNumber: this._phoneNumber });
 

@@ -1,0 +1,1 @@
+"""Meilisearch country-filtered adapter."""

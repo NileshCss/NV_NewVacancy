@@ -25,10 +25,33 @@ function fileFilter(req, file, cb) {
     cb(null, true);
   } else {
     cb(new Error(
-      `Invalid file type: ${ext}. ` +
+      `Invalid file type: ${ext || file.mimetype}. ` +
       'Allowed: .pdf, .docx, .doc, .txt'
     ));
   }
+}
+
+/**
+ * Magic-byte verification for uploaded resume buffers.
+ */
+function hasValidMagicBytes(buffer, ext) {
+  if (!buffer || buffer.length < 4) return false;
+  if (ext === '.pdf') {
+    return buffer.slice(0, 5).toString('ascii') === '%PDF-';
+  }
+  if (ext === '.docx') {
+    // ZIP archive header: PK\x03\x04
+    return buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+  }
+  if (ext === '.doc') {
+    // OLE2 Compound Document header: D0 CF 11 E0
+    return buffer[0] === 0xd0 && buffer[1] === 0xcf && buffer[2] === 0x11 && buffer[3] === 0xe0;
+  }
+  if (ext === '.txt') {
+    // Reject binary files containing NUL bytes
+    return !buffer.slice(0, Math.min(buffer.length, 1024)).includes(0x00);
+  }
+  return false;
 }
 
 /**
@@ -81,15 +104,14 @@ function handleUpload(req, res, next) {
         code:    'NO_FILE',
       });
     }
-    const buffer = req.file.buffer;
-    const ext = path.extname(req.file.originalname).toLowerCase();
-    const signatureOk = Buffer.isBuffer(buffer) && buffer.length > 0 && (
-      (ext === '.pdf' && buffer.subarray(0, 5).toString() === '%PDF-') ||
-      (ext === '.docx' && buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))) ||
-      (ext === '.doc' && buffer.subarray(0, 8).equals(Buffer.from('d0cf11e0a1b11ae1', 'hex'))) ||
-      (ext === '.txt' && !buffer.includes(0))
-    );
-    if (!signatureOk) return res.status(400).json({ success: false, error: 'File content does not match its declared type', code: 'FILE_INVALID' });
+    const ext = path.extname(req.file.originalname || '').toLowerCase();
+    if (!hasValidMagicBytes(req.file.buffer, ext)) {
+      return res.status(400).json({
+        success: false,
+        error:   'Uploaded file content does not match its file extension.',
+        code:    'FILE_SIGNATURE_INVALID',
+      });
+    }
     next();
   });
 }

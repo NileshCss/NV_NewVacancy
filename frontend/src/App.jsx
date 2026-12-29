@@ -2,8 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { useRouter } from './context/RouterContext'
 import { useAuth }   from './context/AuthContext'
 import Navbar    from './components/Navbar'
-import LiveTicker from './components/LiveTicker'
-import './styles/portal.css'
+import './portal.css'
 import Footer    from './components/Footer'
 import HomePage  from './pages/HomePage'
 import JobsPage  from './pages/JobsPage'
@@ -17,11 +16,11 @@ import AuthCallbackPage from './pages/AuthCallbackPage'
 import ProtectedAdminRoute from './components/ProtectedAdminRoute'
 import ProtectedRoute from './components/ProtectedRoute'
 import SmartMatchPage   from './pages/SmartMatchPage'
+import CVBuilder from './components/career/CVBuilder'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ProfileCompletionModal from './components/auth/ProfileCompletionModal'
 import WalkinsPage        from './pages/WalkinsPage'
 import InternshipsPage    from './pages/InternshipsPage'
-import CompanyDirectoryPage from './pages/CompanyDirectoryPage'
 import AssistantPage      from './pages/AssistantPage'
 import JobDetailPage      from './pages/JobDetailPage'
 import ExamDirectory      from './pages/exam/ExamDirectory'
@@ -37,8 +36,15 @@ const CareerPage = lazy(() => import('./career/CareerPage'))
 const NO_FOOTER_PAGES = new Set(['us-2027', 'login', 'signup', 'admin', 'auth/callback', 'reset-password', 'auth/reset-password'])
 
 export default function App() {
-  const { page, navigate, query } = useRouter()
-  const { initialized, loading, isRecoverySession } = useAuth()
+  const { page, navigate } = useRouter()
+  useEffect(() => {
+    const names = { home: 'Government and private jobs in India', cv: 'Build your CV', login: 'Sign in', signup: 'Create account', 'govt-jobs': 'Government jobs', 'job-search':'Job search', smartmatch: 'SmartMatch CV analysis', jobs:'Job details', 'mock-tests':'Mock tests' }
+    const route = page.split('/')[0]
+    document.title = (names[route] || route.replaceAll('-', ' ').replace(/^./, c => c.toUpperCase())) + ' · NewVacancy'
+    const frame = requestAnimationFrame(() => document.getElementById('main-content')?.focus({preventScroll:true}))
+    return () => cancelAnimationFrame(frame)
+  }, [page])
+  const { initialized, loading, isRecoverySession, user } = useAuth()
 
   // Top-level recovery guard: whenever Supabase fires a PASSWORD_RECOVERY event,
   // AuthContext sets isRecoverySession=true. Immediately navigate to the
@@ -120,19 +126,20 @@ export default function App() {
         </Suspense>
       )
       case 'home':          return <HomePage />
-      case 'job-search':    return <JobsPage key={query.toString()} initialSearch={query.get('q') || ''} />
+      case 'job-search':    return <JobsPage />
       case 'govt-jobs':     return <JobsPage category="govt" />
       case 'private-jobs':  return <JobsPage category="private" />
       case 'internships':   return <InternshipsPage />
       case 'walk-ins':      return <WalkinsPage />
-      case 'companies':     return <CompanyDirectoryPage />
       case 'assistant':     return <AssistantPage />
       case 'news':          return <NewsPage />
+      case 'offers':
       case 'affiliates':    return <ProtectedRoute><AffiliatesPage /></ProtectedRoute>
       case 'login':         return <LoginPage />
       case 'signup':        return <SignupPage />
       case 'saved-jobs':    return <SavedJobsPage />
-      case 'smartmatch':    return <ProtectedRoute><SmartMatchPage /></ProtectedRoute>
+      case 'cv': return <CVBuilder standalone key={user?.id || 'guest'} />
+      case 'smartmatch':    return <ProtectedRoute><SmartMatchPage key={user?.id} /></ProtectedRoute>
       case 'admin':         return <ProtectedAdminRoute><AdminPanel /></ProtectedAdminRoute>
       case 'auth/callback': return <AuthCallbackPage />
       case 'reset-password':      return <ResetPasswordPage />
@@ -149,11 +156,11 @@ export default function App() {
   }
 
   return (
-    <div className={['home', 'govt-jobs', 'private-jobs', 'job-search', 'saved-jobs', 'news'].includes(page) ? 'nv-portal' : undefined}
-      style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <a className="nv-skip" href="#main-content">Skip to content</a>
       {!NO_FOOTER_PAGES.has(page) && <Navbar />}
-      {!NO_FOOTER_PAGES.has(page) && <LiveTicker showLabel={false} />}
-      <main style={{ flex: 1 }}>{renderPage()}</main>
+
+      <main tabIndex={-1} id="main-content" data-route={page.split('/')[0]} style={{ flex: 1 }}>{renderPage()}</main>
       {!NO_FOOTER_PAGES.has(page) && <Footer />}
       {page !== 'us-2027' && <ProfileCompletionModal />}
     </div>

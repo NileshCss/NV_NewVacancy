@@ -2,11 +2,13 @@
 const Anthropic = require('@anthropic-ai/sdk');
 
 if (!process.env.ANTHROPIC_API_KEY) {
-  throw new Error('[Config] ANTHROPIC_API_KEY is not set in environment');
+  console.warn('[Config] ANTHROPIC_API_KEY is not set — SmartMatch AI calls will fail');
 }
 
 const client = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
+  apiKey: process.env.ANTHROPIC_API_KEY || '',
+  timeout: 45000,
+  maxRetries: 2,
 });
 
 /**

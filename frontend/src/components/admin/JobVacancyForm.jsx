@@ -4,10 +4,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Briefcase, Building2, MapPin, Layers, IndianRupee, 
   Users, Clock, GraduationCap, Link as LinkIcon, 
-  Calendar, AlertCircle, X, Save, RotateCcw,
-  Sparkles, Globe, Tag as TagIcon, FileText
+  Calendar, AlertCircle, X, Send, Check, RotateCcw,
+  Sparkles, Globe, Tag as TagIcon, FileText, ChevronDown
 } from 'lucide-react';
-import { updateJob, addJob, notifyJobOnWhatsApp, scrapeJobPreview } from '../../services/api';
+import { updateJob, addJob, notifyJobOnWhatsApp, scrapeJobPreview, getApiBase } from '../../services/api';
 import toast from 'react-hot-toast';
 
 /**
@@ -131,8 +131,8 @@ const SelectField = ({ label, name, icon: Icon, register, error, options, ...res
           </option>
         ))}
       </select>
-      <div style={{ position: 'absolute', right: '14px', pointerEvents: 'none', color: 'var(--text-muted)' }}>
-        <Layers size={14} />
+      <div style={{ position: 'absolute', right: '14px', pointerEvents: 'none', color: 'var(--text-muted)', display: 'flex' }}>
+        <ChevronDown size={16} aria-hidden="true" />
       </div>
     </div>
   </div>
@@ -174,7 +174,7 @@ const TagInput = ({ label, value, onChange, placeholder, icon: Icon }) => {
             fontSize: '11px', fontWeight: '700', borderRadius: '8px', border: '1px solid rgba(249,115,22,0.2)'
           }}>
             {tag}
-            <button type="button" onClick={() => removeTag(tag)} style={{ border: 'none', background: 'none', color: 'inherit', cursor: 'pointer', display: 'flex' }}>
+            <button type="button" onClick={() => removeTag(tag)} aria-label={`Remove ${tag} tag`} style={{ border: 'none', background: 'none', color: 'inherit', cursor: 'pointer', display: 'flex' }}>
               <X size={12} />
             </button>
           </span>
@@ -190,6 +190,11 @@ const TagInput = ({ label, value, onChange, placeholder, icon: Icon }) => {
 };
 
 export default function JobVacancyForm({ job, onClose, onSaved }) {
+  const [legacyPreview, setLegacyPreview] = useState(false);
+  useEffect(() => {
+    fetch(getApiBase() + '/cv/capabilities').then(r => r.json())
+      .then(data => setLegacyPreview(data.enabled === false)).catch(() => {});
+  }, []);
   const isEdit = Boolean(job?.id);
 
   const DEFAULT_VALUES = {
@@ -237,6 +242,22 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
   const [extracting, setExtracting] = useState(false);
   const [extractMsg, setExtractMsg] = useState(null); // { type: 'success'|'warn'|'error', text }
 
+  // ── Escape key closes modal safely (when not saving) ─────────────────────
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !loading) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [loading, onClose]);
+
+  const handleResetForm = () => {
+    reset(getInitialValues());
+    setJobUrl('');
+    setExtractMsg(null);
+    setSaveError('');
+  };
+
   // NOTE: Do NOT reset(job) here — getInitialValues() already maps DB→form fields correctly.
   // Calling reset(job) directly would bypass that mapping and break field names.
 
@@ -259,7 +280,7 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
 
       // Backend not reachable / not configured — shown when VITE_API_URL is not set in production
       if (!result) {
-        setExtractMsg({ type: 'error', text: '🔌 Cannot reach the backend server. Make sure the server is running on port 5000, or set VITE_API_URL in your Vercel environment variables.' });
+        setExtractMsg({ type: 'error', text: 'Cannot reach the backend server. Make sure the server is running on port 5000, or set VITE_API_URL in your Vercel environment variables.' });
         return;
       }
       if (result.code === 'BACKEND_NOT_CONFIGURED') {
@@ -269,15 +290,15 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
 
       // Specific error codes from backend
       if (result.code === 'JOB_EXPIRED' || result.code === 'URL_EXPIRED' || result.status === 410) {
-        setExtractMsg({ type: 'error', text: '⚠️ This job link is expired or closed. You cannot add an expired vacancy.' });
+        setExtractMsg({ type: 'error', text: 'This job link is expired or closed. You cannot add an expired vacancy.' });
         return;
       }
       if (result.code === 'SCRAPE_BLOCKED') {
-        setExtractMsg({ type: 'error', text: '🚫 This site blocks automated access. Please fill the details manually.' });
+        setExtractMsg({ type: 'error', text: 'This site blocks automated access. Please fill the details manually.' });
         return;
       }
       if (result.code === 'JS_RENDERED_PAGE') {
-        setExtractMsg({ type: 'warn', text: '⚠️ This page requires JavaScript to load — extraction is partial. Please verify all fields.' });
+        setExtractMsg({ type: 'warn', text: 'This page requires JavaScript to load — extraction is partial. Please verify all fields.' });
         // Still try to fill what we got
       } else if (result.code === 'SCRAPE_TIMEOUT') {
         setExtractMsg({ type: 'error', text: '⏱️ The target site took too long to respond. Try again or fill manually.' });
@@ -319,7 +340,7 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
 
       const confidence = j.confidence ?? 0;
       if (confidence === 0) {
-        setExtractMsg({ type: 'warn', text: '⚠️ Could not extract details from this page (site may require login or JavaScript). Please fill the fields manually.' });
+        setExtractMsg({ type: 'warn', text: 'Could not extract details from this page (site may require login or JavaScript). Please fill the fields manually.' });
       } else if (confidence < 50) {
         setExtractMsg({ type: 'warn', text: `⚠️ Low confidence (${confidence}%). Fields auto-filled — please verify carefully.` });
       } else {
@@ -331,7 +352,7 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
       if (err.name === 'AbortError' || err.message?.includes('aborted')) {
         setExtractMsg({ type: 'error', text: '⏱️ Extraction timed out (20s). The backend may be offline or the target site is slow.' });
       } else if (err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError') || err.message?.includes('ECONNREFUSED')) {
-        setExtractMsg({ type: 'error', text: '🔌 Cannot reach the backend server. Make sure the server is running on port 5000, or VITE_API_URL is set correctly.' });
+        setExtractMsg({ type: 'error', text: 'Cannot reach the backend server. Make sure the server is running on port 5000, or VITE_API_URL is set correctly.' });
       } else {
         setExtractMsg({ type: 'error', text: `Extraction failed: ${err.message}` });
       }
@@ -412,94 +433,109 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
 
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-4 md:p-6"
-         style={{ background: 'rgba(8,14,26,0.85)', backdropFilter: 'blur(12px)' }}>
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full flex flex-col overflow-hidden bg-[var(--bg-surface)]"
+    <div
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-4 md:p-6"
+      style={{ background: 'rgba(15,23,42,0.58)', backdropFilter: 'blur(8px)' }}
+      onClick={() => { if (!loading) onClose(); }}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="jvf-modal-title"
+        initial={{ opacity: 0, scale: 0.96, y: 16 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full flex flex-col overflow-hidden bg-[var(--bg-card)]"
         style={{
           maxWidth: '850px', maxHeight: '92vh',
           border: '1px solid var(--border)',
-          borderRadius: 'clamp(16px, 4vw, 28px)', boxShadow: '0 24px 64px rgba(0,0,0,0.5)'
+          borderRadius: '20px', boxShadow: '0 24px 64px rgba(15,23,42,0.35)'
         }}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between shrink-0 p-4 sm:p-5 md:px-8 md:py-6"
-             style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '16px', background: 'rgba(249,115,22,0.1)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Sparkles size={24} />
+        {/* Sticky Header */}
+        <div className="flex items-center justify-between shrink-0 p-4 sm:p-5 md:px-7 md:py-5 bg-[var(--bg-surface)]"
+             style={{ borderBottom: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'rgba(249,115,22,0.12)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Sparkles size={22} aria-hidden="true" />
             </div>
             <div>
-              <h2 style={{ fontSize: '20px', fontWeight: '900', color: 'var(--text-primary)', margin: 0 }}>{isEdit ? 'Update Vacancy' : 'Post New Vacancy'}</h2>
-              <p style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', marginTop: '2px' }}>
-                {isEdit ? `Editing Job ID: ${job?.id?.slice(0, 8)}...` : 'Create a professional job listing'}
+              <h2 id="jvf-modal-title" style={{ fontSize: '19px', fontWeight: '800', color: 'var(--text-primary)', margin: 0 }}>{isEdit ? 'Update Vacancy' : 'Post New Vacancy'}</h2>
+              <p style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: '2px' }}>
+                {isEdit ? `Editing Job ID: ${job?.id?.slice(0, 8)}...` : 'Publish a Government or Private job listing'}
               </p>
             </div>
           </div>
-          <button onClick={onClose} style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--white-8)', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <X size={20} />
+          <button
+            type="button"
+            onClick={() => { if (!loading) onClose(); }}
+            aria-label="Close vacancy modal"
+            style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+          >
+            <X size={18} />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="custom-scrollbar flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-          <form id="job-vacancy-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-8 md:gap-10">
+        {/* Scrollable Content */}
+        <div className="custom-scrollbar flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 md:p-7">
+          <form id="job-vacancy-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-7 md:gap-8">
             
             {/* Error Banner */}
             {saveError && (
-              <div style={{ 
-                padding: '14px 18px', borderRadius: '14px',
-                background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)',
-                color: '#f87171', fontSize: '13px', lineHeight: 1.5,
+              <div role="alert" style={{ 
+                padding: '14px 16px', borderRadius: '12px',
+                background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.35)',
+                color: 'var(--red)', fontSize: '13px', lineHeight: 1.5,
                 display: 'flex', gap: '10px', alignItems: 'flex-start'
               }}>
-                <span style={{ fontSize: '18px', flexShrink: 0 }}>❌</span>
+                <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
                 <div>
                   <strong style={{ display: 'block', marginBottom: '2px' }}>Save Failed</strong>
                   {saveError}
                 </div>
-                <button type="button" onClick={() => setSaveError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontSize: '16px', flexShrink: 0 }}>✕</button>
+                <button type="button" onClick={() => setSaveError('')} aria-label="Dismiss error" style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--red)', cursor: 'pointer', display: 'flex', flexShrink: 0 }}>
+                  <X size={16} />
+                </button>
               </div>
             )}
 
           {/* ── URL Auto-Fill Panel ──────────────────────────────────────────── */}
-            <div className="flex flex-col gap-3 p-4 sm:p-5 md:p-6" style={{
-              background: 'rgba(249,115,22,0.04)',
-              border: '1px solid rgba(249,115,22,0.2)',
-              borderRadius: '20px',
+            {legacyPreview && (
+            <div className="flex flex-col gap-3 p-4 sm:p-5" style={{
+              background: 'rgba(249,115,22,0.06)',
+              border: '1px solid rgba(249,115,22,0.24)',
+              borderRadius: '16px',
             }}>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
-                <div className="flex items-center gap-2.5">
-                  <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(249,115,22,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', flexShrink: 0 }}>
-                    🔗
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+                <div className="flex items-center gap-2">
+                  <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(249,115,22,0.14)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <LinkIcon size={14} aria-hidden="true" />
                   </div>
                   <span style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--brand)' }}>Auto-Fill from URL</span>
                 </div>
-                <span className="ml-0 sm:ml-2 text-[11px] text-[var(--text-muted)]">Paste any job link to auto-populate all fields</span>
+                <span className="ml-0 sm:ml-2 text-xs text-[var(--text-secondary)]">Paste any official notification or career link to auto-populate fields</span>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-                <div style={{
+                <div className="input-wrapper" style={{
                   flex: 1, display: 'flex', alignItems: 'center',
                   background: 'var(--bg-input)', border: '1px solid var(--border)',
-                  borderRadius: '14px', overflow: 'hidden',
+                  borderRadius: '12px', overflow: 'hidden',
                 }}>
                   <div style={{ paddingLeft: '14px', color: 'var(--text-muted)', display: 'flex', flexShrink: 0 }}>
-                    <Globe size={18} />
+                    <Globe size={18} aria-hidden="true" />
                   </div>
                   <input
                     type="url"
                     id="jvf-url-input"
                     value={jobUrl}
                     onChange={e => { setJobUrl(e.target.value); setExtractMsg(null); }}
-                    onKeyDown={e => e.key === 'Enter' && !extracting && extractFromUrl()}
-                    placeholder="https://company.com/jobs/... or https://ssc.nic.in/notice..."
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (!extracting) extractFromUrl(); } }}
+                    placeholder="https://ssc.gov.in/notice... or https://company.com/careers/..."
                     disabled={extracting}
                     className="min-h-[44px] w-full"
                     style={{
                       background: 'transparent', border: 'none',
-                      padding: '12px 14px', color: 'var(--text-primary)',
+                      padding: '10px 14px', color: 'var(--text-primary)',
                       fontSize: '13px', outline: 'none',
                     }}
                   />
@@ -511,14 +547,15 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
                   disabled={extracting || !jobUrl.trim()}
                   className="min-h-[44px] justify-center"
                   style={{
-                    padding: '12px 20px', borderRadius: '14px', border: 'none',
-                    background: extracting || !jobUrl.trim() ? 'rgba(100,116,139,0.3)' : 'var(--brand)',
-                    color: '#fff', fontWeight: '800', fontSize: '12px',
-                    textTransform: 'uppercase', letterSpacing: '0.08em',
+                    padding: '10px 18px', borderRadius: '12px', border: 'none',
+                    background: extracting || !jobUrl.trim() ? '#64748b' : 'var(--brand)',
+                    opacity: extracting || !jobUrl.trim() ? 0.7 : 1,
+                    color: '#fff', fontWeight: '700', fontSize: '12px',
+                    textTransform: 'uppercase', letterSpacing: '0.06em',
                     cursor: extracting || !jobUrl.trim() ? 'not-allowed' : 'pointer',
                     flexShrink: 0, whiteSpace: 'nowrap',
                     display: 'flex', alignItems: 'center', gap: '8px',
-                    transition: 'background 0.2s',
+                    transition: 'background 0.2s, opacity 0.2s',
                   }}
                 >
                   {extracting ? (
@@ -527,84 +564,87 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
                       Extracting…
                     </>
                   ) : (
-                    <>✨ Extract Details</>
+                    <>
+                      <Sparkles size={14} aria-hidden="true" />
+                      <span>Extract Details</span>
+                    </>
                   )}
                 </button>
               </div>
 
               {/* Status message */}
               {extractMsg && (
-                <div style={{
-                  padding: '10px 14px', borderRadius: '10px', fontSize: '12px',
+                <div role="status" style={{
+                  padding: '10px 14px', borderRadius: '10px', fontSize: '12px', fontWeight: '600',
                   lineHeight: 1.5, display: 'flex', alignItems: 'flex-start', gap: '8px',
                   background: extractMsg.type === 'success'
-                    ? 'rgba(34,197,94,0.08)'
+                    ? 'rgba(34,197,94,0.1)'
                     : extractMsg.type === 'warn'
-                    ? 'rgba(234,179,8,0.08)'
-                    : 'rgba(239,68,68,0.08)',
+                    ? 'rgba(245,158,11,0.12)'
+                    : 'rgba(239,68,68,0.1)',
                   border: `1px solid ${
-                    extractMsg.type === 'success' ? 'rgba(34,197,94,0.3)'
-                    : extractMsg.type === 'warn'  ? 'rgba(234,179,8,0.3)'
-                    : 'rgba(239,68,68,0.3)'
+                    extractMsg.type === 'success' ? 'rgba(34,197,94,0.35)'
+                    : extractMsg.type === 'warn'  ? 'rgba(245,158,11,0.35)'
+                    : 'rgba(239,68,68,0.35)'
                   }`,
-                  color: extractMsg.type === 'success' ? '#4ade80'
-                    : extractMsg.type === 'warn' ? '#facc15'
-                    : '#f87171',
+                  color: extractMsg.type === 'success' ? 'var(--green)'
+                    : extractMsg.type === 'warn' ? '#d97706'
+                    : 'var(--red)',
                 }}>
                   {extractMsg.text}
                 </div>
               )}
             </div>
-            {/* ── End URL Auto-Fill Panel ────────────────────────────────── */}
+            )}
 
             {/* Section: Basic Info */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(59,130,246,0.1)', color: 'var(--blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Briefcase size={16} />
+                  <Briefcase size={16} aria-hidden="true" />
                 </div>
-                <h3 style={{ fontSize: '13px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-primary)' }}>Basic Information</h3>
+                <h3 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-primary)' }}>Basic Information</h3>
                 <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: '24px' }}>
-                <InputField label="Job Title" name="title" icon={Briefcase} register={register} error={errors.title} required placeholder="e.g. Senior Frontend Developer" />
-                <InputField label="Organization" name="organization" icon={Building2} register={register} error={errors.organization} required placeholder="e.g. Google India" />
-                <InputField label="Location" name="location" icon={MapPin} register={register} error={errors.location} placeholder="All India" />
+              <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: '20px' }}>
+                <InputField label="Job Title" name="title" icon={Briefcase} register={register} error={errors.title} required placeholder="e.g. SSC CGL Officer / Senior Software Engineer" />
+                <InputField label="Organization" name="organization" icon={Building2} register={register} error={errors.organization} required placeholder="e.g. Staff Selection Commission / TCS India" />
+                <InputField label="Location" name="location" icon={MapPin} register={register} error={errors.location} placeholder="e.g. All India / New Delhi / Bengaluru" />
                 <SelectField label="Category" name="category" icon={Layers} register={register} options={[{ label: 'Government', value: 'govt' }, { label: 'Private', value: 'private' }]} />
               </div>
             </div>
 
             {/* Section: Job Details */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(34,197,94,0.1)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <FileText size={16} />
+                  <FileText size={16} aria-hidden="true" />
                 </div>
-                <h3 style={{ fontSize: '13px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-primary)' }}>Job Details</h3>
+                <h3 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-primary)' }}>Job Details</h3>
                 <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: '24px' }}>
-                <InputField label="Salary Range" name="salary_range" icon={IndianRupee} register={register} placeholder="e.g. ₹12L - ₹18L PA" />
-                <InputField label="Positions" name="positions" icon={Users} register={register} placeholder="e.g. 5 (number only)" type="number" />
-                <InputField label="Qualification" name="qualification" icon={GraduationCap} register={register} placeholder="e.g. B.Tech, MCA" />
-                <InputField label="Experience" name="experience" icon={Clock} register={register} placeholder="e.g. 2-5 years" />
-                <InputField label="Age Limit" name="age_limit" icon={Users} register={register} placeholder="e.g. 18-35 years" />
+              <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: '20px' }}>
+                <InputField label="Salary Range" name="salary_range" icon={IndianRupee} register={register} placeholder="e.g. ₹44,900 - ₹1,42,400 / ₹12L - ₹18L PA" />
+                <InputField label="Positions" name="positions" icon={Users} register={register} placeholder="e.g. 1500 (number of vacancies)" type="number" />
+                <InputField label="Qualification" name="qualification" icon={GraduationCap} register={register} placeholder="e.g. Any Graduate / B.Tech, MCA" />
+                <InputField label="Experience" name="experience" icon={Clock} register={register} placeholder="e.g. Fresher / 0-3 years" />
+                <InputField label="Age Limit" name="age_limit" icon={Users} register={register} placeholder="e.g. 18-32 years (relaxation as per rules)" />
               </div>
               
-              <TextareaField label="Job Description" name="description" icon={FileText} register={register} placeholder="Detailed job description..." />
+              <TextareaField label="Job Description" name="description" icon={FileText} register={register} placeholder="Key responsibilities, selection process, exam stages, and application instructions..." />
             </div>
 
             {/* Section: Application Info */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(249,115,22,0.1)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <LinkIcon size={16} />
+                  <LinkIcon size={16} aria-hidden="true" />
                 </div>
-                <h3 style={{ fontSize: '13px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-primary)' }}>Application Info</h3>
+                <h3 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-primary)' }}>Application Info</h3>
                 <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: '24px' }}>
-                <InputField label="Apply URL" name="apply_url" icon={Globe} register={register} error={errors.apply_url} required placeholder="https://..." />
+              <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: '20px' }}>
+                <InputField label="Apply URL" name="apply_url" icon={Globe} register={register} error={errors.apply_url} required placeholder="https://ssc.gov.in/apply or company career URL" />
                 <InputField label="Last Date" name="last_date" icon={Calendar} type="date" register={register} />
               </div>
             </div>
@@ -613,36 +653,36 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
             <Controller
               name="skill_tags" control={control}
               render={({ field }) => (
-                <TagInput label="Skill Tags (Enter or Comma to add)" value={field.value} onChange={field.onChange} icon={TagIcon} placeholder="React, Node.js..." />
+                <TagInput label="Skill / Exam Tags (Enter or Comma to add)" value={field.value} onChange={field.onChange} icon={TagIcon} placeholder="e.g. ssc, railway, banking, react..." />
               )}
             />
 
             {/* Controls */}
-            <div style={{ padding: '24px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', borderRadius: '20px', display: 'flex', flexWrap: 'wrap', gap: '32px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+            <div className="bg-[var(--bg-surface)]" style={{ padding: '20px', border: '1px solid var(--border)', borderRadius: '16px', display: 'flex', flexWrap: 'wrap', gap: '28px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
                 <input type="checkbox" {...register('is_featured')} style={{ width: '18px', height: '18px', accentColor: 'var(--brand)' }} />
-                <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-secondary)' }}>Mark as Featured</span>
+                <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' }}>Mark as Featured</span>
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
                 <input type="checkbox" {...register('visible')} style={{ width: '18px', height: '18px', accentColor: 'var(--green)' }} />
-                <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-secondary)' }}>Visible (Active)</span>
+                <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' }}>Visible (Active)</span>
               </label>
             </div>
           </form>
         </div>
 
-        {/* Footer */}
-        <div className="shrink-0 p-4 sm:p-5 md:px-8 md:py-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-0"
-             style={{ borderTop: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
-          <div className="flex w-full sm:w-auto gap-3">
-            <button type="button" onClick={() => reset(getInitialValues())} 
+        {/* Sticky Footer */}
+        <div className="shrink-0 p-4 sm:p-5 md:px-7 md:py-5 bg-[var(--bg-surface)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-0"
+             style={{ borderTop: '1px solid var(--border)', boxShadow: '0 -8px 20px rgba(15,23,42,0.06)' }}>
+          <div className="flex w-full sm:w-auto gap-2.5">
+            <button type="button" onClick={handleResetForm} disabled={loading}
                     className="flex-1 sm:flex-none min-h-[44px] justify-center flex items-center gap-2"
-                    style={{ padding: '10px 20px', borderRadius: '12px', background: 'var(--white-8)', border: 'none', color: 'var(--text-primary)', fontWeight: '700', cursor: 'pointer' }}>
-              <RotateCcw size={16} /> Reset
+                    style={{ padding: '10px 18px', borderRadius: '12px', background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text-primary)', fontWeight: '700', fontSize: '13px', cursor: loading ? 'not-allowed' : 'pointer' }}>
+              <RotateCcw size={15} aria-hidden="true" /> Reset
             </button>
-            <button type="button" onClick={onClose} 
+            <button type="button" onClick={onClose} disabled={loading}
                     className="flex-1 sm:flex-none min-h-[44px] justify-center"
-                    style={{ padding: '10px 20px', borderRadius: '12px', background: 'transparent', border: 'none', color: 'var(--text-muted)', fontWeight: '700', cursor: 'pointer' }}>
+                    style={{ padding: '10px 18px', borderRadius: '12px', background: 'transparent', border: '1px solid transparent', color: 'var(--text-secondary)', fontWeight: '700', fontSize: '13px', cursor: loading ? 'not-allowed' : 'pointer' }}>
               Cancel
             </button>
           </div>
@@ -650,16 +690,16 @@ export default function JobVacancyForm({ job, onClose, onSaved }) {
             form="job-vacancy-form" type="submit" disabled={loading}
             className="w-full sm:w-auto min-h-[44px] justify-center"
             style={{
-              padding: '12px 32px', borderRadius: '16px', 
-              background: loading ? 'var(--text-muted)' : 'var(--brand)', 
-              color: '#fff', fontWeight: '900', fontSize: '13px', 
-              textTransform: 'uppercase', letterSpacing: '0.1em', border: 'none', 
+              padding: '10px 24px', borderRadius: '12px', 
+              background: loading ? '#64748b' : 'var(--brand)', 
+              color: '#fff', fontWeight: '700', fontSize: '13px', 
+              letterSpacing: '0.04em', border: 'none', 
               cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '8px',
-              boxShadow: '0 8px 24px rgba(249,115,22,0.25)'
+              boxShadow: '0 6px 18px rgba(249,115,22,0.25)'
             }}
           >
             {loading ? 'Saving...' : (isEdit ? 'Update Vacancy' : 'Post Vacancy')}
-            {!loading && <Save size={18} />}
+            {!loading && (isEdit ? <Check size={16} aria-hidden="true" /> : <Send size={16} aria-hidden="true" />)}
           </button>
         </div>
       </motion.div>

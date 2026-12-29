@@ -9,19 +9,21 @@ const logger = require('../../utils/logger');
  */
 async function getStudentActivePlan(studentId) {
   try {
-    // 1. Check sponsored access
-    const { data: sponsored, error: spErr } = await supabase
+    // 1. Check sponsored access (use limit(1) instead of maybeSingle to avoid PGRST116 downgrade on multiple rows)
+    const { data: sponsoredRows, error: spErr } = await supabase
       .from('sponsored_access')
       .select('*, subscription_plans(*)')
       .eq('student_id', studentId)
       .eq('is_active', true)
       .or('valid_until.is.null,valid_until.gt.' + new Date().toISOString())
-      .maybeSingle();
+      .order('created_at', { ascending: false })
+      .limit(1);
 
     if (spErr) {
       logger.warn('[UsageEnforcement] Error fetching sponsored access:', spErr.message);
     }
 
+    const sponsored = Array.isArray(sponsoredRows) ? sponsoredRows[0] : null;
     if (sponsored && sponsored.subscription_plans) {
       return {
         plan: sponsored.subscription_plans,
@@ -30,19 +32,21 @@ async function getStudentActivePlan(studentId) {
       };
     }
 
-    // 2. Check active student subscription
-    const { data: sub, error: subErr } = await supabase
+    // 2. Check active student subscription (limit(1) prevents silent downgrade if multiple active rows exist)
+    const { data: subRows, error: subErr } = await supabase
       .from('student_subscriptions')
       .select('*, subscription_plans(*)')
       .eq('student_id', studentId)
       .eq('status', 'active')
       .or('expires_at.is.null,expires_at.gt.' + new Date().toISOString())
-      .maybeSingle();
+      .order('created_at', { ascending: false })
+      .limit(1);
 
     if (subErr) {
       logger.warn('[UsageEnforcement] Error fetching student subscription:', subErr.message);
     }
 
+    const sub = Array.isArray(subRows) ? subRows[0] : null;
     if (sub && sub.subscription_plans) {
       return {
         plan: sub.subscription_plans,

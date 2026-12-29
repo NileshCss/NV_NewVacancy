@@ -35,6 +35,16 @@ export default function SignupPage() {
   const configured      = isSupabaseConfigured()
   const normalizedEmail = useMemo(() => form.email.trim().toLowerCase(), [form.email])
 
+  const redirectContext = useMemo(() => {
+    const dest = sessionStorage.getItem('redirectAfterLogin') || ''
+    if (!dest) return null
+    if (dest === 'offers' || dest === 'affiliates') return 'Offers & Deals'
+    if (dest === 'smartmatch') return 'SmartMatch™ Resume Analyzer'
+    if (dest === 'mock-tests' || dest.startsWith('mock-tests/')) return 'Mock Tests'
+    if (dest === 'saved-jobs') return 'Saved Jobs'
+    return null
+  }, [])
+
   // Redirect already-logged-in users
   useEffect(() => {
     if (!loading && user) {
@@ -76,7 +86,7 @@ export default function SignupPage() {
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleSignup = async (e) => {
     e.preventDefault()
-    if (!configured) { toast('⚠️ Supabase not configured. Add frontend/.env first.', 'error'); return }
+    if (!configured) { toast('Supabase not configured. Add frontend/.env first.', 'error'); return }
     if (!validate()) return
     setSubmitting(true)
     try {
@@ -107,7 +117,7 @@ export default function SignupPage() {
       setSignupEmail(normalizedEmail)
       setShowOTPModal(true)
       setVerificationEmail(normalizedEmail)
-      toast('OTP sent to your email! 📧', 'info')
+      toast('OTP sent to your email.', 'info')
 
     } catch (err) {
       const msg   = err?.message || ''
@@ -132,7 +142,7 @@ export default function SignupPage() {
   }
 
   const handleGoogle = async () => {
-    if (!configured) { toast('⚠️ Supabase not configured. Add frontend/.env first.', 'error'); return }
+    if (!configured) { toast('Supabase not configured. Add frontend/.env first.', 'error'); return }
     setSubmitting(true)
     try {
       await signInWithGoogle()
@@ -181,7 +191,7 @@ export default function SignupPage() {
         {!configured && <AuthBanner />}
 
         <div className="auth-logo">
-          <div className="auth-logo-box">NV</div>
+          <a href="/" aria-label="New Vacancy home" className="auth-logo-box">NV</a>
           <h1 style={{ color: 'var(--text-primary)' }}>Join New_vacancy</h1>
           <p style={{ color: 'var(--text-muted)' }}>Create your account and start tracking opportunities.</p>
           {referralCode && (
@@ -203,12 +213,19 @@ export default function SignupPage() {
         </div>
 
         <div className="auth-box">
+          {redirectContext && (
+            <div className="auth-context-banner">
+
+              <span>Create a free account to unlock <strong>{redirectContext}</strong></span>
+            </div>
+          )}
           <GoogleButton onClick={handleGoogle} disabled={submitting} />
           <AuthDivider />
 
           <form onSubmit={handleSignup} noValidate>
-            <FormInput label="Full Name" error={errors.name}>
+            <FormInput label="Full Name" error={errors.name} htmlFor="signup-name">
               <input
+                id="signup-name"
                 className="form-input"
                 type="text"
                 autoComplete="name"
@@ -216,6 +233,7 @@ export default function SignupPage() {
                 value={form.name}
                 onChange={setField('name')}
                 disabled={submitting}
+                aria-invalid={!!errors.name}
                 style={{
                   background:  'var(--bg-input)',
                   color:       'var(--text-primary)',
@@ -224,8 +242,9 @@ export default function SignupPage() {
               />
             </FormInput>
 
-            <FormInput label="Email" error={errors.email}>
+            <FormInput label="Email" error={errors.email} htmlFor="signup-email">
               <input
+                id="signup-email"
                 className="form-input"
                 type="email"
                 autoComplete="email"
@@ -233,6 +252,7 @@ export default function SignupPage() {
                 value={form.email}
                 onChange={setField('email')}
                 disabled={submitting}
+                aria-invalid={!!errors.email}
                 style={{
                   background:  'var(--bg-input)',
                   color:       'var(--text-primary)',
@@ -241,8 +261,9 @@ export default function SignupPage() {
               />
             </FormInput>
 
-            <FormInput label="Password" error={errors.password}>
+            <FormInput label="Password" error={errors.password} htmlFor="signup-password">
               <input
+                id="signup-password"
                 className="form-input"
                 type="password"
                 autoComplete="new-password"
@@ -250,6 +271,7 @@ export default function SignupPage() {
                 value={form.password}
                 onChange={setField('password')}
                 disabled={submitting}
+                aria-invalid={!!errors.password}
                 style={{
                   background:  'var(--bg-input)',
                   color:       'var(--text-primary)',
@@ -258,8 +280,9 @@ export default function SignupPage() {
               />
             </FormInput>
 
-            <FormInput label="Confirm Password" error={errors.confirmPassword}>
+            <FormInput label="Confirm Password" error={errors.confirmPassword} htmlFor="signup-confirm-password">
               <input
+                id="signup-confirm-password"
                 className="form-input"
                 type="password"
                 autoComplete="new-password"
@@ -267,6 +290,7 @@ export default function SignupPage() {
                 value={form.confirmPassword}
                 onChange={setField('confirmPassword')}
                 disabled={submitting}
+                aria-invalid={!!errors.confirmPassword}
                 style={{
                   background:  'var(--bg-input)',
                   color:       'var(--text-primary)',
@@ -318,7 +342,7 @@ export default function SignupPage() {
 
           <div className="auth-link">
             Have account?{' '}
-            <a style={{ cursor: 'pointer', color: 'var(--brand)' }} onClick={() => navigate('login')}>
+            <a href="/login">
               Sign in
             </a>
           </div>

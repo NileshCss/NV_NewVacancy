@@ -43,8 +43,7 @@ export default function AdminHeader({ sectionTitle, onToggleMobileSidebar }) {
           </button>
 
           {/* Clean Admin Brand Logo */}
-          <div
-            onClick={() => navigate('admin')}
+          <a href="/admin"
             className="flex items-center gap-2 cursor-pointer select-none shrink-0"
           >
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white font-extrabold text-xs shadow-sm shrink-0">
@@ -52,11 +51,11 @@ export default function AdminHeader({ sectionTitle, onToggleMobileSidebar }) {
             </div>
             <div className="flex items-baseline gap-1 font-bold text-sm text-[var(--text-primary)] tracking-tight whitespace-nowrap">
               <span>NewVacancy</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded font-black uppercase bg-orange-500/10 text-orange-500 border border-orange-500/20 shrink-0">
+              <span className="text-sm px-1.5 py-0.5 rounded font-black uppercase bg-orange-500/10 text-orange-500 border border-orange-500/20 shrink-0">
                 Admin
               </span>
             </div>
-          </div>
+          </a>
 
           <div className="hidden sm:block h-4 w-px bg-[var(--border)] mx-1 shrink-0" />
 
@@ -71,10 +70,10 @@ export default function AdminHeader({ sectionTitle, onToggleMobileSidebar }) {
           <ThemeToggle />
 
           {/* Account Menu */}
-          <div ref={dropRef} className="relative shrink-0">
+          <div ref={dropRef} className="relative shrink-0" onKeyDown={event=>{if(event.key==="Escape"){setUserDropOpen(false);dropRef.current.querySelector("button")?.focus()}}}>
             <button
               type="button"
-              onClick={() => setUserDropOpen(!userDropOpen)}
+              aria-label="Admin account" aria-expanded={userDropOpen} onClick={() => setUserDropOpen(!userDropOpen)}
               className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl hover:bg-[var(--bg-surface)] border border-transparent hover:border-[var(--border)] transition cursor-pointer"
             >
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white font-bold flex items-center justify-center text-xs shadow-xs shrink-0">

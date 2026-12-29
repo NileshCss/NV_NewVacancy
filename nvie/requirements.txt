@@ -1,0 +1,31 @@
+# Phase 1 — Core Registry, Database, RSS/API Collectors, AI Layer & Admin Review API
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.0
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+psycopg[binary]==3.2.3
+alembic==1.14.0
+celery==5.4.0
+redis==5.2.1
+feedparser==6.0.11
+httpx==0.28.1
+groq==0.13.1
+meilisearch==0.31.6
+PyYAML==6.0.2
+python-multipart==0.0.20
+
+# Phase 2 — Government HTML Pages & PDF Notifications
+scrapy==2.12.0
+PyMuPDF==1.25.1
+# Optional opt-in only when a permitted source sets allow_playwright=True:
+# playwright==1.49.1
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.0
+respx==0.22.0
+
+# Phase 5 optional rich HTML->PDF renderer (built-in pure-Python PDF 1.4 export requires no extra install):
+# weasyprint==63.1

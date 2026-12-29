@@ -500,7 +500,7 @@ async function forceSubmitAttempt(client, attemptId, durationMin) {
 
   const accuracy = (totalCorrect + totalIncorrect) > 0 ? (totalCorrect / (totalCorrect + totalIncorrect)) : 0;
 
-  // 4. Update student attempt status to completed
+  // 4. Update student attempt status to completed (guarded against concurrent double-submit)
   const { data: updatedAttempt, error: updErr } = await client
     .from('student_attempts')
     .update({
@@ -515,10 +515,21 @@ async function forceSubmitAttempt(client, attemptId, durationMin) {
       updated_at: now.toISOString()
     })
     .eq('id', attemptId)
+    .eq('status', 'in_progress')
     .select()
-    .single();
+    .maybeSingle();
 
   if (updErr) throw updErr;
+  if (!updatedAttempt) {
+    // Another concurrent submission already finalized this attempt — return the saved record
+    const { data: existing, error: fetchErr } = await client
+      .from('student_attempts')
+      .select('*')
+      .eq('id', attemptId)
+      .single();
+    if (fetchErr) throw fetchErr;
+    return existing;
+  }
   return updatedAttempt;
 }
 
@@ -538,8 +549,17 @@ exports.getMockTestResult = async (req, res) => {
       .single();
 
     if (attErr || !attempt) return res.status(404).json({ success: false, error: 'Attempt not found' });
-    if (attempt.student_id !== studentId && !req.user.role === 'admin' && !req.user.role === 'super_admin') {
+
+    const isAdmin = ['admin', 'super_admin'].includes(req.user.role);
+    if (attempt.student_id !== studentId && !isAdmin) {
       return res.status(403).json({ success: false, error: 'Access denied' });
+    }
+    if (attempt.status !== 'completed' && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: 'Results and answer key are only available after submitting the test',
+        code: 'ATTEMPT_IN_PROGRESS',
+      });
     }
 
     // 2. Fetch all questions with correct answers & explanations

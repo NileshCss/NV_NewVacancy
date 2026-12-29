@@ -16,7 +16,7 @@ const StatusBadge = ({ status }) => {
   const map = {
     active: { bg: 'rgba(34,197,94,.15)', color: '#22c55e', label: '✓ Active' },
     expired: { bg: 'rgba(239,68,68,.15)', color: '#ef4444', label: '✕ Expired' },
-    grace_period: { bg: 'rgba(234,179,8,.15)', color: '#eab308', label: '⚠ Grace Period' },
+    grace_period: { bg: 'rgba(234,179,8,.15)', color: '#eab308', label: 'Grace Period' },
     cancelled: { bg: 'rgba(100,116,139,.15)', color: '#94a3b8', label: '— Cancelled' },
   }
   const s = map[status] || { bg: 'rgba(100,116,139,.15)', color: '#94a3b8', label: status || 'None' }
@@ -55,7 +55,7 @@ const ConfirmAction = ({ msg, onConfirm, onCancel }) => (
       borderRadius: 16, padding: '1.75rem', maxWidth: 380, width: '100%',
       boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
     }}>
-      <div style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '0.75rem' }}>⚠️</div>
+
       <p style={{ color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 600, textAlign: 'center', marginBottom: '0.5rem' }}>Confirm Action</p>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', textAlign: 'center', marginBottom: '1.5rem', lineHeight: 1.5 }}>{msg}</p>
       <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -158,10 +158,10 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
         {/* Header */}
         <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-card)' }}>
           <div>
-            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '1rem' }}>🔑 Subscription Control</div>
+            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '1rem' }}> Subscription Control</div>
             <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 2 }}>Admin override panel</div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.2rem', padding: '4px 8px', borderRadius: 6 }}>✕</button>
+          <button aria-label="Close" onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.2rem', padding: '4px 8px', borderRadius: 6 }}>×</button>
         </div>
 
         {/* Body */}
@@ -173,7 +173,7 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
           )}
           {isError && (
             <div style={{ background: 'rgba(239,68,68,.1)', border: '1px solid rgba(239,68,68,.3)', borderRadius: 8, padding: '1rem', color: '#ef4444', fontSize: '13px' }}>
-              ❌ Failed to load subscription data: {error?.message}
+               Failed to load subscription data: {error?.message}
             </div>
           )}
 
@@ -182,15 +182,15 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
 
               {/* ── Current Subscription ── */}
               <div style={{ background: 'var(--bg-card)', borderRadius: 12, border: '1px solid var(--border)', padding: '1rem' }}>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', marginBottom: '0.75rem' }}>📋 Current Subscription</div>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', marginBottom: '0.75rem' }}> Current Subscription</div>
                 {sub ? (
                   <>
                     <div style={{ display: 'flex', gap: 8, marginBottom: '0.75rem', flexWrap: 'wrap' }}>
                       <PlanBadge name={plan?.name} />
                       <StatusBadge status={sub.status} />
-                      {sponsored && <span style={{ background: 'rgba(168,85,247,.12)', color: '#a855f7', border: '1px solid rgba(168,85,247,.3)', borderRadius: 6, padding: '2px 8px', fontSize: '11px', fontWeight: 700 }}>🎓 Sponsored</span>}
+                      {sponsored && <span style={{ background: 'rgba(168,85,247,.12)', color: '#a855f7', border: '1px solid rgba(168,85,247,.3)', borderRadius: 6, padding: '2px 8px', fontSize: '11px', fontWeight: 700 }}> Sponsored</span>}
                     </div>
-                    <InfoRow label="Expiry" value={sub.expires_at ? fmt(sub.expires_at) : '♾️ Lifetime'} />
+                    <InfoRow label="Expiry" value={sub.expires_at ? fmt(sub.expires_at) : 'Lifetime'} />
                     <InfoRow label="Started" value={fmt(sub.started_at)} />
                     <InfoRow label="Questions Used" value={`${questionUsage.questions_used ?? 0} / ${qLimit ?? '∞'}`} />
                     <InfoRow label="Mock Tests Used" value={`${mockUsage.mock_tests_used ?? 0} / ${mtLimit ?? '∞'}`} />
@@ -211,13 +211,13 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
               {/* ── Sponsored Access ── */}
               {sponsored && (
                 <div style={{ background: 'rgba(168,85,247,.05)', border: '1px solid rgba(168,85,247,.2)', borderRadius: 12, padding: '1rem' }}>
-                  <div style={{ fontWeight: 700, color: '#a855f7', fontSize: '13px', marginBottom: '0.75rem' }}>🎓 Sponsored Access</div>
+                  <div style={{ fontWeight: 700, color: '#a855f7', fontSize: '13px', marginBottom: '0.75rem' }}> Sponsored Access</div>
                   <InfoRow label="Plan" value={sponsored.subscription_plans?.name || '—'} />
                   <InfoRow label="Reason" value={sponsored.reason || '—'} />
                   <InfoRow label="Granted By" value={sponsored.profiles?.full_name || sponsored.profiles?.email || '—'} />
                   <InfoRow label="Valid Until" value={sponsored.valid_until ? fmt(sponsored.valid_until) : 'No expiry'} />
                   <div style={{ marginTop: '0.75rem' }}>
-                    <ActionBtn icon="🚫" label="Revoke Sponsored Access" danger
+                    <ActionBtn label="Revoke Sponsored Access" danger
                       onClick={() => withConfirm('This will revoke the student\'s sponsored access immediately.', () =>
                         runAction(() => adminRevokeSponsored(sponsored.id, reason || 'Revoked by admin'), 'Sponsored access revoked')
                       )}
@@ -228,29 +228,29 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
 
               {/* ── Quick Actions ── */}
               <div style={{ background: 'var(--bg-card)', borderRadius: 12, border: '1px solid var(--border)', padding: '1rem' }}>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', marginBottom: '0.75rem' }}>⚡ Quick Actions</div>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', marginBottom: '0.75rem' }}> Quick Actions</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  <ActionBtn icon="⭐" label="Activate Premium" color="#a855f7"
+                  <ActionBtn label="Activate Premium" color="#a855f7"
                     onClick={() => withConfirm('Activate Premium plan for this student?', () =>
                       runAction(() => adminTogglePremium(userId, true, 'Premium activated by admin'), 'Premium activated!')
                     )}
                   />
-                  <ActionBtn icon="🔽" label="Downgrade to Free"
+                  <ActionBtn label="Downgrade to Free"
                     onClick={() => withConfirm('Downgrade this student to Free plan?', () =>
                       runAction(() => adminTogglePremium(userId, false, 'Downgraded to Free by admin'), 'Downgraded to Free')
                     )}
                   />
-                  <ActionBtn icon="♾️" label="Grant Lifetime"
+                  <ActionBtn label="Grant Lifetime"
                     onClick={() => withConfirm('Set expiry to null (lifetime access)?', () =>
                       runAction(() => adminGrantLifetime(userId, reason || 'Lifetime granted by admin'), 'Lifetime access granted!')
                     )}
                   />
-                  <ActionBtn icon="🔄" label="Reset Q Usage" danger
+                  <ActionBtn label="Reset Q Usage" danger
                     onClick={() => withConfirm('Reset this student\'s question usage count to 0?', () =>
                       runAction(() => adminResetUsage(userId, 'questions'), 'Question usage reset!')
                     )}
                   />
-                  <ActionBtn icon="🔄" label="Reset MT Usage" danger
+                  <ActionBtn label="Reset MT Usage" danger
                     onClick={() => withConfirm('Reset this student\'s mock test usage count to 0?', () =>
                       runAction(() => adminResetUsage(userId, 'mock_tests'), 'Mock test usage reset!')
                     )}
@@ -260,16 +260,16 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
 
               {/* ── Action Forms ── */}
               <div style={{ background: 'var(--bg-card)', borderRadius: 12, border: '1px solid var(--border)', padding: '1rem' }}>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', marginBottom: '0.75rem' }}>🛠️ Admin Actions</div>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', marginBottom: '0.75rem' }}> Admin Actions</div>
 
                 {/* Action Tabs */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: '1rem' }}>
                   {[
-                    { id: 'change_plan', label: '🔄 Change Plan' },
-                    { id: 'extend', label: '📅 Extend' },
-                    { id: 'custom_expiry', label: '📆 Set Expiry' },
-                    { id: 'limit', label: '📊 Set Limit' },
-                    { id: 'sponsor', label: '🎓 Sponsor' },
+                    { id: 'change_plan', label: 'Change Plan' },
+                    { id: 'extend', label: 'Extend' },
+                    { id: 'custom_expiry', label: 'Set Expiry' },
+                    { id: 'limit', label: 'Set Limit' },
+                    { id: 'sponsor', label: 'Sponsor' },
                   ].map(a => (
                     <button key={a.id} onClick={() => setActiveAction(activeAction === a.id ? null : a.id)}
                       style={{
@@ -329,7 +329,7 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
                     <button onClick={() => withConfirm(`Extend subscription by ${extendDays} days?`,
                         () => runAction(() => adminExtendSubscription(userId, extendDays, reason || `Extended by ${extendDays} days`), `Extended by ${extendDays} days!`))}
                       style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: '13px', whiteSpace: 'nowrap' }}>
-                      ➕ Extend
+                       Extend
                     </button>
                   </div>
                 )}
@@ -347,7 +347,7 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
                         () => runAction(() => adminSetExpiry(userId, customExpiry, reason || 'Custom expiry set'), 'Expiry updated!'))}
                       disabled={!customExpiry}
                       style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: !customExpiry ? 'rgba(100,116,139,.2)' : '#2563eb', color: '#fff', cursor: !customExpiry ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '13px', whiteSpace: 'nowrap' }}>
-                      📆 Set
+                       Set
                     </button>
                   </div>
                 )}
@@ -359,7 +359,7 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
                       {['questions', 'mock_tests'].map(t => (
                         <button key={t} onClick={() => setLimitType(t)}
                           style={{ flex: 1, padding: '6px', borderRadius: 8, border: `1px solid ${limitType === t ? '#f97316' : 'var(--border)'}`, background: limitType === t ? 'rgba(249,115,22,.15)' : 'transparent', color: limitType === t ? '#f97316' : 'var(--text-secondary)', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-                          {t === 'questions' ? '❓ Questions' : '📋 Mock Tests'}
+                          {t === 'questions' ? 'Questions' : 'Mock Tests'}
                         </button>
                       ))}
                     </div>
@@ -370,7 +370,7 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
                     <button onClick={() => withConfirm(`Set ${limitType} limit to ${limitValue || 'unlimited'} for this student?`,
                         () => runAction(() => adminIncreaseLimit(userId, limitType, limitValue === '' ? null : parseInt(limitValue), reason || 'Limit override by admin'), 'Limit updated!'))}
                       style={{ padding: '8px', borderRadius: 8, border: 'none', background: '#7c3aed', color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: '13px' }}>
-                      📊 Apply Limit Override
+                       Apply Limit Override
                     </button>
                   </div>
                 )}
@@ -396,7 +396,7 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
                       )}
                       disabled={!sponsorPlanId || !reason.trim()}
                       style={{ padding: '8px', borderRadius: 8, border: 'none', background: !sponsorPlanId || !reason.trim() ? 'rgba(100,116,139,.2)' : '#9333ea', color: '#fff', cursor: !sponsorPlanId || !reason.trim() ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '13px' }}>
-                      🎓 Grant Sponsored Access
+                       Grant Sponsored Access
                     </button>
                   </div>
                 )}
@@ -405,7 +405,7 @@ export default function UserSubscriptionPanel({ userId, onClose }) {
               {/* ── Audit History ── */}
               {auditHistory.length > 0 && (
                 <div style={{ background: 'var(--bg-card)', borderRadius: 12, border: '1px solid var(--border)', padding: '1rem' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', marginBottom: '0.75rem' }}>📜 Recent Activity</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', marginBottom: '0.75rem' }}> Recent Activity</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {auditHistory.map((log, i) => (
                       <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)', gap: 8 }}>

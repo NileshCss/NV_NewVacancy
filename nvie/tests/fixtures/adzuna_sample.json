@@ -1,0 +1,16 @@
+{
+  "results": [
+    {
+      "id": "ad-42",
+      "title": "Cloud Support Associate",
+      "redirect_url": "https://www.adzuna.in/land/ad/42",
+      "company": { "display_name": "Example Cloud India" },
+      "location": { "display_name": "Chennai, Tamil Nadu" },
+      "contract_time": "full_time",
+      "salary_min": 600000,
+      "salary_max": 900000,
+      "created": "2026-12-25T10:00:00Z",
+      "description": "Support Linux and cloud networking workloads."
+    }
+  ]
+}

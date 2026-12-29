@@ -45,24 +45,18 @@ const SIDEBAR_SECTIONS = [
     title: 'AI Tools',
     items: [
       { id: 'ai', label: 'AI Assistant', icon: Bot },
-      { id: 'scraper', label: 'AI Scraper', icon: Cpu },
+      { id: 'scraper', label: 'AI Automation', icon: Cpu },
     ]
   },
-  {
-    title: 'Utility',
-    items: [
-      { id: 'back_to_site', label: 'Back to Site', icon: ExternalLink, isAction: true },
-    ]
-  }
 ]
 
 export default function AdminSidebar({ currentSection, onSelectSection }) {
   const { navigate } = useRouter()
 
   return (
-    <aside className="hidden lg:flex sticky top-16 left-0 z-30 w-64 shrink-0 h-[calc(100vh-4rem)] bg-[var(--bg-card)] border-r border-[var(--border)] flex-col select-none">
+    <aside className="hidden lg:flex sticky top-16 left-0 z-30 w-64 shrink-0 h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] bg-[var(--bg-card)] border-r border-[var(--border)] flex-col select-none">
       {/* Scrollable Desktop Navigation Sections */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-5">
+      <nav aria-label="Admin navigation" className="flex-1 min-h-0 overflow-y-auto px-3 py-3 pb-5 space-y-3">
         {SIDEBAR_SECTIONS.map((sec, idx) => (
           <div key={idx} className="space-y-1">
             <div className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
@@ -73,30 +67,13 @@ export default function AdminSidebar({ currentSection, onSelectSection }) {
                 const Icon = item.icon
                 const isActive = currentSection === item.id
 
-                if (item.isAction) {
-                  return (
-                    <button
-                      type="button"
-                      key={item.id}
-                      onClick={() => navigate('home')}
-                      className="w-full px-2.5 py-2 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] border border-[var(--border)] transition flex items-center justify-between cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon size={16} className="text-orange-500" />
-                        <span>{item.label}</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-[var(--text-muted)]">↵</span>
-                    </button>
-                  )
-                }
-
                 return (
                   <button
                     type="button"
                     key={item.id}
                     onClick={() => onSelectSection(item.id)}
                     className={`
-                      w-full px-2.5 py-2 rounded-xl text-xs font-semibold
+                      w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold
                       flex items-center gap-2.5 transition-all cursor-pointer
                       ${isActive
                         ? 'bg-orange-500/10 text-orange-500 font-bold border border-orange-500/20 shadow-xs'
@@ -104,7 +81,7 @@ export default function AdminSidebar({ currentSection, onSelectSection }) {
                       }
                     `}
                   >
-                    <Icon size={16} className={isActive ? 'text-orange-500' : 'text-[var(--text-muted)]'} />
+                    <Icon size={16} className={isActive ? 'text-orange-500 shrink-0' : 'text-[var(--text-muted)] shrink-0'} />
                     <span className="truncate">{item.label}</span>
                   </button>
                 )
@@ -112,6 +89,21 @@ export default function AdminSidebar({ currentSection, onSelectSection }) {
             </div>
           </div>
         ))}
+      </nav>
+
+      {/* Pinned Utility Footer — always reachable on standard laptop screens */}
+      <div className="shrink-0 p-3 border-t border-[var(--border)] bg-[var(--bg-card)]">
+        <button
+          type="button"
+          onClick={() => navigate('home')}
+          className="w-full px-2.5 py-2 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] border border-[var(--border)] transition flex items-center justify-between cursor-pointer"
+        >
+          <span className="flex items-center gap-2.5">
+            <ExternalLink size={16} className="text-orange-500 shrink-0" />
+            <span>Back to Site</span>
+          </span>
+          <span className="text-[10px] font-mono text-[var(--text-muted)]">↵</span>
+        </button>
       </div>
     </aside>
   )

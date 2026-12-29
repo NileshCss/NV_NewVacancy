@@ -1,37 +1,50 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../../services/supabase'
+import { getApiBase } from '../../services/api'
 
 // ── API helpers ──────────────────────────────────────────────────────────────
 
 async function waFetch(path, options = {}) {
   const { data: { session } } = await supabase.auth.getSession()
   const token   = session?.access_token
-  const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '')
-  const url     = apiBase.endsWith('/api') ? `${apiBase}/admin/whatsapp${path}` : `${apiBase}/api/admin/whatsapp${path}`
+  const apiBase = getApiBase()
+  const url     = `${apiBase}/admin/whatsapp${path}`
 
-  const res  = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization:  `Bearer ${token}`,
-      ...(options.headers || {}),
-    },
-  })
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`)
-  return json
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 8000)
+  try {
+    const res  = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization:  `Bearer ${token}`,
+        ...(options.headers || {}),
+      },
+      signal: controller.signal,
+    })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`)
+    return json
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('WhatsApp service request timed out. Backend may be offline.')
+    }
+    throw err
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
 
 // ── Status badge ─────────────────────────────────────────────────────────────
 
 const STATE_META = {
-  connected:    { color: '#22c55e', bg: 'rgba(34,197,94,0.12)',  icon: '🟢', label: 'Connected'   },
-  connecting:   { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', icon: '🟡', label: 'Connecting…' },
-  disconnected: { color: '#ef4444', bg: 'rgba(239,68,68,0.12)',  icon: '🔴', label: 'Disconnected' },
-  needs_reauth: { color: '#a855f7', bg: 'rgba(168,85,247,0.12)', icon: '🟣', label: 'Needs Re-scan'},
+  connected:    { color: '#22c55e', bg: 'rgba(34,197,94,0.12)',  label: 'Connected'   },
+  connecting:   { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', label: 'Connecting…' },
+  disconnected: { color: '#ef4444', bg: 'rgba(239,68,68,0.12)',  label: 'Disconnected' },
+  needs_reauth: { color: '#a855f7', bg: 'rgba(168,85,247,0.12)', label: 'Needs Re-scan'},
   disabled:     { color: '#64748b', bg: 'rgba(100,116,139,0.12)', icon: '⏸️', label: 'Disabled in Config' },
 }
-const defaultMeta = { color: '#64748b', bg: 'rgba(100,116,139,0.12)', icon: '⚪', label: 'Unknown' }
+const defaultMeta = { color: '#64748b', bg: 'rgba(100,116,139,0.12)', label: 'Unknown' }
 
 function fmtTime(iso) {
   if (!iso) return '—'
@@ -47,11 +60,11 @@ function fmtReason(r) {
 }
 
 const EVENT_BADGES = {
-  connected:        { color: '#22c55e', label: '✅ Connected'      },
-  disconnected:     { color: '#ef4444', label: '⚠️ Disconnected'   },
-  logged_out:       { color: '#a855f7', label: '🚪 Logged Out'     },
-  qr_generated:     { color: '#f59e0b', label: '📱 QR Generated'   },
-  reconnect_attempt:{ color: '#64748b', label: '🔄 Reconnect Att.' },
+  connected:        { color: '#22c55e', label: 'Connected'      },
+  disconnected:     { color: '#ef4444', label: 'Disconnected'   },
+  logged_out:       { color: '#a855f7', label: 'Logged Out'     },
+  qr_generated:     { color: '#f59e0b', label: 'QR Generated'   },
+  reconnect_attempt:{ color: '#64748b', label: 'Reconnect Att.' },
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -70,6 +83,7 @@ export default function WhatsAppManager() {
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [error,         setError]         = useState(null)
   const [logError,      setLogError]      = useState(null)
+  const [qrEmptyPolls,  setQrEmptyPolls]  = useState(0)
 
   const pollingRef = useRef(null)
   const logPollRef = useRef(null)
@@ -83,6 +97,7 @@ export default function WhatsAppManager() {
       ])
       setStatus(sRes.data || null)
       setQr(qRes.qr || null)
+      setQrEmptyPolls(qRes.qr ? 0 : (prev) => prev + 1)
       setError(null)
     } catch (err) {
       setError(err.message)
@@ -165,11 +180,9 @@ export default function WhatsAppManager() {
   const meta      = STATE_META[stateKey] || defaultMeta
   const connected = stateKey === 'connected'
 
-  // Show QR panel when: we have a QR, or when we're in any non-connected,
-  // non-disabled state (disconnected/needs_reauth/connecting) — so the
-  // "Waiting for QR…" spinner appears immediately after a phone-side logout
-  // before Baileys has had time to generate the first QR event.
-  const showQRPanel = !connected && stateKey !== 'disabled' && (
+  // Show QR panel only when backend responded cleanly (no error & status loaded)
+  // and bot is in a non-connected, non-disabled state.
+  const showQRPanel = !error && !!status && !connected && stateKey !== 'disabled' && (
     qr || stateKey === 'needs_reauth' || stateKey === 'connecting' || stateKey === 'disconnected'
   )
 
@@ -179,7 +192,7 @@ export default function WhatsAppManager() {
 
       {/* ── Header ── */}
       <div className="admin-header">
-        <div className="admin-title" style={{ color: 'var(--text-primary)' }}>📱 WhatsApp Bot</div>
+        <div className="admin-title" style={{ color: 'var(--text-primary)' }}> WhatsApp Bot</div>
         <div style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>
           Connection management &amp; event log
         </div>
@@ -193,7 +206,7 @@ export default function WhatsAppManager() {
           color: '#ef4444', fontSize: '.85rem', fontWeight: 500,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
         }}>
-          <span>❌ {error}</span>
+          <span>Error — {error}</span>
           <button
             onClick={() => { setError(null); fetchStatus() }}
             style={{
@@ -245,7 +258,7 @@ export default function WhatsAppManager() {
                   opacity: loggingOut ? 0.6 : 1, transition: 'all .2s',
                 }}
               >
-                {loggingOut ? '…' : '🚪 Log Out Bot'}
+                {loggingOut ? '…' : 'Log Out Bot'}
               </button>
             )}
             <button
@@ -272,8 +285,8 @@ export default function WhatsAppManager() {
             { label: 'Disconnect Reason', val: fmtReason(status?.disconnectReason) },
             { label: 'Queue Length',      val: status?.queueLength ?? '—'          },
             { label: 'Reconnects',        val: status?.reconnectAttempts ?? '0'    },
-            { label: 'Group Configured',  val: status?.groupConfigured   ? '✅ Yes' : '❌ No' },
-            { label: 'Channel Configured',val: status?.channelConfigured ? '✅ Yes' : '❌ No' },
+            { label: 'Group Configured',  val: status?.groupConfigured   ? 'Yes' : 'No' },
+            { label: 'Channel Configured',val: status?.channelConfigured ? 'Yes' : 'No' },
           ].map(({ label, val }) => (
             <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: '.2rem' }}>
               <span style={{ fontSize: '.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em' }}>
@@ -294,7 +307,7 @@ export default function WhatsAppManager() {
           border: '1px solid #f59e0b40',
         }}>
           <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '.75rem', fontSize: '.95rem' }}>
-            📱 Scan QR Code to Connect
+             Scan QR Code to Connect
           </div>
           <p style={{ fontSize: '.82rem', color: 'var(--text-muted)', marginBottom: '1rem', lineHeight: 1.5 }}>
             Open <strong>WhatsApp</strong> on your phone → <strong>Linked Devices</strong> → <strong>Link a Device</strong> → scan the code below.
@@ -313,6 +326,25 @@ export default function WhatsAppManager() {
                   style={{ width: 240, height: 240, display: 'block', borderRadius: 8 }}
                 />
               </div>
+            </div>
+          ) : qrEmptyPolls >= 3 ? (
+            <div style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center',
+              gap: '.75rem', padding: '1.75rem', textAlign: 'center',
+              color: 'var(--text-muted)', fontSize: '.85rem',
+            }}>
+              <div>QR code is not available yet. The WhatsApp bot session may still be initializing or paused on the server.</div>
+              <button
+                type="button"
+                onClick={() => { setQrEmptyPolls(0); fetchStatus() }}
+                style={{
+                  padding: '.45rem .95rem', borderRadius: 10,
+                  background: 'var(--brand, #f97316)', color: '#fff',
+                  border: 'none', fontSize: '.8rem', fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                ↻ Check for QR Code
+              </button>
             </div>
           ) : (
             <div style={{
@@ -337,7 +369,7 @@ export default function WhatsAppManager() {
             background: 'rgba(245,158,11,.07)', borderRadius: 10,
             fontSize: '.78rem', color: '#f59e0b', lineHeight: 1.5,
           }}>
-            ⚠️ <strong>QR codes expire in ~20 seconds.</strong> The code auto-refreshes every 4s — if it expires, a new one will appear automatically.
+            Warning <strong>QR codes expire in ~20 seconds.</strong> The code auto-refreshes every 4s — if it expires, a new one will appear automatically.
           </div>
         </div>
       )}
@@ -349,7 +381,7 @@ export default function WhatsAppManager() {
           marginBottom: '1rem', flexWrap: 'wrap', gap: '.5rem',
         }}>
           <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-            📋 Event Log
+             Event Log
             {logMeta.total > 0 && (
               <span style={{ marginLeft: '.5rem', fontSize: '.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
                 ({logMeta.total} events)
@@ -390,7 +422,7 @@ export default function WhatsAppManager() {
             textAlign: 'center', padding: '2rem',
             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '.75rem',
           }}>
-            <div style={{ fontSize: '1.5rem' }}>⚠️</div>
+
             <div style={{ color: 'var(--text-muted)', fontSize: '.85rem' }}>
               Failed to load event log: <span style={{ color: '#ef4444' }}>{logError}</span>
             </div>
@@ -408,7 +440,7 @@ export default function WhatsAppManager() {
         ) : logs.length === 0 ? (
           /* Genuinely empty — not a spinner */
           <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem', fontSize: '.85rem', lineHeight: 1.6 }}>
-            <div style={{ fontSize: '1.5rem', marginBottom: '.5rem' }}>📭</div>
+
             No events logged yet.<br />
             Events appear here when the bot connects, disconnects, generates a QR, or is manually logged out.
           </div>
@@ -447,7 +479,7 @@ export default function WhatsAppManager() {
                         {log.phone_number || '—'}
                       </td>
                       <td style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
-                        {log.triggered_by === 'system' ? '🤖 system' : `👤 ${log.triggered_by}`}
+                        {log.triggered_by === 'system' ? 'system' : `${log.triggered_by}`}
                       </td>
                       <td style={{ fontSize: '.78rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                         {fmtTime(log.created_at)}
@@ -503,7 +535,7 @@ export default function WhatsAppManager() {
             borderRadius: 16, padding: '1.75rem', maxWidth: 380, width: '100%',
             boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
           }} onClick={e => e.stopPropagation()}>
-            <div style={{ fontSize: '2.5rem', textAlign: 'center', marginBottom: '.5rem' }}>🚪</div>
+
             <p style={{
               color: 'var(--text-primary, #f1f5f9)', fontSize: '.95rem',
               fontWeight: 700, textAlign: 'center', marginBottom: '.5rem',

@@ -26,6 +26,10 @@ async function checkAndSanitizeQuestions(questions, req) {
       hasInterviewAccess = await usageEnforcement.checkFeaturePermission(req.user.id, 'interview_questions');
     } catch (err) {
       logger.error('Error fetching student limits for gating:', err);
+      // Fail closed on limit lookup error to prevent bypassing paid gates
+      isLimitExceeded = true;
+      hasPyqAccess = false;
+      hasInterviewAccess = false;
     }
   } else if (!req.user) {
     // If not logged in, treat as limited/Free with 0 usage, but restrict interview questions or require login.
@@ -100,8 +104,14 @@ exports.listQuestions = async (req, res) => {
     const client = getClientForRequest(req);
     let query = client.from('questions').select('*, question_exam_map(exam_id, subject_id, chapter_id, topic_id)');
 
-    if (status) {
-      query = query.eq('status', status);
+    const isAdmin = req.user && ['admin', 'super_admin'].includes(req.user.role);
+    if (isAdmin) {
+      if (status) {
+        query = query.eq('status', status);
+      }
+    } else {
+      // Non-admin callers may only read approved questions regardless of query params
+      query = query.eq('status', 'approved');
     }
 
     if (difficulty) query = query.eq('difficulty', difficulty);
@@ -660,9 +670,16 @@ exports.importFile = async (req, res) => {
             d: row.why_d_wrong || row.Why_D_Wrong || null
           };
 
-          // Question Type normalization
-          const qTypeVal = String(row.question_type || row.Question_Type || 'mcq').trim().toLowerCase();
-          const question_type = ['mcq', 'msq', 'nat', 'true_false', 'assertion_reason'].includes(qTypeVal) ? qTypeVal : 'mcq';
+          // Question Type normalization (must match 023_exam_module_schema CHECK constraint)
+          const rawQType = String(row.question_type || row.Question_Type || 'mcq').trim().toLowerCase();
+          const Q_TYPE_ALIASES = { msq: 'multiple_correct', nat: 'fill_blank' };
+          const VALID_Q_TYPES = new Set([
+            'mcq', 'multiple_correct', 'true_false', 'fill_blank', 'assertion_reason',
+            'match_following', 'case_study', 'scenario_based', 'sql_output', 'coding_mcq',
+            'interview_question', 'previous_year_question'
+          ]);
+          const mappedQType = Q_TYPE_ALIASES[rawQType] || rawQType;
+          const question_type = VALID_Q_TYPES.has(mappedQType) ? mappedQType : 'mcq';
 
           // Difficulty normalization
           const diffVal = String(row.difficulty || row.Difficulty || 'medium').trim().toLowerCase();
@@ -799,7 +816,7 @@ exports.duplicateQuestion = async (req, res) => {
       ...rest,
       question_text: `[Copy] ${rest.question_text}`,
       status: 'draft',
-      source: 'duplicate',
+      source: 'manual',
       possible_duplicate_of: id,
       created_by: req.user.id,
     };

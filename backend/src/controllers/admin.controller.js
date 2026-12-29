@@ -9,7 +9,7 @@
 
 const { createClient }      = require('@supabase/supabase-js');
 const { getDashboardStats } = require('../services/analytics.service');
-const { runAllScrapers }    = require('../cron/scrapeScheduler');
+const { runAllScrapers, isScraperRunning } = require('../cron/scrapeScheduler');
 const { runExpireJobs }     = require('../cron/expireJobs');
 const { checkHealth }       = require('../ai/ollamaClient');
 const notificationService   = require('../services/notificationService');
@@ -88,9 +88,33 @@ async function flaggedJobs(req, res) {
 
 async function triggerScrapers(req, res) {
   try {
+    if (isScraperRunning()) {
+      return res.status(409).json({
+        success: false,
+        error:   'A scraper run is already in progress. Please wait for it to finish.',
+        code:    'SCRAPER_ALREADY_RUNNING',
+      });
+    }
+
+    // Preflight DB check: surface invalid service-role key immediately instead of silent background failure
+    // (Use GET .select('id').limit(1) rather than head:true so PostgREST returns the JSON error message)
+    const { error: dbCheckErr } = await supabase
+      .from('jobs')
+      .select('id')
+      .limit(1);
+    if (dbCheckErr) {
+      const msg = dbCheckErr.message || dbCheckErr.details || dbCheckErr.code || 'Invalid API key';
+      console.error('[AdminCtrl] Scraper preflight DB check failed:', msg);
+      return res.status(503).json({
+        success: false,
+        code:    'DB_CREDENTIALS_INVALID',
+        error:   'Backend cannot write to the database. Update SUPABASE_SERVICE_KEY in the backend environment and restart.',
+      });
+    }
+
     res.json({ success: true, message: 'Scraper run started in background. Check /api/admin/scrape-logs for results.' });
-    // Run after responding (non-blocking)
-    runAllScrapers().catch(err =>
+    // Manual admin/workflow trigger runs even if hourly cron is paused (force: true)
+    runAllScrapers({ force: true }).catch(err =>
       console.error('[AdminCtrl] Background scraper error:', err.message)
     );
   } catch (err) {

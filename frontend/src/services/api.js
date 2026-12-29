@@ -13,22 +13,36 @@ const dbError = (error) => {
 }
 
 // ── Helper: get backend API base URL with guaranteed /api suffix ──
-const getApiBase = () => {
-  let url = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-  url = url.replace(/\/+$/, '') // remove trailing slash
-  if (!url.endsWith('/api')) {
-    url += '/api'
+export const getApiBase = () => {
+  const configured = (import.meta.env.VITE_API_URL || '').trim()
+  const isBrowser = typeof window !== 'undefined'
+  const isRemoteOrigin = isBrowser && !['localhost', '127.0.0.1'].includes(window.location.hostname)
+
+  if (configured) {
+    const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configured)
+    // Never leak a localhost VITE_API_URL when deployed to a real domain (e.g. newvacancy.live)
+    if (!(isRemoteOrigin && isLocalTarget)) {
+      const clean = configured.replace(/\/+$/, '')
+      return clean.endsWith('/api') ? clean : `${clean}/api`
+    }
   }
-  return url
+  // Same-origin /api works on both the unified Express server AND Vite dev server (via proxy)
+  return '/api'
 }
 
+// Helper: current YYYY-MM-DD in Asia/Kolkata (IST = UTC+5:30)
+const getTodayIST = () => new Date(Date.now() + 330 * 60 * 1000).toISOString().split('T')[0]
+
 // ── JOBS ───────────────────────────────────────────────────────
-// Public fetch — only active jobs shown to users
+// Public fetch — only published, active, non-expired jobs shown to users
 export const fetchJobs = async (category = null) => {
+  const todayIST = getTodayIST()
   let query = supabase
     .from('jobs')
     .select('*')
+    .eq('status', 'published')
     .eq('is_active', true)
+    .or(`last_date.is.null,last_date.gte.${todayIST}`)
     .order('posted_at', { ascending: false })
   if (category) query = query.eq('category', category)
   const { data, error } = await query
@@ -61,12 +75,15 @@ export const fetchAllJobs = async (category = null) => {
   return data ?? []
 }
 
-// Lightweight fetch for AI analysis — only needed fields, max 50 jobs
+// Lightweight fetch for AI analysis — only published, active, non-expired jobs, max 50
 export const fetchJobsForAI = async (category = null) => {
+  const todayIST = getTodayIST()
   let query = supabase
     .from('jobs')
     .select('id, title, organization, category, location, salary_range, tags, last_date, apply_url, qualification, department')
+    .eq('status', 'published')
     .eq('is_active', true)
+    .or(`last_date.is.null,last_date.gte.${todayIST}`)
     .order('posted_at', { ascending: false })
     .limit(50)
   if (category) query = query.eq('category', category)
@@ -129,6 +146,7 @@ export const addJob = async (job) => {
         signal: controller.signal
       })
     } catch (adminErr) {
+      if (adminErr.status) throw adminErr
       // Only fall through if the backend itself is unreachable (network error, 401 auth)
       // NOT if backend returned a proper error body
       console.warn('[addJob] Admin endpoint unreachable, falling back to direct DB insert:', adminErr.message)
@@ -189,32 +207,39 @@ export const updateJob = async (id, job) => {
   if ('description' in job || 'job_description' in job) payload.job_description = (job.description || job.job_description) ? String(job.description || job.job_description).trim() : null
   if ('is_featured' in job) payload.is_featured = Boolean(job.is_featured)
   if ('visible' in job || 'is_active' in job) payload.is_active = Boolean(job.visible ?? job.is_active)
+  if (job.status === 'published' && payload.is_active) payload.status = 'published'
   if ('skill_tags' in job || 'tags' in job) payload.tags = Array.isArray(job.skill_tags || job.tags) ? (job.skill_tags || job.tags) : []
 
   console.log('[updateJob] id:', id, 'payload:', payload)
-  
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 3000)  // 3s fast timeout
-  
-  try {
-    // Try the service-role admin path first (bypasses RLS)
-    try {
-      const response = await adminFetch(`/admin/jobs/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      })
-      if (response && response.success) {
-        console.log('[updateJob] success via admin service')
-        return response.data
-      }
-    } catch (adminErr) {
-      // If backend is unreachable or user is not admin, fallback to direct Supabase client
-      console.warn('[updateJob] Admin update failed, falling back to direct DB update:', adminErr.message)
-    }
 
-    // Fallback: direct Supabase update (subject to RLS)
-    const { data, error } = await freshClient.from('jobs').update(payload).eq('id', id).select().single().abortSignal(controller.signal)
+  // Try the service-role admin path first (bypasses RLS)
+  try {
+    const response = await adminFetch(`/admin/jobs/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+      timeout: 5000,
+    })
+    if (response && response.success) {
+      console.log('[updateJob] success via admin service')
+      return response.data
+    }
+  } catch (adminErr) {
+    if (adminErr.status) throw adminErr
+    // If backend is unreachable or user is not admin, fallback to direct Supabase client
+    console.warn('[updateJob] Admin update failed, falling back to direct DB update:', adminErr.message)
+  }
+
+  // Fallback: direct Supabase update with its own fresh timeout (subject to RLS)
+  const fallbackController = new AbortController()
+  const fallbackTimeout = setTimeout(() => fallbackController.abort(), 8000)
+  try {
+    const { data, error } = await freshClient
+      .from('jobs')
+      .update(payload)
+      .eq('id', id)
+      .select()
+      .single()
+      .abortSignal(fallbackController.signal)
     if (error) {
       console.error('[updateJob] Supabase error:', error)
       throw dbError(error)
@@ -222,12 +247,12 @@ export const updateJob = async (id, job) => {
     console.log('[updateJob] success via direct DB')
     return data
   } finally {
-    clearTimeout(timeoutId)
+    clearTimeout(fallbackTimeout)
   }
 }
 
-export const deleteJob = async (id) => {
-  const { error } = await supabase.from('jobs').delete().eq('id', id)
+export const deactivateJob = async (id) => {
+  const { error } = await supabase.from('jobs').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id).select('id').single()
   if (error) throw dbError(error)
 }
 
@@ -279,7 +304,7 @@ export const testWhatsAppConnection = async () => {
 }
 
 // ── NEWS ───────────────────────────────────────────────────────
-export const fetchNews = async () => {
+export const fetchAllNews = async () => {
   const { data, error } = await supabase
     .from('news')
     .select('*')
@@ -287,6 +312,9 @@ export const fetchNews = async () => {
   if (error) throw dbError(error)
   return data ?? []
 }
+
+const webLink = value => /^https?:\/\//i.test(value) && URL.canParse(value)
+export const fetchNews = async () => (await fetchAllNews()).filter(item => item.is_active !== false && webLink(item.source_url))
 
 export const addNews = async (news) => {
   const payload = {
@@ -315,11 +343,14 @@ export const deleteNews = async (id) => {
 }
 
 // ── AFFILIATES ─────────────────────────────────────────────────
-export const fetchAffiliates = async () => {
+export const fetchAllAffiliates = async () => {
   const { data, error } = await supabase.from('affiliates').select('*')
   if (error) throw dbError(error)
   return data ?? []
 }
+
+export const fetchAffiliates = async () => (await fetchAllAffiliates()).filter(item =>
+  item.is_active !== false && webLink(item.redirect_url) && (!item.expires_at || Date.parse(item.expires_at) > Date.now()))
 
 export const trackClick = async (id) => {
   const { error } = await supabase.rpc('increment_affiliate_clicks', { aff_id: id })
@@ -374,31 +405,37 @@ export const fetchUsers = async () => {
 
 let backendOfflineUntil = 0
 
-/** Helper: get current session token + api base with fast 2.5-second timeout and offline caching */
-async function adminFetch(path, options = {}) {
-  // If backend was detected offline within the last 30s, fail fast to allow direct Supabase fallback instantly (0ms)
-  if (Date.now() < backendOfflineUntil) {
-    throw new Error('Backend server is offline (cached bypass)')
+/** Helper: get current session token + api base with resilient timeout and safe offline fallback */
+export async function adminFetch(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase()
+  const isReadOnly = method === 'GET' || method === 'HEAD'
+  const shouldBypassCache = options.bypassOfflineCache || !isReadOnly
+
+  // Only short-circuit background GET requests when backend was very recently unreachable
+  if (!shouldBypassCache && Date.now() < backendOfflineUntil) {
+    throw new Error('Cannot reach the backend server right now. Please try again in a moment.')
   }
 
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token
   const apiBase = getApiBase()
-  
-  // Use fast 2.5s timeout by default (override with options.timeout if needed)
-  const timeoutMs = options.timeout || 2500
+
+  // Use 8s default timeout (prevents false offline errors on cold starts)
+  const timeoutMs = options.timeout || 8000
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
-  
+
+  const { timeout: _t, bypassOfflineCache: _b, ...fetchOpts } = options
+
   try {
     const res = await fetch(`${apiBase}${path}`, {
-      ...options,
+      ...fetchOpts,
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...options.headers,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...fetchOpts.headers,
       },
-      signal: controller.signal
+      signal: fetchOpts.signal || controller.signal,
     })
     clearTimeout(timeoutId)
     backendOfflineUntil = 0
@@ -406,6 +443,7 @@ async function adminFetch(path, options = {}) {
     const json = await res.json().catch(() => ({}))
     if (!res.ok) {
       const errObj = new Error(json.error || `Request failed (${res.status})`)
+      errObj.status = res.status
       if (json.validation_errors) {
         errObj.validation_errors = json.validation_errors
       }
@@ -415,9 +453,10 @@ async function adminFetch(path, options = {}) {
   } catch (err) {
     clearTimeout(timeoutId)
     if (err.name === 'AbortError' || err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError') || err.message?.includes('timed out')) {
-      // Cache offline status for 30s so subsequent operations execute in ~50ms via direct Supabase
-      backendOfflineUntil = Date.now() + 30000
-      console.warn('[adminFetch] Backend server unreachable/timed out. Bypassing backend calls for 30s.')
+      // Short 10s cache for read-only fallback calls so UI doesn't stall while backend is down
+      backendOfflineUntil = Date.now() + 10000
+      console.warn('[adminFetch] Backend server unreachable/timed out.')
+      throw new Error('Cannot reach the backend server right now. Please ensure the backend is running and try again.')
     }
     throw err
   }
@@ -480,12 +519,10 @@ export const scrapeJobPreview = async (url) => {
   }
 }
 
-/**
- * Manually trigger the nightly expiry check (super-admin only).
- * @returns {Promise<{ success: boolean, results: object }>}
- */
-export const triggerExpiryCheck = async () =>
-  adminFetch('/admin/trigger-expiry-check', { method: 'POST' })
+// Run only through the authenticated backend so a pause or rejection is final.
+export const triggerExpiryCheck = () => adminFetch('/admin/trigger-expiry-check', {
+  method: 'POST', body: JSON.stringify({ checkUrls: false }), timeout: 20000
+})
 
 
 /**

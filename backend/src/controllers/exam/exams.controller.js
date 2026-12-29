@@ -39,11 +39,17 @@ exports.getExam = async (req, res) => {
     const { slug } = req.params;
     const client = getClientForRequest(req);
 
-    const { data, error } = await client
+    const isAdmin = req.user && ['admin', 'super_admin'].includes(req.user.role);
+    let query = client
       .from('exams')
       .select('*, exam_categories(name, slug)')
-      .eq('slug', slug)
-      .single();
+      .eq('slug', slug);
+
+    if (!isAdmin) {
+      query = query.eq('status', 'published');
+    }
+
+    const { data, error } = await query.single();
 
     if (error) throw error;
     if (!data) return res.status(404).json({ success: false, error: 'Exam not found' });

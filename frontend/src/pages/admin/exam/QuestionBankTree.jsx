@@ -165,15 +165,15 @@ export default function QuestionBankTree({ selectedTopic, onSelectTopic }) {
               <div key={exam.id} className="space-y-0.5">
                 {/* EXAM node */}
                 <div className={`flex items-center gap-1 px-2 py-1.5 rounded-lg cursor-pointer font-bold text-[var(--text-primary)] transition group ${examSelected ? 'bg-[var(--brand)] text-white' : 'hover:bg-[var(--bg-surface)]'}`}>
-                  <span onClick={() => toggleExam(exam)} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)]">
+                  <button type="button" className="nv-tree-trigger" aria-expanded={isExamExpanded} onClick={() => toggleExam(exam)}><span className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)]">
                     {isExamLoading ? <Loader2 className="animate-spin text-[var(--brand)]" size={13} /> : isExamExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                   </span>
-                  <Book size={14} className="text-amber-500 flex-shrink-0" onClick={() => toggleExam(exam)} />
-                  <span className="truncate flex-1" onClick={() => toggleExam(exam)}>{exam.name}</span>
+                  <Book size={14} className="text-amber-500 flex-shrink-0" />
+                  <span>{exam.name}</span></button>
                   {/* View All Questions for Exam */}
                   <button
                     onClick={(e) => { e.stopPropagation(); selectExamAll(exam) }}
-                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold transition flex items-center gap-0.5 ${examSelected ? 'bg-white/20 text-white' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/50'}`}
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-sm font-bold transition flex items-center gap-0.5 ${examSelected ? 'bg-white/20 text-white' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/50'}`}
                     title="View all questions under this Exam (across all subjects, chapters and topics)"
                     aria-label={`View all questions under ${exam.name}`}
                   >
@@ -185,7 +185,7 @@ export default function QuestionBankTree({ selectedTopic, onSelectTopic }) {
                 {isExamExpanded && (
                   <div className="pl-4 space-y-0.5 border-l border-[var(--border)] ml-3.5">
                     {subjects.length === 0 && !isExamLoading && (
-                      <div className="py-1 px-2 text-[var(--text-muted)] italic text-[11px]">No subjects</div>
+                      <div className="py-1 px-2 text-[var(--text-muted)] italic text-sm">No subjects</div>
                     )}
                     {subjects.map(subject => {
                       const isSubExpanded = expandedSubjects.has(subject.id)
@@ -197,15 +197,15 @@ export default function QuestionBankTree({ selectedTopic, onSelectTopic }) {
                         <div key={subject.id} className="space-y-0.5">
                           {/* SUBJECT node */}
                           <div className={`flex items-center gap-1 px-2 py-1.5 rounded-lg cursor-pointer font-semibold text-[var(--text-primary)] transition group ${subSelected ? 'bg-[var(--brand)] text-white' : 'hover:bg-[var(--bg-surface)]'}`}>
-                            <span onClick={() => toggleSubject(subject)} className="text-[var(--text-muted)]">
+                            <button type="button" className="nv-tree-trigger" aria-expanded={isSubExpanded} onClick={() => toggleSubject(subject)}><span className="text-[var(--text-muted)]">
                               {isSubLoading ? <Loader2 className="animate-spin text-[var(--brand)]" size={13} /> : isSubExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                             </span>
-                            <BookOpen size={13} className="text-blue-400 flex-shrink-0" onClick={() => toggleSubject(subject)} />
-                            <span className="truncate flex-1" onClick={() => toggleSubject(subject)}>{subject.name}</span>
+                            <BookOpen size={13} className="text-blue-400 flex-shrink-0" />
+                            <span>{subject.name}</span></button>
                             {/* View All Questions for Subject */}
                             <button
                               onClick={(e) => { e.stopPropagation(); selectSubjectAll(exam, subject) }}
-                              className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold transition flex items-center gap-0.5 ${subSelected ? 'bg-white/20 text-white' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/50'}`}
+                              className={`shrink-0 px-1.5 py-0.5 rounded text-sm font-bold transition flex items-center gap-0.5 ${subSelected ? 'bg-white/20 text-white' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/50'}`}
                               title={`View all questions under ${subject.name} (across all chapters and topics)`}
                               aria-label={`View all questions under ${subject.name}`}
                             >
@@ -217,7 +217,7 @@ export default function QuestionBankTree({ selectedTopic, onSelectTopic }) {
                           {isSubExpanded && (
                             <div className="pl-4 space-y-0.5 border-l border-[var(--border)] ml-3">
                               {chapters.length === 0 && !isSubLoading && (
-                                <div className="py-1 px-2 text-[var(--text-muted)] italic text-[11px]">No chapters</div>
+                                <div className="py-1 px-2 text-[var(--text-muted)] italic text-sm">No chapters</div>
                               )}
                               {chapters.map(chapter => {
                                 const isChapExpanded = expandedChapters.has(chapter.id)
@@ -229,17 +229,17 @@ export default function QuestionBankTree({ selectedTopic, onSelectTopic }) {
                                   <div key={chapter.id} className="space-y-0.5">
                                     {/* CHAPTER node */}
                                     <div className={`flex items-center gap-1 px-2 py-1.5 rounded-lg cursor-pointer font-medium text-[var(--text-secondary)] transition group ${chapSelected ? 'bg-[var(--brand)] text-white' : 'hover:bg-[var(--bg-surface)]'}`}>
-                                      <span onClick={() => toggleChapter(chapter)} className="text-[var(--text-muted)]">
+                                      <button type="button" className="nv-tree-trigger" aria-expanded={isChapExpanded} onClick={() => toggleChapter(chapter)}><span className="text-[var(--text-muted)]">
                                         {isChapLoading ? <Loader2 className="animate-spin text-[var(--brand)]" size={13} /> : isChapExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                                       </span>
                                       {isChapExpanded
-                                        ? <FolderOpen size={13} className="text-purple-400 flex-shrink-0" onClick={() => toggleChapter(chapter)} />
-                                        : <Folder size={13} className="text-purple-400 flex-shrink-0" onClick={() => toggleChapter(chapter)} />}
-                                      <span className="truncate flex-1" onClick={() => toggleChapter(chapter)}>{chapter.name}</span>
+                                        ? <FolderOpen size={13} className="text-purple-400 flex-shrink-0" />
+                                        : <Folder size={13} className="text-purple-400 flex-shrink-0" />}
+                                      <span>{chapter.name}</span></button>
                                       {/* View All Questions for Chapter */}
                                       <button
                                         onClick={(e) => { e.stopPropagation(); selectChapterAll(exam, subject, chapter) }}
-                                        className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold transition flex items-center gap-0.5 ${chapSelected ? 'bg-white/20 text-white' : 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900/50'}`}
+                                        className={`shrink-0 px-1.5 py-0.5 rounded text-sm font-bold transition flex items-center gap-0.5 ${chapSelected ? 'bg-white/20 text-white' : 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900/50'}`}
                                         title={`View all questions under ${chapter.name} (across all topics)`}
                                         aria-label={`View all questions under ${chapter.name}`}
                                       >
@@ -251,14 +251,13 @@ export default function QuestionBankTree({ selectedTopic, onSelectTopic }) {
                                     {isChapExpanded && (
                                       <div className="pl-4 space-y-0.5 border-l border-[var(--border)] ml-3">
                                         {topics.length === 0 && !isChapLoading && (
-                                          <div className="py-1 px-2 text-[var(--text-muted)] italic text-[11px]">No topics</div>
+                                          <div className="py-1 px-2 text-[var(--text-muted)] italic text-sm">No topics</div>
                                         )}
                                         {topics.map(topic => {
                                           const isSelected = selectedTopic?.id === topic.id && (selectedTopic?.type === 'topic' || !selectedTopic?.type)
                                           const qCount = topicCounts[topic.id]
                                           return (
-                                            <div
-                                              key={topic.id}
+                                            <button type="button" aria-pressed={isSelected} key={topic.id}
                                               onClick={() => onSelectTopic({
                                                 type: 'topic',
                                                 ...topic,
@@ -270,11 +269,11 @@ export default function QuestionBankTree({ selectedTopic, onSelectTopic }) {
                                               <FileText size={13} className={isSelected ? 'text-white' : 'text-emerald-400'} />
                                               <span className="truncate flex-1">{topic.name}</span>
                                               {qCount !== undefined && (
-                                                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${isSelected ? 'bg-white/20 text-white' : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'}`}>
+                                                <span className={`px-1.5 py-0.5 rounded-full text-sm font-semibold ${isSelected ? 'bg-white/20 text-white' : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'}`}>
                                                   {qCount}
                                                 </span>
                                               )}
-                                            </div>
+                                            </button>
                                           )
                                         })}
                                       </div>

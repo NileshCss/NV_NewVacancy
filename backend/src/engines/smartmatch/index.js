@@ -1,4 +1,5 @@
 'use strict';
+const crypto                              = require('crypto');
 const { callClaude }                      = require('../../config/anthropic');
 const { cacheGet, cacheSet }              = require('../../config/redis');
 const { extractResumeText, validateResumeText } = require('./resumeParser');
@@ -261,7 +262,10 @@ async function runSmartMatch(
   }
 
   // ── Step 3: Check cache ───────────────────────────────
-  const cacheKey = `smartmatch:${userId}:${extracted.hash}:${mode}`;
+  const jdHash = jobDesc
+    ? crypto.createHash('sha256').update(String(jobDesc).trim()).digest('hex').slice(0, 16)
+    : 'nojd';
+  const cacheKey = `smartmatch:${userId}:${extracted.hash}:${mode}:${jdHash}`;
   const cached   = await cacheGet(cacheKey);
   if (cached) {
     console.log(`[SmartMatch] Cache hit for key: ${cacheKey}`);

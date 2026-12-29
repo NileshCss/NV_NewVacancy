@@ -9,7 +9,6 @@ export default function LiveUpdatesTable({
   onDelete,
   onToggleStatus,
   onAddClick,
-  getTypeIcon,
   getTypeLabel,
   getPriorityStyles,
   getExpiryStatus
@@ -70,7 +69,6 @@ export default function LiveUpdatesTable({
 
                   <td className="p-3.5 align-middle">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)]">
-                      <span>{getTypeIcon(update.type)}</span>
                       <span>{getTypeLabel(update.type)}</span>
                     </span>
                   </td>
@@ -81,7 +79,7 @@ export default function LiveUpdatesTable({
                         ? 'bg-red-500/10 border-red-500/30 text-red-500'
                         : 'bg-gray-500/10 border-gray-500/30 text-gray-500'
                     }`}>
-                      {update.priority === 'urgent' ? '🔴 Urgent' : 'Normal'}
+                      {update.priority === 'urgent' ? 'Urgent' : 'Normal'}
                     </span>
                   </td>
 
@@ -138,12 +136,11 @@ export default function LiveUpdatesTable({
             <div key={update.id} className="p-4 bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl space-y-3 shadow-xs">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs">{getTypeIcon(update.type)}</span>
                   <span className="text-[11px] font-bold text-[var(--text-secondary)]">{getTypeLabel(update.type)}</span>
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
                     update.priority === 'urgent' ? 'bg-red-500/10 border-red-500/30 text-red-500' : 'bg-gray-500/10 border-gray-500/30 text-gray-500'
                   }`}>
-                    {update.priority === 'urgent' ? '🔴 Urgent' : 'Normal'}
+                    {update.priority === 'urgent' ? 'Urgent' : 'Normal'}
                   </span>
                 </div>
 
@@ -161,7 +158,7 @@ export default function LiveUpdatesTable({
 
               {update.link && (
                 <a href={update.link} target="_blank" rel="noreferrer" className="text-[11px] text-blue-500 hover:underline block truncate">
-                  🔗 {update.link}
+                  {update.link}
                 </a>
               )}
 

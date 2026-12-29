@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nvie
+      POSTGRES_USER: nvie
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nvie_change_me}
+    volumes:
+      - nvie_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nvie -d nvie"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - nvie_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILISEARCH_API_KEY:-change_me_master_key}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - nvie_meili:/meili_data
+    ports:
+      - "127.0.0.1:7700:7700"
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  celery-worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: ["celery", "-A", "app.tasks.celery_app:celery_app", "worker", "-l", "INFO", "-Q", "collect,extract_ai,verify,lifecycle", "--concurrency=2"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery-beat:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: ["celery", "-A", "app.tasks.celery_app:celery_app", "beat", "-l", "INFO"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  nvie_pgdata:
+  nvie_redis:
+  nvie_meili:

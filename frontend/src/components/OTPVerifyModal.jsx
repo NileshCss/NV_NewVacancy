@@ -1,4 +1,6 @@
+import useDialogFocus from '../hooks/useDialogFocus'
 import { useState, useRef, useEffect } from 'react'
+import { Mail, X } from 'lucide-react'
 import { supabase } from '../services/supabase'
 
 export default function OTPVerifyModal({
@@ -7,6 +9,7 @@ export default function OTPVerifyModal({
   onClose,
   type = 'signup'
 }) {
+  const dialog = useDialogFocus(true)
   const [otp, setOtp]           = useState(['', '', '', '', '', '', '', ''])
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState('')
@@ -225,7 +228,7 @@ export default function OTPVerifyModal({
       `}</style>
 
       {/* ── Modal box ────────────────────────────────── */}
-      <div style={{
+      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Verify your email" onKeyDown={e=>{if(e.key === "Escape" && !loading)onClose()}} style={{
         background: 'var(--bg-card, #ffffff)',
         border: '1px solid var(--border, #E2E8F0)',
         borderRadius: '24px',
@@ -239,7 +242,7 @@ export default function OTPVerifyModal({
 
         {/* Close button */}
         <button
-          onClick={onClose}
+          aria-label="Close verification" onClick={onClose}
           style={{
             position: 'absolute',
             top: '1rem',
@@ -258,24 +261,24 @@ export default function OTPVerifyModal({
             fontFamily: 'monospace',
           }}
         >
-          ✕
+          <X size={18} aria-hidden="true" />
         </button>
 
         {/* Icon */}
         <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
           <div style={{
-            width: 72,
-            height: 72,
+            width: 64,
+            height: 64,
             borderRadius: '50%',
-            background: 'linear-gradient(135deg, #fff7ed, #ffedd5)',
-            border: '2px solid rgba(249,115,22,0.2)',
+            background: 'var(--panel)',
+            border: '1px solid var(--border)',
+            color: 'var(--link)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '2rem',
             margin: '0 auto 1rem',
           }}>
-            📧
+            <Mail size={28} aria-hidden="true" />
           </div>
 
           <h2 style={{
@@ -315,7 +318,7 @@ export default function OTPVerifyModal({
             <input
               key={index}
               ref={el => inputRefs.current[index] = el}
-              className="otp-input"
+              className="otp-input" aria-label={`Digit ${index+1} of ${otp.length}`}
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -368,7 +371,7 @@ export default function OTPVerifyModal({
             gap: '0.4rem',
             justifyContent: 'center',
           }}>
-            <span>⚠️</span> {error}
+            {error}
           </div>
         )}
 
@@ -414,7 +417,7 @@ export default function OTPVerifyModal({
               Verifying...
             </>
           ) : (
-            '✓ Verify & Continue'
+            'Verify & Continue'
           )}
         </button>
 

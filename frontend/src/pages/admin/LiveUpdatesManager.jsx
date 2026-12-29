@@ -30,22 +30,23 @@ const LiveUpdatesManager = () => {
   })
 
   // QUERIES & MUTATIONS
-  const { data: updates = [], isLoading } = useQuery({
+  const { data: updates = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['live_updates_admin'],
     queryFn: fetchAllLiveUpdatesAdmin,
-    refetchInterval: 30000
+    refetchInterval: 30000,
+    retry: 1,
   })
 
   const addMutation = useMutation({
     mutationFn: addLiveUpdate,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['live_updates_admin'] })
-      toast('✅ Live update added successfully', 'success')
+      toast('Live update added successfully', 'success')
       resetForm()
       setShowModal(false)
     },
     onError: (error) => {
-      toast(`❌ ${error.message}`, 'error')
+      toast(`No ${error.message}`, 'error')
     }
   })
 
@@ -53,12 +54,12 @@ const LiveUpdatesManager = () => {
     mutationFn: ({ id, data }) => updateLiveUpdate(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['live_updates_admin'] })
-      toast('✅ Live update modified successfully', 'success')
+      toast('Live update modified successfully', 'success')
       resetForm()
       setShowModal(false)
     },
     onError: (error) => {
-      toast(`❌ ${error.message}`, 'error')
+      toast(`No ${error.message}`, 'error')
     }
   })
 
@@ -66,10 +67,10 @@ const LiveUpdatesManager = () => {
     mutationFn: deleteLiveUpdate,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['live_updates_admin'] })
-      toast('✅ Live update deleted successfully', 'success')
+      toast('Live update deleted successfully', 'success')
     },
     onError: (error) => {
-      toast(`❌ ${error.message}`, 'error')
+      toast(`No ${error.message}`, 'error')
     }
   })
 
@@ -77,10 +78,10 @@ const LiveUpdatesManager = () => {
     mutationFn: ({ id, status }) => toggleLiveUpdateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['live_updates_admin'] })
-      toast('✅ Status updated', 'success')
+      toast('Status updated', 'success')
     },
     onError: (error) => {
-      toast(`❌ ${error.message}`, 'error')
+      toast(`No ${error.message}`, 'error')
     }
   })
 
@@ -121,7 +122,7 @@ const LiveUpdatesManager = () => {
     e.preventDefault()
 
     if (!formData.title.trim()) {
-      toast('❌ Title is required', 'error')
+      toast('Title is required', 'error')
       return
     }
 
@@ -170,10 +171,6 @@ const LiveUpdatesManager = () => {
     return { text: `${daysLeft} days left`, color: '#10b981' }
   }
 
-  const getTypeIcon = (type) => {
-    const icons = { job: '🧾', exam: '🎓', deadline: '⏰', news: '📰' }
-    return icons[type] || '📢'
-  }
 
   return (
     <div className="space-y-6">
@@ -188,18 +185,32 @@ const LiveUpdatesManager = () => {
       />
 
       {/* Workspace Table / Cards / Empty State */}
-      <LiveUpdatesTable
-        updates={filteredUpdates}
-        isLoading={isLoading}
-        onEdit={handleOpenModal}
-        onDelete={handleDelete}
-        onToggleStatus={handleToggle}
-        onAddClick={() => handleOpenModal()}
-        getTypeIcon={getTypeIcon}
-        getTypeLabel={getTypeLabel}
-        getPriorityStyles={getPriorityStyles}
-        getExpiryStatus={getExpiryStatus}
-      />
+      {isError ? (
+        <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-3">
+          <div className="text-sm text-red-500 font-semibold">
+            Warning {error?.message || 'Failed to load live updates.'}
+          </div>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer"
+          >
+            ↻ Retry
+          </button>
+        </div>
+      ) : (
+        <LiveUpdatesTable
+          updates={filteredUpdates}
+          isLoading={isLoading}
+          onEdit={handleOpenModal}
+          onDelete={handleDelete}
+          onToggleStatus={handleToggle}
+          onAddClick={() => handleOpenModal()}
+          getTypeLabel={getTypeLabel}
+          getPriorityStyles={getPriorityStyles}
+          getExpiryStatus={getExpiryStatus}
+        />
+      )}
 
       {/* Create / Edit Modal */}
       {showModal && (
@@ -255,10 +266,10 @@ const LiveUpdatesManager = () => {
                     onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] font-semibold focus:outline-none focus:border-orange-500"
                   >
-                    <option value="job">🧾 Job</option>
-                    <option value="exam">🎓 Exam</option>
-                    <option value="deadline">⏰ Deadline</option>
-                    <option value="news">📰 News</option>
+                    <option value="job"> Job</option>
+                    <option value="exam"> Exam</option>
+                    <option value="deadline"> Deadline</option>
+                    <option value="news"> News</option>
                   </select>
                 </div>
 
@@ -270,7 +281,7 @@ const LiveUpdatesManager = () => {
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] font-semibold focus:outline-none focus:border-orange-500"
                   >
                     <option value="normal">Normal</option>
-                    <option value="urgent">🔴 Urgent</option>
+                    <option value="urgent"> Urgent</option>
                   </select>
                 </div>
               </div>

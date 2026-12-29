@@ -1,12 +1,12 @@
+import { ArrowRight, CalendarDays, Search, Landmark, BriefcaseBusiness, FileText } from 'lucide-react'
 import React, { useState } from 'react'
 import { useRouter } from '../context/RouterContext'
-import { useToast } from '../context/ToastContext'
+import { portalSearch } from '../utils/portalSearch'
 import { useQuery } from '@tanstack/react-query'
 import JobCard from '../components/JobCard'
 import NewsCard from '../components/NewsCard'
 import AffiliateSidebar from '../components/AffiliateSidebar'
 import SkeletonCard from '../components/SkeletonCard'
-import { portalSearch } from '../utils/portalSearch'
 import JobApplyModal from '../components/jobs/JobApplyModal'
 import { fetchJobs, fetchNews, fetchAffiliates } from '../services/api'
 
@@ -15,10 +15,9 @@ export default function HomePage() {
   const [search, setSearch] = useState('')
   const [selectedJob, setSelectedJob] = useState(null)
   const [isSavedInitially, setIsSavedInitially] = useState(false)
-  const toast = useToast()
 
-  const { data: jobs, isLoading: jobsLoading, isError: jobsError } = useQuery({ queryKey: ['jobs'], queryFn: () => fetchJobs() })
-  const { data: news, isLoading: newsLoading, isError: newsError } = useQuery({ queryKey: ['news'], queryFn: fetchNews })
+  const { data: jobs, isLoading: jobsLoading, isError: jobsError, refetch: retryJobs } = useQuery({ queryKey: ['jobs'], queryFn: () => fetchJobs() })
+  const { data: news, isLoading: newsLoading, isError: newsError, refetch: retryNews } = useQuery({ queryKey: ['news'], queryFn: fetchNews })
   const { data: affiliates, isLoading: affLoading } = useQuery({ queryKey: ['affiliates'], queryFn: fetchAffiliates })
 
   const featuredJobs = jobs?.filter(j => j.is_featured)?.slice(0, 6) || []
@@ -27,7 +26,10 @@ export default function HomePage() {
 
   const handleSearch = (e) => {
     e.preventDefault()
-    if (search.trim()) navigate(portalSearch(search))
+    const q = search.trim()
+    if (q) {
+      navigate(portalSearch(q))
+    }
   }
 
   const handleApplyClick = (job, isSaved) => {
@@ -35,117 +37,69 @@ export default function HomePage() {
     setIsSavedInitially(isSaved)
   }
 
-  const count = value => jobsLoading || jobsError ? '—' : value.toLocaleString('en-IN')
-  const STATS = [
-    { icon: '💼', val: count(jobs?.length || 0), label: 'Listed jobs' },
-    { icon: '🏢', val: count(new Set(jobs?.map(j => j.organization).filter(Boolean)).size), label: 'Organizations' },
-    { icon: '🏛️', val: count(jobs?.filter(j => j.category === 'govt').length || 0), label: 'Government jobs' },
-    { icon: '👥', val: count(jobs?.filter(j => j.category === 'private').length || 0), label: 'Private jobs' },
-  ]
-
+  const closing = (jobs || []).filter(job => /^\d{4}-\d{2}-\d{2}/.test(job.last_date))
+    .sort((a,b) => a.last_date.localeCompare(b.last_date)).slice(0,3)
+  const upcoming = closing.length > 0
+  const board = upcoming ? closing : (jobs || []).slice(0,3)
+  const date = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})
   return (
-    <div>
-      {/* Hero */}
-      <section className="hero">
-        <div className="container" style={{ textAlign: 'center' }}>
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <div className="hero-badge">
-              <span className="pulse" style={{ width: 8, height: 8, borderRadius: '50%', display: 'inline-block' }} />
-              India's Trusted Job Portal
-            </div>
+    <div className="nv-home">
+      <section className="nv-intro">
+        <div className="nv-wrap nv-lead">
+          <div>
+            <h1>Find Your Next Job<br/> <span>Across India.</span></h1>
+            <p>Search government notices and private openings by role, organisation or location.</p>
+            <form role="search" onSubmit={handleSearch}>
+              <label htmlFor="vacancy-search">Search vacancies</label>
+              <div className="nv-search"><Search aria-hidden="true" size={22}/>
+                <input id="vacancy-search" type="search" placeholder="Role, exam or city" value={search} required pattern=".*\S.*" onChange={e=>setSearch(e.target.value)}/>
+                <button>Search</button>
+              </div>
+            </form>
+            <div className="nv-suggest">Try {['SSC CGL','Banking','DevOps','C++'].map(q=><button key={q} onClick={()=>navigate(portalSearch(q))}>{q}</button>)}</div>
           </div>
-          <h1 className="anim-up">
-            Find Your Dream
-            <span className="accent">Govt & Private Jobs</span>
-          </h1>
-          <p className="anim-up anim-d1" style={{ color: 'var(--text-secondary)' }}>Daily updates on SSC, UPSC, Railway, Banking, IT jobs and more. Never miss a vacancy.</p>
-
-          <form onSubmit={handleSearch} className="search-bar anim-up anim-d2">
-            <div className="search-wrap">
-              <span className="search-icon">🔍</span>
-              <input className="search-input" type="text" aria-label="Search all jobs" placeholder="Search jobs, employers, locations…" value={search} onChange={e => setSearch(e.target.value)} />
-            </div>
-            <button type="submit" className="search-btn">Search</button>
-          </form>
-
-          <div className="quick-tags anim-up anim-d3">
-            <a href="/us-2027" className="qtag">US students · Class of 2027 →</a>
-            {['SSC CGL', 'UPSC', 'Railway RRB', 'IBPS PO', 'IT Jobs', 'Teaching'].map(t => (
-              <button type="button" key={t} className="qtag" onClick={() => navigate(portalSearch(t === 'IT Jobs' ? 'IT' : t))}>{t}</button>
-            ))}
-          </div>
+          <aside className="nv-dates" aria-labelledby="deadlines">
+            <h2 id="deadlines"><CalendarDays aria-hidden="true"/>{upcoming || jobsLoading ? 'Application deadlines' : 'Latest listings'}</h2>
+            {jobsLoading ? <p role="status">Loading vacancies…</p> : jobsError ?
+              <p role="alert">Vacancies are unavailable. <button onClick={()=>retryJobs()}>Retry</button></p> :
+              board.length ? board.map(job=><button key={job.id} className="nv-opening" onClick={()=>handleApplyClick(job,false)}>
+                {upcoming ? <time dateTime={job.last_date}>{date.format(new Date(job.last_date))}</time> :
+                  <span className="nv-sector">{job.category === 'govt' ? <Landmark aria-label="Government"/> : <BriefcaseBusiness aria-label="Private"/>}</span>}
+                <span>{job.title}<small>{job.organization}</small></span><ArrowRight size={18} aria-hidden="true"/>
+              </button>) : <p>No open vacancies right now. Check back for new listings.</p>}
+            <a href="/job-search" onClick={e => { if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return; e.preventDefault(); navigate('job-search') }}>View all jobs {jobs && !jobsError ? '(' + jobs.length.toLocaleString('en-IN') + ')' : ''}<ArrowRight size={17} aria-hidden="true"/></a>
+          </aside>
         </div>
       </section>
-
-      {/* Stats */}
-      <div className="stats-bar">
-        <div className="container">
-          <div className="stats-grid">
-            {STATS.map(s => (
-              <div key={s.label} className="stat-item">
-                <div className="stat-icon">{s.icon}</div>
-                <div><div className="stat-val" style={{ color: 'var(--text-primary)' }}>{s.val}</div><div className="stat-label" style={{ color: 'var(--text-secondary)' }}>{s.label}</div></div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
+      <nav aria-label="Browse jobs and tools" className="nv-wrap nv-routes">
+        {[[Landmark,'Government jobs','govt-jobs','SSC, UPSC, railways and banking'],[BriefcaseBusiness,'Private jobs','private-jobs','Technology, finance and more'],[FileText,'Build a CV','cv','Tailor your details to a posting']].map(([Icon,title,id,sub])=>
+          <a key={id} href={'/'+id} onClick={e => { if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return; e.preventDefault(); navigate(id) }}><Icon aria-hidden="true"/><span>{title}<small>{sub}</small></span><ArrowRight size={18} aria-hidden="true"/></a>)}
+      </nav>
       <div className="container section">
         <div className="grid-main">
           <div>
-            {/* Hero Affiliate */}
-            {!affLoading && heroAff && (
-              <div className="aff-banner" style={{ marginBottom: '1.75rem', padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--bg-card)' }}
-                   onClick={() => window.open(heroAff.redirect_url, '_blank')}>
-                <div className="aff-ad-label">Sponsored</div>
-                <div style={{ fontSize: '2.5rem' }}>{heroAff.emoji || '🎁'}</div>
-                <div>
-                  <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '.25rem' }}>{heroAff.name}</div>
-                  <div style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>{heroAff.description}</div>
-                </div>
-                <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>Explore →</button>
-              </div>
-            )}
-
-            {/* Category Cards */}
-            <div className="cat-grid">
-              <div className="cat-card govt" onClick={() => navigate('govt-jobs')}>
-                <div className="cat-emoji">🏛️</div>
-                <div className="cat-title" style={{ color: 'var(--text-primary)' }}>Government Jobs</div>
-                <div className="cat-sub">SSC, UPSC, Railway, Bank, Police</div>
-                <div className="cat-link" style={{ color: 'var(--brand)' }}>Browse All →</div>
-              </div>
-              <div className="cat-card pvt" onClick={() => navigate('private-jobs')}>
-                <div className="cat-emoji">💼</div>
-                <div className="cat-title" style={{ color: 'var(--text-primary)' }}>Private Jobs</div>
-                <div className="cat-sub">IT, Finance, Marketing, Engineering</div>
-                <div className="cat-link" style={{ color: 'var(--blue)' }}>Browse All →</div>
-              </div>
-            </div>
-
+            {!affLoading && heroAff && <a href={heroAff.redirect_url} target="_blank" rel="noopener noreferrer" className="nv-ad">Sponsored · {heroAff.name} — {heroAff.description}</a>}
             {/* Featured Jobs */}
             <div>
               <div className="section-header">
                 <div>
-                  <div className="section-title" style={{ color: 'var(--text-primary)' }}>⭐ Featured Jobs</div>
-                  <div className="section-sub" style={{ color: 'var(--text-muted)' }}>Handpicked latest opportunities</div>
+                  <h2 className="section-title">Featured jobs</h2>
+                  <div className="section-sub" style={{ color: 'var(--text-muted)' }}>Selected government and private openings</div>
                 </div>
                 <button className="see-all" onClick={() => navigate('job-search')} style={{ color: 'var(--brand-l)' }}>View all →</button>
               </div>
               
               {jobsError ? (
                 <div className="empty-state">
-                  <div className="empty-icon">⚠️</div>
+
                   <div className="empty-title" style={{ color: 'var(--text-primary)' }}>Failed to load jobs</div>
-                  <div className="empty-text" style={{ color: 'var(--text-muted)' }}>Please check your connection and try again.</div>
+                  <div className="empty-text" style={{ color: 'var(--text-muted)' }}><button onClick={()=>retryJobs()}>Retry job listings</button></div>
                 </div>
               ) : jobsLoading ? (
                 <div className="jobs-grid">{[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}</div>
               ) : featuredJobs.length === 0 ? (
                 <div className="empty-state">
-                  <div className="empty-icon">🔍</div>
+
                   <div className="empty-title" style={{ color: 'var(--text-primary)' }}>No featured jobs yet</div>
                   <div className="empty-text" style={{ color: 'var(--text-muted)' }}>Check back later for new opportunities.</div>
                 </div>
@@ -160,22 +114,22 @@ export default function HomePage() {
             <div style={{ marginTop: '2.5rem' }}>
               <div className="section-header">
                 <div>
-                  <div className="section-title" style={{ color: 'var(--text-primary)' }}>📰 Latest News</div>
+                  <h2 className="section-title">Latest news</h2>
                   <div className="section-sub" style={{ color: 'var(--text-muted)' }}>Tech & Govt updates</div>
                 </div>
-                <span className="see-all" onClick={() => navigate('news')} style={{ color: 'var(--brand-l)' }}>All news →</span>
+                <button className="see-all" onClick={() => navigate('news')} style={{ color: 'var(--brand-l)' }}>All news →</button>
               </div>
 
               {newsError ? (
                 <div className="empty-state">
-                  <div className="empty-icon">⚠️</div>
-                  <div className="empty-title" style={{ color: 'var(--text-primary)' }}>Failed to load news</div>
+
+                  <div className="empty-title" style={{ color: 'var(--text-primary)' }}>News unavailable. <button onClick={()=>retryNews()}>Retry news</button></div>
                 </div>
               ) : newsLoading ? (
                  <div className="news-grid">{[1, 2].map(i => <SkeletonCard key={i} />)}</div>
               ) : featuredNews.length === 0 ? (
                  <div className="empty-state">
-                  <div className="empty-icon">📰</div>
+
                   <div className="empty-title" style={{ color: 'var(--text-primary)' }}>No news found</div>
                 </div>
               ) : (

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Workforce &amp; Hiring Signals</title>
+    <link>https://intel.example.org/</link>
+    <description>Verified hiring trend updates</description>
+    <item>
+      <title>TCS Plans to Hire 12,000 Engineers in India</title>
+      <link>https://intel.example.org/signals/tcs-surge</link>
+      <pubDate>Mon, 28 Dec 2026 05:00:00 GMT</pubDate>
+      <description>Tata Consultancy Services plans to hire 12,000 cloud and AI engineers across Bengaluru and Pune in 2027.</description>
+    </item>
+    <item>
+      <title>Infosys Announces Campus Drive for 2027 Graduates</title>
+      <link>https://intel.example.org/signals/infosys-campus</link>
+      <pubDate>Sun, 27 Dec 2026 08:00:00 GMT</pubDate>
+      <description>Infosys kicked off an off-campus drive for engineering freshers graduating in 2027.</description>
+    </item>
+    <item>
+      <title>Example Corp Announces Hiring Freeze for Q1</title>
+      <link>https://intel.example.org/signals/example-freeze</link>
+      <pubDate>Sat, 26 Dec 2026 10:00:00 GMT</pubDate>
+      <description>Management confirmed a hiring freeze affecting non-critical roles through March 2027.</description>
+    </item>
+    <item>
+      <title>Acme Software Announces Workforce Reduction</title>
+      <link>https://intel.example.org/signals/acme-layoff</link>
+      <pubDate>Fri, 25 Dec 2026 14:00:00 GMT</pubDate>
+      <description>The company disclosed layoffs affecting 4% of its regional operations team.</description>
+    </item>
+  </channel>
+</rss>

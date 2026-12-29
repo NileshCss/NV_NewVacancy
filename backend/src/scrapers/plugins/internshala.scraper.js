@@ -37,12 +37,12 @@ class InternshalasScraper extends BaseScraper {
         const $    = cheerio.load(html);
         const links = [];
 
-        // Internshala listing links
-        $('a[href*="/internships/detail/"], a[href*="/jobs/detail/"]').each((_, el) => {
+        // Internshala detail links use singular /internship/detail/ and /job/detail/ (keep plural variants as fallback)
+        $('a[href*="/internship/detail/"], a[href*="/job/detail/"], a[href*="/internships/detail/"], a[href*="/jobs/detail/"]').each((_, el) => {
           const href = $(el).attr('href') || '';
           const full = href.startsWith('http')
             ? href
-            : `https://internshala.com${href}`;
+            : `https://internshala.com${href.startsWith('/') ? '' : '/'}${href}`;
           if (!links.includes(full)) links.push(full);
         });
 
@@ -83,7 +83,7 @@ class InternshalasScraper extends BaseScraper {
       rawText:       text.slice(0, 8000),
       url,
       sourceType:    'internshala',
-      isInternship:  true,
+      isInternship:  /\/internships?\//i.test(url),
     };
   }
 }

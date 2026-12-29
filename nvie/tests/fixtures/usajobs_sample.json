@@ -1,0 +1,27 @@
+{
+  "SearchResult": {
+    "SearchResultItems": [
+      {
+        "MatchedObjectDescriptor": {
+          "PositionTitle": "IT Specialist (INFOSEC)",
+          "OrganizationName": "Department of Example Agency",
+          "DepartmentName": "Federal IT Division",
+          "PositionURI": "https://www.usajobs.gov/job/999001",
+          "ApplyURI": ["https://www.usajobs.gov/job/999001/apply"],
+          "PositionLocationDisplay": "Washington, DC",
+          "PositionRemuneration": [
+            { "MinimumRange": "95000", "MaximumRange": "125000", "RateIntervalCode": "Per Year" }
+          ],
+          "PublicationStartDate": "2026-12-20T00:00:00Z",
+          "ApplicationCloseDate": "2027-01-15T23:59:59Z",
+          "QualificationSummary": "U.S. federal security engineering background.",
+          "UserArea": {
+            "Details": {
+              "JobSummary": "Protect federal cloud systems and monitor security compliance."
+            }
+          }
+        }
+      }
+    ]
+  }
+}

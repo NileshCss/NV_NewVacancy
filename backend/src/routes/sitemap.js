@@ -33,7 +33,8 @@ router.get('/sitemap.xml', async (req, res) => {
       return res.send(sitemapCache);
     }
 
-    // Fetch all published job slugs
+    // Fetch all published, active, non-expired job slugs
+    const todayIST = new Date(Date.now() + 330 * 60 * 1000).toISOString().split('T')[0];
     const { data: jobs, error } = await supabase
       .from('jobs')
       .select('slug, updated_at')

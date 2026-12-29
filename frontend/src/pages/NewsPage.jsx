@@ -10,7 +10,7 @@ export default function NewsPage() {
   const [page, setPage] = useState(1)
   const PER = 6
 
-  const { data: news = [], isLoading, isError } = useQuery({
+  const { data: news = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['news'],
     queryFn: fetchNews
   })
@@ -19,14 +19,14 @@ export default function NewsPage() {
   const paged = filtered.slice((page - 1) * PER, page * PER)
   const totalPages = Math.ceil(filtered.length / PER) || 1
 
-  const CATS = [{ v: '', l: 'All News', e: '📰' }, { v: 'govt', l: 'Govt', e: '🏛️' }, { v: 'tech', l: 'Tech', e: '💻' }, { v: 'education', l: 'Education', e: '🎓' }]
+  const CATS = [{ v: '', l: 'All News' }, { v: 'govt', l: 'Govt' }, { v: 'tech', l: 'Tech' }, { v: 'education', l: 'Education' }]
 
   return (
     <div>
       <div className="page-header" style={{ background: 'var(--bg-surface)' }}>
         <div className="container">
-          <h1 style={{ color: 'var(--text-primary)' }}>📰 Latest News</h1>
-          <div className="page-header p" style={{ color: 'var(--text-secondary)' }}>Tech, Govt & Education updates for job seekers</div>
+          <h1 style={{ color: 'var(--text-primary)' }}>Latest news</h1>
+          <div className="nv-sub" style={{ color: 'var(--text-secondary)' }}>AI, jobs, government and education updates</div>
         </div>
       </div>
       <div className="container section">
@@ -34,23 +34,23 @@ export default function NewsPage() {
           <div>
             <div className="cat-tabs">
               {CATS.map(c => (
-                <button key={c.v} style={{ background: cat === c.v ? 'var(--bg-input)' : 'var(--bg-card)', color: cat === c.v ? 'var(--brand)' : 'var(--text-secondary)' }} className={`cat-tab ${cat === c.v ? 'active' : ''}`} onClick={() => { setCat(c.v); setPage(1); }}>
-                  {c.e} {c.l}
+                <button key={c.v} aria-pressed={cat===c.v} style={{ background: cat === c.v ? 'var(--bg-input)' : 'var(--bg-card)', color: cat === c.v ? 'var(--brand)' : 'var(--text-secondary)' }} className={`cat-tab ${cat === c.v ? 'active' : ''}`} onClick={() => { setCat(c.v); setPage(1); }}>
+                  {c.l}
                 </button>
               ))}
             </div>
 
             {isError ? (
               <div className="empty-state">
-                <div className="empty-icon">⚠️</div>
+
                 <div className="empty-title" style={{ color: 'var(--text-primary)' }}>Failed to load news</div>
-                <div className="empty-text" style={{ color: 'var(--text-muted)' }}>Attempting to reconnect...</div>
+                <div className="empty-text" style={{ color: 'var(--text-muted)' }}><button onClick={()=>refetch()}>Retry news</button></div>
               </div>
             ) : isLoading ? (
               <div className="news-grid">{[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}</div>
             ) : paged.length === 0 ? (
               <div className="empty-state">
-                <div className="empty-icon">📰</div>
+
                 <div className="empty-title" style={{ color: 'var(--text-primary)' }}>No news found</div>
                 <div className="empty-text" style={{ color: 'var(--text-muted)' }}>Try a different category</div>
               </div>

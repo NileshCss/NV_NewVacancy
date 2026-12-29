@@ -25,7 +25,6 @@ async function handleExpiredJob(jobId, jobTitle, reason) {
       .update({
         status:       'expired',
         is_active:    false,
-        auto_expired: true,
         updated_at:   new Date().toISOString(),
       })
       .eq('id', jobId)

@@ -15,16 +15,21 @@ const supabase = createClient(
   { auth: { persistSession: false } }
 );
 
+const { getTodayIST } = require('./expireJobs');
+
 async function runWeeklyDigest() {
   console.log('[WeeklyDigest] 📊 Preparing weekly digest...');
 
   try {
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const todayIST = getTodayIST();
 
     const { data: jobs, error } = await supabase
       .from('jobs')
       .select('id, title, organization, location, salary_range, category, apply_url, slug, view_count')
       .eq('status', 'published')
+      .eq('is_active', true)
+      .or(`last_date.is.null,last_date.gte.${todayIST}`)
       .gte('posted_at', since)
       .order('view_count', { ascending: false })
       .limit(15);
@@ -65,17 +70,18 @@ async function runWeeklyDigest() {
 }
 
 function startWeeklyDigestCron() {
-  // Monday 9:00 AM IST = Monday 3:30 AM UTC
-  const schedule = process.env.WEEKLY_DIGEST_CRON || '30 3 * * 1';
+  // Monday 9:00 AM IST (node-cron interprets fields in Asia/Kolkata directly)
+  const schedule = process.env.WEEKLY_DIGEST_CRON || '0 9 * * 1';
 
-  cron.schedule(schedule, () => {
+  const task = cron.schedule(schedule, () => {
     console.log('[WeeklyDigest] ⏰ Cron triggered');
     runWeeklyDigest().catch(err =>
       console.error('[WeeklyDigest] Unhandled error:', err.message)
     );
   }, { timezone: 'Asia/Kolkata' });
 
-  console.log(`[WeeklyDigest] Scheduled: "${schedule}" (IST)`);
+  console.log(`[WeeklyDigest] Scheduled: "${schedule}" (Asia/Kolkata)`);
+  return task;
 }
 
 module.exports = { startWeeklyDigestCron, runWeeklyDigest };

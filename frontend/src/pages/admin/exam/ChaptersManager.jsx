@@ -33,6 +33,7 @@ export default function ChaptersManager() {
   const [selectedSubjectId, setSelectedSubjectId] = useState('')
   const [chapters, setChapters] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingChapter, setEditingChapter] = useState(null)
   
@@ -44,13 +45,23 @@ export default function ChaptersManager() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
-  useEffect(() => {
-    fetchExams().then(data => {
+  const loadExams = () => {
+    setLoading(true)
+    setLoadError(null)
+    fetchExams().then(raw => {
+      const data = Array.isArray(raw) ? raw : []
       setExams(data)
-      if (data.length > 0) setSelectedExamId(data[0].id)
-    }).catch(() => {
+      if (data.length > 0) setSelectedExamId(prev => prev && data.some(e => e.id === prev) ? prev : data[0].id)
+      else setLoading(false)
+    }).catch((err) => {
+      setLoadError(err?.message || 'Failed to load exams.')
       toast.error('Failed to load exams')
-    }).finally(() => setLoading(false))
+      setLoading(false)
+    })
+  }
+
+  useEffect(() => {
+    loadExams()
   }, [])
 
   useEffect(() => {
@@ -60,28 +71,36 @@ export default function ChaptersManager() {
       return
     }
     setLoading(true)
-    fetchSubjects(selectedExamId).then(data => {
+    setLoadError(null)
+    fetchSubjects(selectedExamId).then(raw => {
+      const data = Array.isArray(raw) ? raw : []
       setSubjects(data)
       if (data.length > 0) {
         setSelectedSubjectId(data[0].id)
       } else {
         setSelectedSubjectId('')
         setChapters([])
+        setLoading(false)
       }
-    }).catch(() => {
+    }).catch((err) => {
+      setLoadError(err?.message || 'Failed to load subjects.')
       toast.error('Failed to load subjects')
-    }).finally(() => setLoading(false))
+      setLoading(false)
+    })
   }, [selectedExamId])
 
   useEffect(() => {
     if (!selectedSubjectId) {
       setChapters([])
+      setLoading(false)
       return
     }
     setLoading(true)
-    fetchChapters(selectedSubjectId).then(data => {
-      setChapters(data)
-    }).catch(() => {
+    setLoadError(null)
+    fetchChapters(selectedSubjectId).then(raw => {
+      setChapters(Array.isArray(raw) ? raw : [])
+    }).catch((err) => {
+      setLoadError(err?.message || 'Failed to load chapters.')
       toast.error('Failed to load chapters')
     }).finally(() => setLoading(false))
   }, [selectedSubjectId])
@@ -176,8 +195,18 @@ export default function ChaptersManager() {
       </div>
 
       <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl overflow-hidden">
-        {loading && selectedSubjectId ? (
-          <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-gray-500" /></div>
+        {loading ? (
+          <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+            <Loader2 className="animate-spin text-orange-500" size={22} />
+            <span>Loading chapters...</span>
+          </div>
+        ) : loadError ? (
+          <div className="p-8 text-center space-y-3">
+            <div className="text-sm text-red-500 font-semibold">Warning {loadError}</div>
+            <button type="button" onClick={loadExams} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer">
+              ↻ Retry
+            </button>
+          </div>
         ) : !selectedSubjectId ? (
           <div className="p-8 text-center text-[var(--text-muted)]">Please select an exam and a subject first.</div>
         ) : chapters.length === 0 ? (
