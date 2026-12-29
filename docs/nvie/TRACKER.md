@@ -7,24 +7,24 @@
 
 | ID | Track | Stage | Priority | Dependencies | State | Acceptance Criteria | Evidence Path | Verification Env | Last Check | Blocker | Next Step |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| F01 | NVIE | 4 | P1 | F19,F20,F23 | in_progress | Central govt vacancy links official advt + deadline | `nvie/tests/test_phase2.py` | fixture | 2026-12-29 | Live govt WAF/robots | Add Stage 4 category schema & test |
-| F02 | NVIE | 4 | P1 | F19,F20 | in_progress | 28 states + 8 UTs coverage report (verified/stale/missing) | `nvie/config/countries/in.yaml` | fixture | 2026-12-29 | State portal permissions | Add `coverage.py` report in Stage 4 |
-| F03 | NVIE | 4 | P1 | F19,F20 | in_progress | Private IT/non-IT filter by sector, employer, location, exp | `nvie/tests/test_phase3.py` | fixture | 2026-12-29 | None | Expand Stage 4 metadata & test |
-| F04 | NVIE | 4 | P2 | F19,F20 | in_progress | BPO/BPS process, shift, work_mode fields | `nvie/tests/test_phase3.py` | fixture | 2026-12-29 | None | Expand Stage 4 metadata & test |
-| F05 | NVIE | 4 | P2 | F19,F26 | in_progress | Company hiring status with dated evidence; stale->unknown | `nvie/tests/test_phase5.py` | fixture | 2026-12-29 | None | Add freshness->unknown check |
-| F06 | NVIE | 4 | P2 | F19,F23 | pending | Walk-ins/off-campus venue, batch, reg, event expiry | `nvie/app/extraction/code_parser.py` | not_run | 2026-12-29 | None | Implement in Stage 4 |
-| F07 | NVIE | 4 | P2 | F19,F26 | pending | Startup hiring separates launch from confirmed opening | `nvie/app/extraction/code_parser.py` | not_run | 2026-12-29 | None | Implement in Stage 4 |
-| F08 | NVIE | 4 | P2 | F19,F20 | pending | Internships/apprenticeships duration, stipend, conversion | `nvie/app/extraction/code_parser.py` | not_run | 2026-12-29 | None | Implement in Stage 4 |
-| F09 | NVIE | 4 | P2 | F01,F02 | pending | Exams, admit cards & results linked to cycle ID | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
-| F10 | NVIE | 4 | P2 | F26 | in_progress | Freezes/layoffs dated evidence, division, mandatory draft | `nvie/tests/test_phase5.py` | fixture | 2026-12-29 | None | Verify in Stage 4 suite |
-| F11 | NVIE | 4 | P2 | F19 | in_progress | IT news attribution + repeated-story grouping | `nvie/tests/test_phase4.py` | fixture | 2026-12-29 | None | Add story clustering in Stage 4 |
-| F12 | NVIE | 4 | P2 | F19 | in_progress | AI launches distinguish announcement/preview/public_ga | `nvie/tests/test_phase4.py` | fixture | 2026-12-29 | None | Add launch stage field in Stage 4 |
-| F13 | NVIE | 4 | P2 | F19,F23 | in_progress | Free AI subs eligibility, region, expiry, renewal | `nvie/tests/test_phase4.py` | fixture | 2026-12-29 | None | Expand fields in Stage 4 |
-| F14 | NVIE | 4 | P2 | F19 | in_progress | Free courses vs paid certificate clearly separated | `nvie/tests/test_phase4.py` | fixture | 2026-12-29 | None | Expand test in Stage 4 |
-| F15 | NVIE | 4 | P3 | F19,F23 | pending | Scholarships/fellowships eligibility, sponsor, window | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
-| F16 | NVIE | 4 | P3 | F19,F23 | pending | Hackathons team size, registration, event date | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
-| F17 | NVIE | 4 | P2 | F03,F21 | pending | Skills demand report window, sample size, dedupe counts | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
-| F18 | NVIE | 4 | P3 | F26 | pending | Funding/expansion dated evidence, never infers open jobs | — | not_run | 2026-12-29 | None | Implement in Stage 4 |
+| F01 | NVIE | 4 | P1 | F19,F20,F23 | verified_local | Central govt vacancy links official advt + deadline | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | Live govt WAF/robots | Expand live permitted feeds |
+| F02 | NVIE | 4 | P1 | F19,F20 | verified_local | 28 states + 8 UTs coverage report (verified/stale/missing) | `nvie/app/registry/coverage.py` | fixture | 2026-12-29 | State portal permissions | Close missing state portals |
+| F03 | NVIE | 4 | P1 | F19,F20 | verified_local | Private IT/non-IT filter by sector, employer, location, exp | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feed onboarding |
+| F04 | NVIE | 4 | P2 | F19,F20 | verified_local | BPO/BPS process, shift, work_mode fields | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feed onboarding |
+| F05 | NVIE | 4 | P2 | F19,F26 | verified_local | Company hiring status with dated evidence; stale->unknown | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Monitor staleness TTL |
+| F06 | NVIE | 4 | P2 | F19,F23 | verified_local | Walk-ins/off-campus venue, batch, reg, event expiry | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feed onboarding |
+| F07 | NVIE | 4 | P2 | F19,F26 | verified_local | Startup hiring separates launch from confirmed opening | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feed onboarding |
+| F08 | NVIE | 4 | P2 | F19,F20 | verified_local | Internships/apprenticeships duration, stipend, conversion | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feed onboarding |
+| F09 | NVIE | 4 | P2 | F01,F02 | verified_local | Exams, admit cards & results linked to cycle ID | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Link live exam notices |
+| F10 | NVIE | 4 | P2 | F26 | verified_local | Freezes/layoffs dated evidence, division, mandatory draft | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Human review queue |
+| F11 | NVIE | 4 | P2 | F19 | verified_local | IT news attribution + repeated-story grouping | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live RSS feeds |
+| F12 | NVIE | 4 | P2 | F19 | verified_local | AI launches distinguish announcement/preview/public_ga | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live RSS feeds |
+| F13 | NVIE | 4 | P2 | F19,F23 | verified_local | Free AI subs eligibility, region, expiry, renewal | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Monitor expiry dates |
+| F14 | NVIE | 4 | P2 | F19 | verified_local | Free courses vs paid certificate clearly separated | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feeds |
+| F15 | NVIE | 4 | P3 | F19,F23 | verified_local | Scholarships/fellowships eligibility, sponsor, window | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feeds |
+| F16 | NVIE | 4 | P3 | F19,F23 | verified_local | Hackathons team size, registration, event date | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feeds |
+| F17 | NVIE | 4 | P2 | F03,F21 | verified_local | Skills demand report window, sample size, dedupe counts | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Connect prod job table |
+| F18 | NVIE | 4 | P3 | F26 | verified_local | Funding/expansion dated evidence, never infers open jobs | `nvie/tests/test_stage4_categories.py` | fixture | 2026-12-29 | None | Live feeds |
 | F19 | NVIE | 1 | P0 | — | verified_local | Canonical registry + 1-sheet `NVIE_Sources.xlsx` + dry-run diff | `nvie/data/NVIE_Sources.xlsx` | fixture | 2026-12-29 | None | Feed into Stage 2 pipeline |
 | F20 | NVIE | 2 | P0 | F19 | verified_local | Scheduling, per-host limits, backoff, Retry-After, locks | `nvie/app/tasks/resilience.py` | fixture | 2026-12-29 | None | Wire Celery beat in prod |
 | F21 | NVIE | 3 | P0 | F20 | verified_local | Exact + fuzzy dedupe preserving distinct roles & corrigenda | `nvie/app/verification/verifier.py` | fixture | 2026-12-29 | None | Surface in Stage 5 UI |
@@ -44,8 +44,8 @@
 | U05 | US2027 | 2 | P0 | U04 | verified_local | Nearby/Remote filters, approx distance, 70/30 score match | `backend/tests/us2027Stage2.test.js` | fixture | 2026-12-29 | Licensed ZIP dataset for prod | Re-check in Stage 6 E2E |
 | U06 | US2027 | 3 | P1 | U02 | verified_local | Editable résumé, versioning, PDF/text export, ATS gaps | `backend/tests/us2027Stage3.test.js` | fixture | 2026-12-29 | None | Re-check in Stage 6 E2E |
 | U07 | US2027 | 3 | P1 | U05,U06 | verified_local | Per-match cover note diff, edit/reject/regen, rev hash | `backend/tests/us2027Stage3.test.js` | fixture | 2026-12-29 | None | Re-check in Stage 6 E2E |
-| U08 | US2027 | 4 | P0 | U07 | in_progress | Review queue, alerts, approve/reject, stale 409, handoff | `backend/src/career/endpoints.js` | pending | 2026-12-29 | None | Add Stage 4 test |
-| U09 | US2027 | 4 | P0 | U08 | in_progress | AutoApply off default, exact-match opt-in, precheck, manual | `backend/src/career/partners.js` | pending | 2026-12-29 | Authorized test board submission | Add Stage 4 test |
-| U10 | US2027 | 4 | P0 | U09 | in_progress | Activity, timeout->uncertain, single sandbox receipt, isolation | `backend/src/career/partners.js` | pending | 2026-12-29 | None | Add Stage 4 test |
+| U08 | US2027 | 4 | P0 | U07 | verified_local | Review queue, alerts, approve/reject, stale 409, handoff | `backend/tests/us2027Stage4.test.js` | pglite | 2026-12-29 | None | Re-check in Stage 6 E2E |
+| U09 | US2027 | 4 | P0 | U08 | verified_local | AutoApply off default, exact-match opt-in, precheck, manual | `backend/tests/us2027Stage4.test.js` | pglite | 2026-12-29 | Authorized test board submission | Re-check in Stage 6 E2E |
+| U10 | US2027 | 4 | P0 | U09 | verified_local | Activity, timeout->uncertain, single sandbox receipt, isolation | `backend/tests/us2027Stage4.test.js` | pglite | 2026-12-29 | None | Re-check in Stage 6 E2E |
 | U11 | US2027 | 5 | P1 | U03 | in_progress | $5.50/$19.50/$215.50, signed webhook, redirect-safe, IN separate | `backend/src/career/billing.js` | pending | 2026-12-29 | Stripe test keys for live sandbox | Add Stage 5 billing test |
 | U12 | US2027 | 6 | P0 | U01..U11 | pending | Full desktop+mobile E2E, rollback, readiness decisions | — | not_run | 2026-12-29 | None | Run in Stage 6 |

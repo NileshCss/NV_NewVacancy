@@ -10,9 +10,13 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import settings
 from app.core.security import require_admin
 from app.db.stage_models import DiscoveredDomain, FailureQueueItem, RunCheckpoint, StageBase
+from app.extraction.categories import CATEGORY_CATALOG, aggregate_f17_skills_demand
+from app.registry.coverage import build_jurisdiction_coverage
 from app.registry.discovery import review_discovered_domain
+from app.registry.excel_registry import import_sources_xlsx
 
 router = APIRouter(prefix="/api/v1/admin/ops", tags=["admin-ops"], dependencies=[Depends(require_admin)])
+public_stage_router = APIRouter(prefix="/api/v1", tags=["categories-coverage"])
 
 _ops_session_factory: sessionmaker | None = None
 
@@ -114,3 +118,24 @@ def decide_discovered_domain(domain_id: str, body: DomainDecisionBody) -> dict[s
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         return {"id": row.id, "domain": row.domain, "status": row.status}
+
+
+@public_stage_router.get("/categories/catalog")
+def get_categories_catalog() -> dict[str, Any]:
+    return {"total": len(CATEGORY_CATALOG), "categories": CATEGORY_CATALOG}
+
+
+@public_stage_router.get("/coverage/jurisdictions")
+def get_jurisdiction_coverage(country: str = "IN") -> dict[str, Any]:
+    from pathlib import Path
+
+    xlsx = Path(__file__).resolve().parents[3] / "data" / "NVIE_Sources.xlsx"
+    if not xlsx.exists():
+        return build_jurisdiction_coverage([], country_code=country)
+    res = import_sources_xlsx(xlsx, dry_run=True)
+    return build_jurisdiction_coverage([r.model_dump() for r in res["records"]], country_code=country)
+
+
+@public_stage_router.post("/demand/skills")
+def compute_skills_demand(jobs: list[dict[str, Any]], window_days: int = 30) -> dict[str, Any]:
+    return aggregate_f17_skills_demand(jobs, window_days=window_days)
