@@ -137,7 +137,6 @@ export default function JobCard({ job, onApplyClick }) {
               e.stopPropagation()
               onApplyClick?.(job, isSaved)
             }}
-            style={{ background: 'var(--brand)', color: '#fff' }}
           >
             View details
           </button>

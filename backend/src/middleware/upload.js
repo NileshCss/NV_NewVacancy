@@ -18,7 +18,7 @@ const ALLOWED_EXTS = ['.pdf', '.docx', '.doc', '.txt'];
  */
 function fileFilter(req, file, cb) {
   const ext = path.extname(file.originalname).toLowerCase();
-  const typeOk = Boolean(ALLOWED_TYPES[file.mimetype]);
+  const typeOk = ALLOWED_TYPES[file.mimetype] === ext;
   const extOk  = ALLOWED_EXTS.includes(ext);
 
   if (typeOk && extOk) {

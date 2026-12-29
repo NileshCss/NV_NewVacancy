@@ -6,9 +6,9 @@ import SkeletonCard from '../components/SkeletonCard'
 import AffiliateSidebar from '../components/AffiliateSidebar'
 import JobApplyModal from '../components/jobs/JobApplyModal'
 import { fetchJobs } from '../services/api'
+import { matchesSearch } from '../utils/portalSearch'
 import { Search } from 'lucide-react'
 
-import { matchesSearch } from '../utils/portalSearch'
 
 // URLSearchParams has already decoded the value.
 function safeParam(params, key) {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useRouter } from './context/RouterContext'
 import { useAuth }   from './context/AuthContext'
 import Navbar    from './components/Navbar'
@@ -30,8 +30,10 @@ import MockTestPlayer     from './pages/exam/MockTestPlayer'
 import MockTestResult     from './pages/exam/MockTestResult'
 
 
+const CareerPage = lazy(() => import('./career/CareerPage'))
+
 // Pages that don't show the Footer
-const NO_FOOTER_PAGES = new Set(['login', 'signup', 'admin', 'auth/callback', 'reset-password', 'auth/reset-password'])
+const NO_FOOTER_PAGES = new Set(['us-2027', 'login', 'signup', 'admin', 'auth/callback', 'reset-password', 'auth/reset-password'])
 
 export default function App() {
   const { page, navigate } = useRouter()
@@ -118,6 +120,11 @@ export default function App() {
 
   const renderPage = () => {
     switch (page) {
+      case 'us-2027': return (
+        <Suspense fallback={<div role="status">Opening student workspace…</div>}>
+          <CareerPage />
+        </Suspense>
+      )
       case 'home':          return <HomePage />
       case 'job-search':    return <JobsPage />
       case 'govt-jobs':     return <JobsPage category="govt" />
@@ -155,7 +162,7 @@ export default function App() {
 
       <main tabIndex={-1} id="main-content" data-route={page.split('/')[0]} style={{ flex: 1 }}>{renderPage()}</main>
       {!NO_FOOTER_PAGES.has(page) && <Footer />}
-      <ProfileCompletionModal />
+      {page !== 'us-2027' && <ProfileCompletionModal />}
     </div>
   )
 }

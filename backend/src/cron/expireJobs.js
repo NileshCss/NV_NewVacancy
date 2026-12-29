@@ -4,15 +4,13 @@
  * expireJobs.js
  * Daily cron: mark expired jobs as status='expired'.
  *
- * Schedule: 2:00 AM IST daily ('0 20 * * *' UTC = 2:00 AM IST)
+ * Scheduled by jobs/expiryJob.js; dates use the Asia/Kolkata business day.
  * Never hard-deletes. Excluded from public queries via status filter.
  *
- * Supersedes the old jobs/expiryJob.js — the old file is kept for
- * backward compat (server.js still imports startExpiryJob from it).
- * This new cron is registered separately in server.js.
+ * The same deadline check is used by scheduled and manual expiry.
  */
 
-const cron     = require('node-cron');
+const { businessDate } = require('../utils/jobVisibility');
 const { createClient } = require('@supabase/supabase-js');
 
 const supabase = createClient(

@@ -28,7 +28,8 @@ const mockTestsRoutes      = require('./routes/exam/mockTests.routes');
 const subscriptionRoutes   = require('./routes/subscription.routes');
 const sitemapRoutes    = require('./routes/sitemap');
 const whatsappService  = require('./services/whatsappService');
-const { startExpireJobsCron }     = require('./cron/expireJobs');
+const { startExpiryJob }          = require('./jobs/expiryJob');
+const { startScrapeJob }          = require('./cron/scrapeScheduler');
 const { startDailyDigestCron }    = require('./cron/dailyDigest');
 const { startWeeklyDigestCron }   = require('./cron/weeklyDigest');
 const logger           = require('./utils/logger');
@@ -39,6 +40,16 @@ const automation = require('./automation/routes').automation({
   internal: process.env.AUTOMATION_SCHEDULER === 'internal'
 });
 
+const careerDb = require('./config/supabase');
+const careerRouter = require('./routes/career.routes');
+const careerBilling = require('./career/billing');
+const careerWorker = require('./career/worker');
+const careerServices = {
+  stripe: careerBilling.settings(),
+  boards: require('./career/partners').partners(),
+  mail: careerWorker.mailer(),
+  worker: process.env.CAREER_WORKER === 'true'
+};
 const app  = express();
 const PORT = process.env.PORT || 5000;
 
@@ -70,14 +81,18 @@ app.use(cors({
 }));
 
 // ── Request logging ──────────────────────────────────────────────────────────
-app.use(morgan('[:date[iso]] :method :url :status :response-time ms'));
+morgan.token('safe-path', req => req.path);
+app.use(morgan('[:date[iso]] :method :safe-path :status :response-time ms'));
 
 // ── Body parsers ─────────────────────────────────────────────────────────────
+// Stripe must verify the original bytes before JSON parsing.
+app.post('/api/career/billing/webhook', express.raw({ type:'application/json', limit:'1mb' }),
+  careerBilling.webhook(careerDb,careerServices.stripe));
 app.use('/api/cv', express.json({ limit: '40kb' }), (err, req, res, next) => {
   res.status(err.status === 413 ? 413 : 400).json({ error:'INVALID_CV_REQUEST' });
 });
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/api', automation.router);
@@ -97,6 +112,7 @@ app.use('/api/exam/topics', topicsRoutes);
 app.use('/api/exam/questions',   questionsRoutes);
 app.use('/api/exam/mock-tests',  mockTestsRoutes);
 app.use('/api/subscription',     subscriptionRoutes);
+app.use('/api/career', careerRouter(careerDb, require('./middleware/rbac').attachUser, careerServices));
 app.use('/',               sitemapRoutes);   // /sitemap.xml, /robots.txt
 
 // ── Health check (sanitized — no internal WhatsApp details on public endpoint) ─
@@ -181,9 +197,10 @@ async function startServer() {
       }
     }
     if (localApp) return;
-    // Retain deadline checks before rollout. Only the reviewed importer may add automatic posts.
+    careerWorker.start(careerDb, careerServices, careerRouter.workspace);
+    // Legacy expiry and scraper jobs stay off while the reviewed automation queue owns publication.
     const tasks = [
-      ...(!automationEnabled ? [startExpireJobsCron()] : []),
+      ...(!automationEnabled ? [startExpiryJob(), startScrapeJob()] : []),
       startDailyDigestCron(),     // 8:00 AM IST daily digest
       startWeeklyDigestCron(),    // Monday 9:00 AM IST weekly digest
     ].filter(Boolean);

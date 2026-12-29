@@ -6,6 +6,10 @@
  * Uses axios for HTTP and cheerio for HTML parsing.
  */
 
+const axios   = require('axios');
+const http = require('node:http');
+const https = require('node:https');
+const { parsePublicHttpUrl, resolvePublicTarget } = require('../utils/publicHttpUrl');
 const cheerio = require('cheerio');
 const { cleanScrapedContent, validateContent } = require('./cleanerService');
 const { safeGet } = require('../utils/safeFetch');
@@ -23,8 +27,8 @@ function randomAgent() {
 
 function isValidUrl(url) {
   try {
-    const p = new URL(url);
-    return ['http:', 'https:'].includes(p.protocol);
+    parsePublicHttpUrl(url);
+    return true;
   } catch { return false; }
 }
 
@@ -56,17 +60,33 @@ async function scrapeJobUrl(url) {
   }
 
   try {
-    const response = await safeGet(url, {
-      headers: {
-        'User-Agent': randomAgent(),
-        'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9,hi;q=0.8',
-        'Connection': 'keep-alive',
-      },
-      timeout: 15000,
-      maxRedirects: 5,
-      maxContentLength: 5 * 1024 * 1024,
-    });
+    let target = url;
+    let response;
+    const deadline = Date.now() + 15000;
+    for (let redirects = 0; redirects <= 3; redirects++) {
+      const resolved = await resolvePublicTarget(target);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error('Request timed out');
+      const agent = resolved.url.protocol === 'https:'
+        ? new https.Agent({ lookup: resolved.lookup, family: 4 })
+        : new http.Agent({ lookup: resolved.lookup, family: 4 });
+      try {
+        response = await axios.get(resolved.url.href, {
+          headers: { 'User-Agent': randomAgent(), 'Accept': 'text/html,application/xhtml+xml' },
+          timeout: remaining,
+          maxRedirects: 0,
+          maxContentLength: 5 * 1024 * 1024,
+          proxy: false,
+          httpAgent: resolved.url.protocol === 'http:' ? agent : undefined,
+          httpsAgent: resolved.url.protocol === 'https:' ? agent : undefined,
+          validateStatus: status => (status >= 200 && status < 300) || [301,302,303,307,308].includes(status),
+        });
+      } finally { agent.destroy(); }
+      if (![301,302,303,307,308].includes(response.status)) break;
+      if (redirects === 3 || !response.headers.location) throw new Error('Redirect limit exceeded');
+      target = new URL(response.headers.location, resolved.url).href;
+    }
+    if (typeof response.data !== 'string') throw new Error('Unexpected job page response');
 
     const contentType = String(response.headers?.['content-type'] || '').toLowerCase();
     if (contentType && !contentType.includes('text/') && !contentType.includes('html') && !contentType.includes('xml') && !contentType.includes('json')) {
@@ -98,7 +118,7 @@ async function scrapeJobUrl(url) {
       error = 'Domain not found — check the URL';
     }
 
-    console.error(`[Scraper] ${url}: ${error}`);
+    console.error('[Scraper] Fetch failed:', error);
     return { success: false, content: '', error, isLikelyExpired };
   }
 }

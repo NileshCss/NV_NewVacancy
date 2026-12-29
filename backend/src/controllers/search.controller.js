@@ -7,6 +7,7 @@
  */
 
 const supabase = require('../config/supabase');
+const { isPublicJob } = require('../utils/jobVisibility');
 
 async function search(req, res) {
   const { q = '', category, city, remote, walkin, internship, page = 1, limit = 20 } = req.query;
@@ -39,7 +40,7 @@ async function search(req, res) {
       ).catch(() => {});
     }
 
-    res.json({ success: true, data: data || [], query: q, page: pageNum, limit: perPage });
+    res.json({ success: true, data: (data || []).filter(job => isPublicJob(job)), query: q, page: pageNum, limit: perPage });
 
   } catch (err) {
     console.error('[SearchCtrl] error:', err.message);

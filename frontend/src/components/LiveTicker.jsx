@@ -17,14 +17,14 @@ const LiveTicker = ({ speed = 50, showLabel = true }) => {
   const unsubRef = useRef(null)
 
   // ── Initial data fetch + 60s polling ─────────────────────────
-  const { data: initial = [] } = useQuery({
+  const { data: initial } = useQuery({
     queryKey: ['live_updates'],
     queryFn: fetchLiveUpdates,
     refetchInterval: 60_000,
   })
 
   useEffect(() => {
-    if (initial.length > 0) setUpdates(initial)
+    if (initial) setUpdates(initial)
   }, [initial])
 
   // ── Real-time subscription (Supabase realtime) ───────────────
@@ -52,7 +52,7 @@ const LiveTicker = ({ speed = 50, showLabel = true }) => {
 
   const isUrgent = updates[0]?.priority === 'urgent'
   const bgColor  = isUrgent ? '#dc2626' : 'var(--bg-surface, #0f172a)'
-  const txtColor = '#fff'
+  const txtColor = isUrgent ? '#fff' : 'var(--text-primary)'
 
   return (
     <>
@@ -133,7 +133,7 @@ const LiveTicker = ({ speed = 50, showLabel = true }) => {
                     display:    'flex',
                     alignItems: 'center',
                     gap:        '0.4rem',
-                    color:      update.priority === 'urgent' ? '#fca5a5' : txtColor,
+                    color:      txtColor,
                     cursor:     update.link ? 'pointer' : 'default',
                     fontSize:   '0.82rem',
                     fontWeight: 500,

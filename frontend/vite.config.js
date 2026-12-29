@@ -8,6 +8,7 @@ export default defineConfig({
   base: '/',
   server: {
     port: 5173,
+    fs: { allow: ['.', '../shared'] },
     // Proxy /api to local Express backend during Vite dev (eliminates CORS & hardcoded localhost URLs)
     proxy: {
       '/api': {
