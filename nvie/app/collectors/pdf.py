@@ -31,8 +31,52 @@ BOILERPLATE_LINE_RE = re.compile(
 )
 
 
+def _extract_pdf_text_fallback(pdf_bytes: bytes, *, max_pages: int = MAX_PDF_PAGES) -> tuple[str, int, bool]:
+    """Pure-Python fallback when PyMuPDF native DLLs cannot load (supports uncompressed/FlateDecode streams)."""
+    import io
+    import zlib
+
+    try:
+        from pypdf import PdfReader  # type: ignore
+
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        page_count = len(reader.pages)
+        chunks = []
+        for idx in range(min(page_count, max(1, max_pages))):
+            txt = (reader.pages[idx].extract_text() or "").strip()
+            if txt:
+                chunks.append(txt)
+        extracted = "\n\n".join(chunks).strip()
+        is_scanned = page_count > 0 and len("".join(extracted.split())) < MIN_SELECTABLE_TEXT_CHARS
+        return extracted, page_count, is_scanned
+    except Exception:
+        pass
+
+    page_matches = re.findall(rb"/Type\s*/Page(?![sA-Za-z])", pdf_bytes)
+    page_count = max(1, len(page_matches))
+    lines: list[str] = []
+    for match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", pdf_bytes, re.DOTALL):
+        chunk = match.group(1)
+        try:
+            chunk = zlib.decompress(chunk)
+        except Exception:
+            pass
+        if b"BT" not in chunk or b"ET" not in chunk:
+            continue
+        for block in re.findall(rb"BT(.*?)ET", chunk, re.DOTALL):
+            for lit in re.findall(rb"\((?:\\.|[^\\)])*\)", block):
+                raw_s = lit[1:-1]
+                raw_s = raw_s.replace(rb"\(", b"(").replace(rb"\)", b")").replace(rb"\\", b"\\")
+                decoded = raw_s.decode("latin-1", errors="ignore").strip()
+                if decoded:
+                    lines.append(decoded)
+    extracted = "\n".join(lines).strip()
+    is_scanned = page_count > 0 and len("".join(extracted.split())) < MIN_SELECTABLE_TEXT_CHARS
+    return extracted, page_count, is_scanned
+
+
 def extract_pdf_text_bytes(pdf_bytes: bytes, *, max_pages: int = MAX_PDF_PAGES) -> tuple[str, int, bool]:
-    """Extract selectable text from an official PDF via PyMuPDF (fitz). Never fabricates text for scanned PDFs."""
+    """Extract selectable text from an official PDF via PyMuPDF (fitz), with safe fallback."""
     if len(pdf_bytes) > DEFAULT_MAX_PDF_BYTES:
         raise ComplianceError(
             "RESPONSE_TOO_LARGE",
@@ -47,8 +91,8 @@ def extract_pdf_text_bytes(pdf_bytes: bytes, *, max_pages: int = MAX_PDF_PAGES) 
 
     try:
         import fitz  # type: ignore  # PyMuPDF
-    except ImportError as exc:
-        raise RuntimeError("PyMuPDF (fitz) is required to extract text from PDF bytes.") from exc
+    except (ImportError, OSError):
+        return _extract_pdf_text_fallback(pdf_bytes, max_pages=max_pages)
 
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
     try:

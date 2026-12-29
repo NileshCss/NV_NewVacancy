@@ -13,10 +13,15 @@ async function check(path, type, status = 200) {
 }
 
 const html = await check('/', /text\/html/)
+assert.match(html, /India's Job Portal/)
 assert.equal(await check('/login', /text\/html/), html)
 assert.equal(await check('/cv', /text\/html/), html)
+const usHtml = await check('/us-2027', /text\/html/)
+assert.match(usHtml, /<title>Class of 2027 US Student Workspace · NewVacancy<\/title>/)
+assert.match(usHtml, /rel="canonical" href="https:\/\/www\.newvacancy\.live\/us-2027"/)
+assert.match(usHtml, /property="og:title" content="Class of 2027 US Student Workspace · NewVacancy"/)
 if (existsSync(new URL('./node_modules/.local-dist/local-demo.html', import.meta.url))) {
-  assert.match(await check('/us-2027', /text\/html/), /US student demo/)
+  assert.match(await check('/us-2027-offline', /text\/html/), /US student demo/)
 }
 for (const ext of ['js', 'css']) {
   const asset = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)]

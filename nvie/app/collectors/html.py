@@ -262,8 +262,9 @@ class HTMLGovtCollector(BaseCollector):
                         apply_url = href
                     continue
 
-                if href.lower().split("?")[0].endswith(".pdf") or NOTIF_LINK_CUE_RE.search(href) or NOTIF_LINK_CUE_RE.search(low_label):
-                    if notif_url is None:
+                is_pdf = href.lower().split("?")[0].endswith(".pdf")
+                if is_pdf or NOTIF_LINK_CUE_RE.search(href) or NOTIF_LINK_CUE_RE.search(low_label):
+                    if notif_url is None or (is_pdf and not notif_url.lower().split("?")[0].endswith(".pdf")):
                         notif_url = href
 
                 if primary_url is None and len(label) >= 8 and not APPLY_LINK_CUE_RE.search(low_label):

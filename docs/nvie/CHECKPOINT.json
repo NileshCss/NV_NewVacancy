@@ -1,0 +1,26 @@
+{
+  "track": "all",
+  "current_stage": 0,
+  "status": "completed",
+  "branch": "nvie/stage-0-audit-baseline",
+  "base_branch": "phase1/launch-reliability",
+  "base_commit": "97e015c299d0537ca42e6bdaa2a6e4242d72eef8",
+  "updated_at": "2026-12-29T10:21:30+05:30",
+  "verified_counts": {
+    "nvie_features_total": 30,
+    "us2027_tasks_total": 12,
+    "sources_seeded_in": 169,
+    "sources_seeded_us": 12,
+    "sources_enabled_prod": 0,
+    "sources_target": 800
+  },
+  "last_checks": {
+    "nvie_pytest": "25 passed, 0 failed, 0 skipped (exit 0)",
+    "node_backend_tests": "56 passed, 0 failed, 0 skipped (exit 0)",
+    "node_expire_jobs": "20 passed, 0 failed (exit 0)",
+    "frontend_build": "2712 modules built (exit 0)",
+    "check_local": "pass (exit 0)",
+    "chrome_us2027_u01": "6 tabs, canonical+og ok, demo exit ok, overflow=false, errors=0"
+  },
+  "next_command": "RUN STAGE 1"
+}
