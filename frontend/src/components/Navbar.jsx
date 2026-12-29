@@ -159,7 +159,6 @@ export default function Navbar() {
   const routeHead = page.split('/')[0]
   const isGovtActive = !servicesOpen && routeHead === 'govt-jobs'
   const isPrivateActive = !servicesOpen && routeHead === 'private-jobs'
-  const isCompaniesActive = !servicesOpen && routeHead === 'companies'
   const isNewsActive = !servicesOpen && routeHead === 'news'
   const isServicesActive = servicesOpen || SERVICES_ROUTES.has(routeHead)
 
@@ -270,18 +269,6 @@ export default function Navbar() {
 
           <div className="nv-nav-item">
             <a
-              href="/companies"
-              className="nv-nav-link"
-              data-active={isCompaniesActive ? 'true' : 'false'}
-              aria-current={isCompaniesActive ? 'page' : undefined}
-              onClick={(e) => go('companies', e)}
-            >
-              Companies
-            </a>
-          </div>
-
-          <div className="nv-nav-item">
-            <a
               href="/news"
               className="nv-nav-link"
               data-active={isNewsActive ? 'true' : 'false'}
@@ -355,7 +342,7 @@ export default function Navbar() {
                 }}
               >
                 <span className="nv-nav-avatar">{avatarLetter}</span>
-                <ChevronDown size={16} aria-hidden="true" />
+                <ChevronDown size={15} className="nv-nav-chevron" data-open={accountOpen ? 'true' : 'false'} aria-hidden="true" />
               </button>
               {accountOpen && (
                 <div className="nv-nav-popover" role="menu" aria-label="Account">
@@ -405,7 +392,7 @@ export default function Navbar() {
               }}
             >
               <span>For employers</span>
-              <ChevronDown size={16} aria-hidden="true" />
+              <ChevronDown size={15} className="nv-nav-chevron" data-open={employersOpen ? 'true' : 'false'} aria-hidden="true" />
             </button>
             {employersOpen && (
               <div className="nv-nav-popover" role="menu" aria-label="For employers">
@@ -415,9 +402,6 @@ export default function Navbar() {
                   onClick={(e) => go(isAdmin ? 'admin' : 'login', e)}
                 >
                   Post a vacancy
-                </a>
-                <a href="/companies" role="menuitem" onClick={(e) => go('companies', e)}>
-                  Browse companies
                 </a>
                 <a href="/login" role="menuitem" onClick={(e) => go('login', e)}>
                   Employer login
@@ -507,14 +491,6 @@ export default function Navbar() {
             onClick={(e) => go('private-jobs', e)}
           >
             Private Jobs
-          </a>
-          <a
-            href="/companies"
-            className="nv-mob-link"
-            data-active={isCompaniesActive ? 'true' : 'false'}
-            onClick={(e) => go('companies', e)}
-          >
-            Companies
           </a>
           <a
             href="/news"
@@ -618,9 +594,6 @@ export default function Navbar() {
                   <a href={isAdmin ? '/admin' : '/login'} onClick={(e) => go(isAdmin ? 'admin' : 'login', e)}>
                     Post a vacancy
                   </a>
-                </li>
-                <li className="nv-mob-sub-item">
-                  <a href="/companies" onClick={(e) => go('companies', e)}>Browse companies</a>
                 </li>
                 <li className="nv-mob-sub-item">
                   <a href="/login" onClick={(e) => go('login', e)}>Employer login</a>

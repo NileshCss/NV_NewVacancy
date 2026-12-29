@@ -10,7 +10,7 @@ const RouterCtx = createContext(null)
 const KNOWN_PAGES = new Set([
   'cv', 'job-search',
   'home', 'govt-jobs', 'private-jobs', 'internships', 'walk-ins',
-  'companies', 'assistant', 'news', 'offers', 'affiliates', 'login', 'signup',
+  'assistant', 'news', 'offers', 'affiliates', 'login', 'signup',
   'saved-jobs', 'smartmatch', 'admin', 'reset-password', 'exams', 'mock-tests',
   'auth/callback', 'auth/reset-password',
 ])

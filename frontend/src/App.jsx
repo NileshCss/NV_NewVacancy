@@ -21,7 +21,6 @@ import ResetPasswordPage from './pages/ResetPasswordPage'
 import ProfileCompletionModal from './components/auth/ProfileCompletionModal'
 import WalkinsPage        from './pages/WalkinsPage'
 import InternshipsPage    from './pages/InternshipsPage'
-import CompanyDirectoryPage from './pages/CompanyDirectoryPage'
 import AssistantPage      from './pages/AssistantPage'
 import JobDetailPage      from './pages/JobDetailPage'
 import ExamDirectory      from './pages/exam/ExamDirectory'
@@ -125,7 +124,6 @@ export default function App() {
       case 'private-jobs':  return <JobsPage category="private" />
       case 'internships':   return <InternshipsPage />
       case 'walk-ins':      return <WalkinsPage />
-      case 'companies':     return <CompanyDirectoryPage />
       case 'assistant':     return <AssistantPage />
       case 'news':          return <NewsPage />
       case 'offers':
