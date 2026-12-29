@@ -22,6 +22,10 @@ SCRIPT_STYLE_RE = re.compile(
     r"<(?:script|style|iframe|noscript)[^>]*>.*?</(?:script|style|iframe|noscript)>",
     re.IGNORECASE | re.DOTALL,
 )
+BLOCK_TAG_RE = re.compile(
+    r"(?:<br\s*/?>|</(?:p|div|li|tr|td|th|h[1-6]|section|article|blockquote)>)",
+    re.IGNORECASE,
+)
 TAG_RE = re.compile(r"<[^>]+>")
 INJECTION_LINE_RE = re.compile(
     r"\b(?:ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?|system\s+prompt|you\s+are\s+now|"
@@ -72,7 +76,8 @@ def sanitize_untrusted_text(raw: str) -> tuple[str, int]:
         return "", 0
     unescaped = html.unescape(raw)
     no_scripts = SCRIPT_STYLE_RE.sub(" ", unescaped)
-    plain = TAG_RE.sub(" ", no_scripts)
+    with_breaks = BLOCK_TAG_RE.sub("\n", no_scripts)
+    plain = TAG_RE.sub(" ", with_breaks)
     kept: list[str] = []
     dropped = 0
     for line in plain.splitlines():

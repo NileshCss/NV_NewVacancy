@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     nvie_default_host_rpm: int = 10
     nvie_auto_approve_threshold: float = 0.85
     nvie_default_paused: bool = True
+    nvie_integration_enabled: bool = False
     nvie_default_sources_csv: str = "data/newvacancy-sources.csv"
 
     config_dir: Path = Path(__file__).resolve().parents[2] / "config" / "countries"

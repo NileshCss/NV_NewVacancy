@@ -130,9 +130,16 @@ const localApp = process.env.LOCAL_APP === 'true';
 const FRONTEND_DIST = path.join(__dirname, '../../frontend', localApp ? 'node_modules/.local-dist' : 'dist');
 const FRONTEND_INDEX = path.join(FRONTEND_DIST, 'index.html');
 
+const { renderUs2027Html } = require('./career/htmlMeta');
+
 if (fs.existsSync(FRONTEND_INDEX)) {
+  const us2027Html = renderUs2027Html(fs.readFileSync(FRONTEND_INDEX, 'utf8'));
+  app.get(['/us-2027', '/us-2027/'], (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('html').send(us2027Html);
+  });
   if (localApp && fs.existsSync(path.join(FRONTEND_DIST, 'local-demo.html'))) {
-    app.get('/us-2027', (_req, res) => res.sendFile('local-demo.html', { root: FRONTEND_DIST }));
+    app.get('/us-2027-offline', (_req, res) => res.sendFile('local-demo.html', { root: FRONTEND_DIST }));
   }
   app.use('/assets', express.static(path.join(FRONTEND_DIST, 'assets'), {
     maxAge: '1y',
