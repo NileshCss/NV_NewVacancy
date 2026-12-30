@@ -1,23 +1,26 @@
 {
   "track": "all",
-  "current_stage": 1,
+  "current_stage": 6,
   "status": "completed",
-  "branch": "nvie/stage-1-registry-accounts",
-  "base_branch": "nvie/stage-0-audit-baseline",
-  "updated_at": "2026-12-29T10:25:00+05:30",
+  "branch": "nvie/stage-6-release-handoff",
+  "base_branch": "nvie/stage-5-alerts-admin-billing",
+  "updated_at": "2026-12-29T10:48:00+05:30",
   "verified_counts": {
+    "nvie_features_verified_local": 30,
     "nvie_features_total": 30,
+    "us2027_tasks_verified_local": 12,
     "us2027_tasks_total": 12,
     "sources_discovered": 181,
-    "sources_with_url": 169,
-    "sources_missing_url": 12,
     "sources_enabled_prod": 0,
     "sources_target": 800
   },
   "last_checks": {
-    "nvie_pytest": "31 passed, 0 failed, 0 skipped (exit 0)",
-    "us2027_stage1_pglite": "pass (exit 0)",
-    "xlsx_export_import": "181 rows, 1 sheet NVIE_Sources, frozen A2, autofilter A1:Y182"
+    "nvie_pytest": "58 passed, 0 failed, 0 skipped (exit 0)",
+    "node_backend_tests": "65 passed, 0 failed, 0 skipped (exit 0)",
+    "node_expire_jobs": "20 passed, 0 failed (exit 0)",
+    "local_load_test": "2292.8 ops/s, p50=0.134ms, p95=0.231ms, rollback 7->0->7",
+    "nvie_flag_off_rollback": "503 {enabled:false}",
+    "chrome_e2e_u12": "pass, 0 runtime errors, 0 overflow (1366px + 375px)"
   },
-  "next_command": "RUN STAGE 2"
+  "next_command": "VERIFY (after owner merges PR stack #3-#10 to staging)"
 }

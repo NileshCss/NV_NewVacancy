@@ -38,3 +38,50 @@ export function localRank(profile, job) {
     projects: [...projects.keys()].sort((a,b) => relevance(projects[b]) - relevance(projects[a]))
   })
 }
+
+export function createResumeVersion(versions, text, label = 'Saved snapshot', now = new Date().toISOString()) {
+  const clean = typeof text === 'string' ? text.trim() : ''
+  if (!clean) throw new Error('Cannot save an empty résumé version.')
+  const id = 'v' + (versions.length + 1)
+  return [{ id, label, text: clean, savedAt: now }, ...versions].slice(0, 15)
+}
+
+export function diffLines(baseText, editedText) {
+  const base = String(baseText || '').split('\n')
+  const next = String(editedText || '').split('\n')
+  const baseSet = new Set(base)
+  const nextSet = new Set(next)
+  const out = []
+  for (const line of base) if (line && !nextSet.has(line)) out.push({ kind: 'removed', text: line })
+  for (const line of next) if (line && !baseSet.has(line)) out.push({ kind: 'added', text: line })
+  return out
+}
+
+export function atsGapSummary(profile, job) {
+  const found = Array.isArray(job?.found) ? job.found : []
+  const missing = Array.isArray(job?.missing) ? job.missing : []
+  return {
+    matched: found,
+    missing,
+    note: missing.length
+      ? `Add these only if you have real experience with them: ${missing.join(', ')}. Never invent credentials.`
+      : 'All listed role keywords already appear in your profile facts.',
+  }
+}
+
+export function packetRevisionHash(profile, job, noteText = '') {
+  const raw = JSON.stringify({
+    jobId: job?.id || '',
+    jobRevision: job?.revision || '',
+    profileRole: profile?.role || '',
+    skills: profile?.skills || [],
+    highlights: profile?.highlights || '',
+    note: String(noteText || ''),
+  })
+  let h = 2166136261
+  for (let i = 0; i < raw.length; i++) {
+    h ^= raw.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return 'pkt_' + (h >>> 0).toString(16).padStart(8, '0')
+}

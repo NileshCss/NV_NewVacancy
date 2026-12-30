@@ -4,9 +4,10 @@ import {
   FileText, Globe2, MapPin, Search, Undo2, X
 } from 'lucide-react'
 import { downloadText, letter, resume } from './documents'
+import { atsGapSummary, createResumeVersion, diffLines, packetRevisionHash } from '../../../shared/resume.mjs'
 
 const calendar = date => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-const location = job => job.mode === 'Remote' ? 'US remote' : [job.city, job.mode, job.miles != null ? job.miles + ' mi' : ''].filter(Boolean).join(' · ')
+const location = job => job.mode === 'Remote' ? 'US remote' : [job.city, job.mode, job.miles != null ? '~' + job.miles + ' mi (approx.)' : 'Distance unknown'].filter(Boolean).join(' · ')
 const status = { review: 'Needs review', ready: 'Ready', skipped: 'Skipped' }
 
 function Mark({ job }) {
@@ -60,22 +61,52 @@ export function JobList({ jobs, profile, review, open, edit }) {
 }
 
 export function Resume({ profile, email, edit }) {
-  const text = resume(profile, email)
+  const baseText = resume(profile, email)
+  const [draft, setDraft] = useState(baseText)
+  const [versions, setVersions] = useState([])
+  const [note, setNote] = useState('')
+  const saveSnapshot = () => {
+    try {
+      setVersions(prev => createResumeVersion(prev, draft, 'Draft ' + (prev.length + 1)))
+      setNote('Saved version snapshot in this session.')
+    } catch (err) {
+      setNote(err.message)
+    }
+  }
   return <section className="n27-box n27-document">
     <div className="n27-line">
       <h3><FileText /> Résumé</h3>
       <button onClick={edit}>Edit profile</button>
     </div>
-    <pre>{text}</pre>
+    <label htmlFor="n27-resume-editor" className="n27-muted">Editable factual draft (changes stay private to this session)</label>
+    <textarea id="n27-resume-editor" rows={12} value={draft} onChange={e => setDraft(e.target.value)}
+      style={{ width: '100%', fontFamily: 'monospace', marginTop: 8, padding: 10, borderRadius: 8, border: '1px solid var(--border)' }} />
+    {note && <p className="n27-muted" role="status">{note}</p>}
     <div className="n27-actions">
-      <button className="n27-primary" onClick={() => downloadText('NewVacancy-resume.txt', text)}><Download /> Download résumé</button>
+      <button className="n27-primary" onClick={() => downloadText('NewVacancy-resume.txt', draft)}><Download /> Download résumé</button>
+      <button onClick={saveSnapshot}>Save version</button>
+      <button onClick={() => { setDraft(baseText); setNote('Reset to profile facts.') }}>Reset</button>
       <button onClick={() => window.print()}>Print / Save PDF</button>
     </div>
+    {versions.length > 0 && <details style={{ marginTop: 12 }}>
+      <summary>Version history ({versions.length})</summary>
+      <ul>{versions.map(v => <li key={v.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
+        <span>{v.label} · {new Date(v.savedAt).toLocaleTimeString()}</span>
+        <button type="button" onClick={() => { setDraft(v.text); setNote('Restored ' + v.label + '.') }}>Restore</button>
+        <button type="button" onClick={() => setVersions(prev => prev.filter(x => x.id !== v.id))}>Delete</button>
+      </li>)}</ul>
+    </details>}
   </section>
 }
 
 export function Packet({ send, job, profile, email, decide, back, active, busy, demo }) {
-  const draft = letter(profile, job)
+  const baseDraft = letter(profile, job)
+  const [noteText, setNoteText] = useState(baseDraft)
+  const [rejected, setRejected] = useState(false)
+  const gaps = atsGapSummary(profile, job)
+  const changes = diffLines(baseDraft, noteText)
+  const pktHash = packetRevisionHash(profile, job, noteText)
+  const resumeText = resume(profile, email)
   return <section className="n27-box n27-document">
     <button className="n27-back" onClick={back}><ArrowLeft /> Back to list</button>
     <div className="n27-line">
@@ -89,12 +120,23 @@ export function Packet({ send, job, profile, email, decide, back, active, busy, 
     <h3>Why it matched</h3>
     <p>{job.role ? 'The role matches your target.' : 'Related through your skills.'}</p>
     <div className="n27-chips">{job.found.map(skill => <span key={skill}><Check />{skill}</span>)}</div>
-    {job.missing.length > 0 && <p>Skills missing from your profile include {job.missing.join(', ')}.</p>}
+    {gaps.missing.length > 0 && <p>{gaps.note}</p>}
     <h3>Draft cover note</h3>
-    <pre>{draft}</pre>
-    <details><summary>Review your résumé</summary><pre>{resume(profile, email)}</pre></details>
+    <small className="n27-muted">Approval hash: <code>{pktHash}</code> · Deterministic fallback active when AI is unavailable</small>
+    <textarea aria-label="Draft cover note" rows={8} value={noteText} onChange={e => { setRejected(false); setNoteText(e.target.value) }}
+      style={{ width: '100%', fontFamily: 'monospace', marginTop: 6, padding: 10, borderRadius: 8, border: '1px solid var(--border)' }} />
     <div className="n27-actions">
-      <button onClick={() => downloadText('NewVacancy-packet.txt', draft + '\n\n' + resume(profile, email))}><Download /> Save packet</button>
+      <button type="button" onClick={() => { setNoteText(baseDraft); setRejected(false) }}>Regenerate base note</button>
+      <button type="button" onClick={() => setRejected(true)}>Reject draft</button>
+    </div>
+    {rejected && <p className="n27-muted" role="status">Draft rejected — regenerate or edit before approving.</p>}
+    {changes.length > 0 && <details style={{ marginTop: 8 }}>
+      <summary>Review diff ({changes.length} {changes.length === 1 ? 'change' : 'changes'})</summary>
+      <pre>{changes.map(c => (c.kind === 'added' ? '+ ' : '- ') + c.text).join('\n')}</pre>
+    </details>}
+    <details><summary>Review your résumé</summary><pre>{resumeText}</pre></details>
+    <div className="n27-actions">
+      <button onClick={() => downloadText('NewVacancy-packet.txt', noteText + '\n\n' + resumeText)}><Download /> Save packet</button>
       {!demo && job.url && <a href={job.url} rel="noopener noreferrer" target="_blank">Employer site <ArrowUpRight /></a>}
     </div>
     <hr />

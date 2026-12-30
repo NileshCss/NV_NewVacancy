@@ -21,6 +21,7 @@ import AdminAIAssistant  from '../components/admin/AdminAIAssistant'
 import LiveUpdatesManager from './admin/LiveUpdatesManager'
 import JobVacancyForm from '../components/admin/JobVacancyForm'
 import AutomationPanel from './admin/AutomationPanel'
+import NvieMonitorPanel from './admin/NvieMonitorPanel'
 import WhatsAppManager from '../components/admin/WhatsAppManager'
 import ExamCategoriesManager from './admin/exam/ExamCategoriesManager'
 import ExamsManager from './admin/exam/ExamsManager'
@@ -731,6 +732,7 @@ export default function AdminPanel() {
         {section === 'live-updates' && <LiveUpdatesManager />}
         {section === 'ai'           && <AdminAIAssistant />}
         {section === 'scraper'      && <AutomationPanel isSuperAdmin={isSuperAdmin} />}
+        {section === 'nvie'         && <NvieMonitorPanel isSuperAdmin={isSuperAdmin} />}
         {section === 'whatsapp'     && <WhatsAppManager />}
 
         {/* ── SUBSCRIPTION PANEL slide-over ────────────────────── */}
