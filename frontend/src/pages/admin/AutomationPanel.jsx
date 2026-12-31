@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pause, Play, RefreshCw, ExternalLink } from 'lucide-react'
-import { adminFetch } from '../../services/api'
+import { adminFetch, clearBackendOfflineCache } from '../../services/api'
+import { formatAutomationError } from '../../services/adminFetchCore'
 import './automation.css'
 
 const root = '/admin/automation'
@@ -63,7 +64,7 @@ function JobSources({feeds,send,busy}) {
       <div className="nv-auto-actions">
         <button disabled={busy||checks[source.id]?.pending} onClick={async()=>{
           setChecks(v=>({...v,[source.id]:{pending:true}}))
-          try { const result=await adminFetch(root+'/sources/'+source.id+'/check',{method:'POST',body:'{}'}); setChecks(v=>({...v,[source.id]:result})) }
+          try { const result=await adminFetch(root+'/sources/'+source.id+'/check',{method:'POST',body:'{}',timeout:30000}); setChecks(v=>({...v,[source.id]:result})) }
           catch(error) { setChecks(v=>({...v,[source.id]:{error:error.message}})) }
         }}>{checks[source.id]?.pending?'Checking…':'Test feed'}</button>
         <button disabled={busy||(!source.last_checked_at&&!checks[source.id]?.checked_at)||Boolean(checks[source.id]?.pending)} className={source.enabled?'':'nv-auto-primary'}
@@ -135,12 +136,30 @@ function Settings({ config, busy, send }) {
 export default function AutomationPanel({ isSuperAdmin }) {
   const client = useQueryClient()
   const [page,setPage] = useState(0)
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey:['automation', page], queryFn:() => adminFetch(root + '?page=' + page),
+  const explicitRetryRef = useRef(false)
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
+    queryKey:['automation', page],
+    queryFn:({ signal }) => {
+      const explicitRetry = explicitRetryRef.current
+      explicitRetryRef.current = false
+      // Always contact the backend immediately (never blocked by the 10s offline cache)
+      // and allow up to 60s for Render free-tier cold starts.
+      return adminFetch(root + '?page=' + page, {
+        bypassOfflineCache: true,
+        explicitRetry,
+        timeout: 60000,
+        signal,
+      })
+    },
     retry:false, refetchInterval:q => q.state.data?.runs.some(r => !r.finished_at) ? 6000 : false
   })
+  const handleRetry = () => {
+    clearBackendOfflineCache()
+    explicitRetryRef.current = true
+    return refetch()
+  }
   const mutation = useMutation({
-    mutationFn:({ path, body, method }) => adminFetch(root + path,{ method, body:JSON.stringify(body) }),
+    mutationFn:({ path, body, method }) => adminFetch(root + path,{ method, body:JSON.stringify(body), timeout:30000 }),
     onSuccess: async () => {
       await Promise.all(['automation','jobs','news','affiliates','admin_jobs','admin_news','admin_affs']
         .map(key => client.invalidateQueries({ queryKey:[key] })))
@@ -151,17 +170,15 @@ export default function AutomationPanel({ isSuperAdmin }) {
   if (isLoading) return <p role="status">Loading automation…</p>
   if (error) return <div className="nv-automation"><section className="nv-auto-box">
     <h2>AI Automation</h2>
-    <p role="alert">{error.message === 'AUTOMATION_DISABLED'
-      ? 'Automation is off on this server. Back up Supabase and apply migrations 031, 032 and 033 before enabling it. Manual job posting and local CV editing are available.'
-      : 'Could not load automation. ' + error.message}</p>
-    <button onClick={() => refetch()}>Retry</button>
+    <p role="alert">{formatAutomationError(error)}</p>
+    <button type="button" disabled={isFetching} onClick={handleRetry}>{isFetching ? 'Retrying…' : 'Retry'}</button>
   </section></div>
   const {config, calls, feeds, items, hasNext, errors, runs} = data
   return <div className="nv-automation">
     <section className="nv-auto-box">
       <div className="nv-auto-actions">
         <h2>AI Automation</h2>
-        <button onClick={() => refetch()}><RefreshCw size={16}/> Refresh</button>
+        <button type="button" disabled={isFetching} onClick={handleRetry}><RefreshCw size={16}/> {isFetching ? 'Refreshing…' : 'Refresh'}</button>
         {isSuperAdmin && <button disabled={busy} className="nv-auto-primary" onClick={() => send('/settings',{paused:!config.paused},'PATCH')}>
           {config.paused ? <Play size={16}/> : <Pause size={16}/>} {config.paused ? 'Resume' : 'Pause'}
         </button>}

@@ -1,4 +1,5 @@
 import { supabase, createFreshClient, ensureActiveSession } from './supabase'
+import { createAdminFetch } from './adminFetchCore'
 
 // ── RBAC: immutable super admin email — for UI guards only
 // All actual enforcement is in the backend RBAC middleware.
@@ -403,63 +404,35 @@ export const fetchUsers = async () => {
 }
 
 
-let backendOfflineUntil = 0
-
-/** Helper: get current session token + api base with resilient timeout and safe offline fallback */
-export async function adminFetch(path, options = {}) {
-  const method = String(options.method || 'GET').toUpperCase()
-  const isReadOnly = method === 'GET' || method === 'HEAD'
-  const shouldBypassCache = options.bypassOfflineCache || !isReadOnly
-
-  // Only short-circuit background GET requests when backend was very recently unreachable
-  if (!shouldBypassCache && Date.now() < backendOfflineUntil) {
-    throw new Error('Cannot reach the backend server right now. Please try again in a moment.')
-  }
-
-  const { data: { session } } = await supabase.auth.getSession()
-  const token = session?.access_token
-  const apiBase = getApiBase()
-
-  // Use 8s default timeout (prevents false offline errors on cold starts)
-  const timeoutMs = options.timeout || 8000
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
-
-  const { timeout: _t, bypassOfflineCache: _b, ...fetchOpts } = options
-
+async function getAdminAccessToken({ explicitRetry = false } = {}) {
   try {
-    const res = await fetch(`${apiBase}${path}`, {
-      ...fetchOpts,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...fetchOpts.headers,
-      },
-      signal: fetchOpts.signal || controller.signal,
-    })
-    clearTimeout(timeoutId)
-    backendOfflineUntil = 0
+    const { data: { session } } = await supabase.auth.getSession()
+    const nowSec = Math.floor(Date.now() / 1000)
+    const isExpiringSoon = Boolean(session?.expires_at && session.expires_at - nowSec < 30)
 
-    const json = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      const errObj = new Error(json.error || `Request failed (${res.status})`)
-      errObj.status = res.status
-      if (json.validation_errors) {
-        errObj.validation_errors = json.validation_errors
+    if ((!session || isExpiringSoon) && (explicitRetry || isExpiringSoon)) {
+      const { data: refreshed } = await supabase.auth.refreshSession()
+      if (refreshed?.session?.access_token) {
+        return refreshed.session.access_token
       }
-      throw errObj
     }
-    return json
-  } catch (err) {
-    clearTimeout(timeoutId)
-    if (err.name === 'AbortError' || err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError') || err.message?.includes('timed out')) {
-      // Short 10s cache for read-only fallback calls so UI doesn't stall while backend is down
-      backendOfflineUntil = Date.now() + 10000
-      console.warn('[adminFetch] Backend server unreachable/timed out.')
-      throw new Error('Cannot reach the backend server right now. Please ensure the backend is running and try again.')
-    }
-    throw err
+
+    return session?.access_token || null
+  } catch {
+    return null
   }
+}
+
+const adminClient = createAdminFetch({
+  getAccessToken: getAdminAccessToken,
+  getApiBase,
+})
+
+export const clearBackendOfflineCache = adminClient.clearBackendOfflineCache
+
+/** Helper: get current session token + api base with resilient timeout and explicit-retry bypass */
+export async function adminFetch(path, options = {}) {
+  return adminClient.adminFetch(path, options)
 }
 
 // ── JOB URL SCRAPER ────────────────────────────────────────────────────────

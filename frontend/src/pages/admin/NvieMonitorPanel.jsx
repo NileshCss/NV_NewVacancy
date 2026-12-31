@@ -1,48 +1,94 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { Activity, Pause, Play, RefreshCw, ShieldAlert } from 'lucide-react'
+import { adminFetch, clearBackendOfflineCache } from '../../services/api'
+import { isNvieDisabledError } from '../../services/adminFetchCore'
+
+const btnStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  padding: '0.45rem 0.8rem',
+  borderRadius: 8,
+  border: '1px solid var(--border)',
+  background: 'var(--bg-card)',
+  color: 'var(--text-primary)',
+  cursor: 'pointer',
+  fontSize: '0.875rem',
+  fontWeight: 500,
+}
 
 export default function NvieMonitorPanel({ isSuperAdmin }) {
   const [country, setCountry] = useState('IN')
-  const [status, setStatus] = useState({ loading: true, enabled: false, error: '' })
+  const [status, setStatus] = useState({ mode: 'loading', error: '' })
+  const [actionError, setActionError] = useState('')
   const [coverage, setCoverage] = useState(null)
   const [failures, setFailures] = useState([])
   const [domains, setDomains] = useState([])
   const [busy, setBusy] = useState(false)
+  const abortRef = useRef(null)
 
-  const load = useCallback(async (cc) => {
-    setStatus(prev => ({ ...prev, loading: true, error: '' }))
+  const load = useCallback(async (cc, { explicitRetry = false } = {}) => {
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+
+    if (explicitRetry) clearBackendOfflineCache()
+    setStatus(prev => ({ mode: 'loading', error: prev.mode === 'enabled' ? '' : prev.error }))
+    setActionError('')
+
+    const fetchOpts = {
+      bypassOfflineCache: true,
+      explicitRetry,
+      timeout: 60000,
+      signal: controller.signal,
+    }
+
     try {
-      const sRes = await fetch('/api/nvie/status', { credentials: 'include' })
-      if (sRes.status === 503) {
-        setStatus({ loading: false, enabled: false, error: '' })
+      await adminFetch('/nvie/status', fetchOpts)
+      const [cov, fail, dom] = await Promise.all([
+        adminFetch(`/nvie/coverage?country=${encodeURIComponent(cc)}`, fetchOpts),
+        adminFetch(`/nvie/failures?country=${encodeURIComponent(cc)}`, fetchOpts),
+        adminFetch(`/nvie/discovered-domains?country=${encodeURIComponent(cc)}`, fetchOpts),
+      ])
+      if (controller.signal.aborted) return
+      setCoverage(cov || null)
+      setFailures(Array.isArray(fail) ? fail : [])
+      setDomains(Array.isArray(dom) ? dom : [])
+      setStatus({ mode: 'enabled', error: '' })
+    } catch (err) {
+      if (controller.signal.aborted) return
+      if (isNvieDisabledError(err)) {
+        setStatus({ mode: 'disabled', error: '' })
         return
       }
-      if (!sRes.ok) throw new Error(`HTTP ${sRes.status}`)
-      const [covR, failR, domR] = await Promise.all([
-        fetch(`/api/nvie/coverage?country=${cc}`, { credentials: 'include' }),
-        fetch(`/api/nvie/failures?country=${cc}`, { credentials: 'include' }),
-        fetch(`/api/nvie/discovered-domains?country=${cc}`, { credentials: 'include' }),
-      ])
-      setCoverage(covR.ok ? await covR.json() : null)
-      setFailures(failR.ok ? await failR.json() : [])
-      setDomains(domR.ok ? await domR.json() : [])
-      setStatus({ loading: false, enabled: true, error: '' })
-    } catch (err) {
-      setStatus({ loading: false, enabled: false, error: err.message })
+      setStatus({ mode: 'error', error: err.message || 'Could not reach the NVIE backend.' })
     }
   }, [])
 
-  useEffect(() => { load(country) }, [country, load])
+  useEffect(() => {
+    load(country)
+    return () => abortRef.current?.abort()
+  }, [country, load])
 
   const control = async (action) => {
     setBusy(true)
+    setActionError('')
     try {
-      await fetch(`/api/nvie/${action}`, { method: 'POST', credentials: 'include' })
-      await load(country)
+      await adminFetch(`/nvie/${action}`, {
+        method: 'POST',
+        body: '{}',
+        timeout: 30000,
+      })
+      await load(country, { explicitRetry: true })
+    } catch (err) {
+      setActionError(err.message || `Failed to ${action} NVIE.`)
     } finally {
       setBusy(false)
     }
   }
+
+  const loading = status.mode === 'loading'
+  const enabled = status.mode === 'enabled'
 
   return (
     <section aria-labelledby="nvie-panel-title" style={{ display: 'grid', gap: '1rem' }}>
@@ -55,33 +101,61 @@ export default function NvieMonitorPanel({ isSuperAdmin }) {
             Isolated intelligence service behind feature flag. Countries stay strictly separated.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <select aria-label="Country scope" value={country} onChange={e => setCountry(e.target.value)}
             style={{ padding: '0.45rem 0.7rem', borderRadius: 8, background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
             <option value="IN">India (IN)</option>
             <option value="US">United States (US)</option>
           </select>
-          <button type="button" className="btn btn-sm" onClick={() => load(country)} disabled={busy || status.loading}>
-            <RefreshCw size={14} /> Refresh
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={btnStyle}
+            onClick={() => load(country, { explicitRetry: true })}
+            disabled={busy || loading}
+          >
+            <RefreshCw size={14} /> {loading ? 'Checking…' : 'Refresh'}
           </button>
-          {isSuperAdmin && status.enabled && (
+          {isSuperAdmin && enabled && (
             <>
-              <button type="button" className="btn btn-sm" onClick={() => control('pause')} disabled={busy}><Pause size={14} /> Pause</button>
-              <button type="button" className="btn btn-sm btn-primary" onClick={() => control('resume')} disabled={busy}><Play size={14} /> Resume</button>
+              <button type="button" className="btn btn-sm" style={btnStyle} onClick={() => control('pause')} disabled={busy}>
+                <Pause size={14} /> Pause
+              </button>
+              <button type="button" className="btn btn-sm btn-primary" style={btnStyle} onClick={() => control('resume')} disabled={busy}>
+                <Play size={14} /> Resume
+              </button>
             </>
           )}
         </div>
       </div>
 
-      {status.loading ? (
+      {actionError && (
+        <p role="alert" style={{ color: 'var(--red)', fontSize: '0.875rem', margin: 0 }}>
+          {actionError}
+        </p>
+      )}
+
+      {loading ? (
         <p role="status">Checking NVIE integration status…</p>
-      ) : !status.enabled ? (
+      ) : status.mode === 'disabled' ? (
         <div role="status" style={{ padding: '1rem', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
           <strong><ShieldAlert size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />NVIE integration is disabled</strong>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: 6 }}>
             Existing India portal and US 2027 flows run unchanged. Set <code>NVIE_INTEGRATION_ENABLED=true</code> with <code>NVIE_BASE_URL</code> and <code>NVIE_ADMIN_API_KEY</code> on the backend to connect.
           </p>
-          {status.error && <p style={{ color: 'var(--red)', fontSize: '0.8125rem', marginTop: 6 }}>{status.error}</p>}
+        </div>
+      ) : status.mode === 'error' ? (
+        <div role="alert" style={{ padding: '1rem', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-card)', display: 'grid', gap: '0.6rem', justifyItems: 'start' }}>
+          <strong><ShieldAlert size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Could not load NVIE Monitor</strong>
+          <p style={{ color: 'var(--red)', fontSize: '0.875rem', margin: 0 }}>{status.error}</p>
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={btnStyle}
+            onClick={() => load(country, { explicitRetry: true })}
+          >
+            <RefreshCw size={14} /> Retry
+          </button>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
