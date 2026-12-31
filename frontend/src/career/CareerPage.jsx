@@ -12,8 +12,13 @@ export default function CareerPage() {
   const api = useMemo(() => id ? careerApi(id) : null, [id])
   useEffect(() => {
     const previous = document.title
-    document.title = 'Class of 2027 · NewVacancy US'
-    return () => { document.title = previous }
+    document.title = 'Class of 2027 US Student Workspace · NewVacancy'
+    return () => {
+      if (document.querySelector('link[rel="canonical"][href$="/us-2027"]')) {
+        document.querySelectorAll('link[rel="canonical"][href$="/us-2027"], meta[property="og:url"][content$="/us-2027"], meta[property="og:type"], meta[property="og:title"], meta[property="og:description"], meta[name="description"]').forEach(tag => tag.remove())
+        document.title = "New_vacancy | NV — India's Job Portal"
+      } else document.title = previous
+    }
   }, [])
 
   function enter(page) {

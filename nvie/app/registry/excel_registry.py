@@ -7,7 +7,7 @@ from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Font, PatternFill
+from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from pydantic import BaseModel
 
@@ -109,12 +109,16 @@ def normalize_registry_url(raw_url: str | None) -> str | None:
         raise ValueError(f"Private or invalid host rejected: {parsed.hostname}")
 
     kept_params = []
-    for k, v in parse_qsl(parsed.query, keep_blank_values=False):
+    for k, v in parse_qsl(parsed.query, keep_blank_values=True):
         kl = k.lower()
+        if re.sub(r"[^a-z0-9]", "", kl) in {
+            "token", "key", "apikey", "password", "secret", "authorization",
+            "accesstoken", "clientsecret", "signature", "xamzsignature", "xamzcredential", "sig",
+        }:
+            raise ValueError("URL must not contain credentials in query parameters")
         if kl in TRACKING_PARAMS or kl.startswith(TRACKING_PARAM_PREFIXES):
             continue
-        if kl in SIGNIFICANT_QUERY_PARAMS or not kl.startswith("_"):
-            kept_params.append((k, v))
+        kept_params.append((k, v))
     kept_params.sort(key=lambda pair: (pair[0].lower(), pair[1]))
     query = urlencode(kept_params)
     path = re.sub(r"/{2,}", "/", parsed.path or "")
@@ -210,8 +214,9 @@ def records_from_csv_files(in_csv: str | Path, us_csv: str | Path | None = None)
             seen_ids.add(row.source_code)
             norm_url = normalize_registry_url(row.url)
             norm_ep = normalize_registry_url(row.feed_url)
-            ver_status = "unverified" if not norm_url and not norm_ep else "discovered"
-            notes = "Missing official URL; disabled pending verification." if not norm_url and not norm_ep else ""
+            # Retain unresolved leads in the input CSV, never in coverage totals.
+            if not (norm_url or norm_ep) or is_placeholder(row.name):
+                continue
             records.append(
                 RegistryRecord(
                     source_id=row.source_code,
@@ -230,21 +235,32 @@ def records_from_csv_files(in_csv: str | Path, us_csv: str | Path | None = None)
                     interval="6h" if row.adapter_type in {"html", "pdf"} else "1h",
                     timezone=cc.timezone,
                     enabled=False,  # Always disabled until verified & approved
-                    verification_status=ver_status,
+                    verification_status="discovered",
                     health="unknown",
                     consecutive_failures=0,
                     owner="unassigned",
-                    notes=notes,
                 )
             )
     records.sort(key=lambda r: (r.country, r.source_id))
     return records
 
 
+def is_placeholder(name: str) -> bool:
+    return bool(re.search(r"\b(?:placeholder|sample board)\b", name, re.I))
+
+
 def export_sources_xlsx(records: list[RegistryRecord], output_path: str | Path) -> Path:
     """Export canonical registry to exactly ONE filterable worksheet with frozen header row."""
     seen_ids: set[str] = set()
+    destinations = set()
     for rec in records:
+        url = normalize_registry_url(rec.official_url)
+        dest = normalize_registry_url(rec.endpoint) or url
+        if not dest or not rec.name.strip() or is_placeholder(rec.name):
+            raise ValueError("Expected a named, non-placeholder source with a URL")
+        if (rec.country, dest) in destinations:
+            raise ValueError("Duplicate source destination")
+        destinations.add((rec.country, dest))
         if rec.source_id in seen_ids:
             raise ValueError(f"Duplicate Source ID in export: {rec.source_id}")
         seen_ids.add(rec.source_id)
@@ -264,12 +280,22 @@ def export_sources_xlsx(records: list[RegistryRecord], output_path: str | Path) 
     for rec in sorted(records, key=lambda r: (r.country, r.source_id)):
         ws.append(rec.to_row())
 
-    ws.freeze_panes = "A2"
+    ws.freeze_panes = "B2"
+    ws.sheet_view.showGridLines = False
+    ws.row_dimensions[1].height = 26
     last_col = get_column_letter(len(REGISTRY_COLUMNS))
     ws.auto_filter.ref = f"A1:{last_col}{max(1, len(records) + 1)}"
 
     for col_idx, name in enumerate(REGISTRY_COLUMNS, start=1):
-        ws.column_dimensions[get_column_letter(col_idx)].width = min(44, max(14, len(name) + 6))
+        cells = ws[get_column_letter(col_idx)]
+        width = min(60, max(16, len(name) + 6, max(len(str(c.value or "")) for c in cells) + 3))
+        ws.column_dimensions[get_column_letter(col_idx)].width = width
+        for cell in cells:
+            cell.alignment = Alignment(vertical="center", wrap_text=True)
+            if cell.row > 1:
+                ws.row_dimensions[cell.row].height = 42
+                if cell.row % 2 == 0:
+                    cell.fill = PatternFill("solid", fgColor="EFF7F5")
 
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -284,12 +310,16 @@ def import_sources_xlsx(
     dry_run: bool = True,
 ) -> dict[str, Any]:
     """Validate and import single-sheet NVIE_Sources.xlsx with duplicate rejection and dry-run diff."""
-    wb = load_workbook(xlsx_path, read_only=True, data_only=True)
+    wb = load_workbook(xlsx_path, read_only=True, data_only=False)
     try:
         if len(wb.sheetnames) != 1:
             raise ValueError(f"Expected exactly 1 worksheet, found {len(wb.sheetnames)}: {wb.sheetnames}")
         ws = wb[wb.sheetnames[0]]
-        rows = list(ws.iter_rows(values_only=True))
+        rows = []
+        for row in ws.iter_rows():
+            if any(cell.data_type == "f" for cell in row):
+                raise ValueError("Registry formulas are not permitted")
+            rows.append([cell.value for cell in row])
     finally:
         wb.close()
 
@@ -336,10 +366,14 @@ def import_sources_xlsx(
             errors.append(f"Row {row_num} ({source_id}): {exc}")
             continue
 
-        if norm_ep:
-            ep_key = (country, norm_ep)
+        name = unsanitize_cell_text(data["Name"])
+        if not name or is_placeholder(name) or not (norm_ep or norm_url):
+            errors.append(f"Row {row_num}: missing or placeholder source")
+            continue
+        if norm_ep or norm_url:
+            ep_key = (country, norm_ep or norm_url)
             if ep_key in seen_endpoints:
-                errors.append(f"Row {row_num}: duplicate endpoint '{norm_ep}' for {country}")
+                errors.append(f"Row {row_num}: duplicate endpoint for {country}")
                 continue
             seen_endpoints.add(ep_key)
 
@@ -417,7 +451,7 @@ def summarize_registry_counts(records: list[RegistryRecord]) -> dict[str, Any]:
         "with_url_or_endpoint": sum(1 for r in records if r.official_url or r.endpoint),
         "missing_url": sum(1 for r in records if not r.official_url and not r.endpoint),
         "permission_cleared": sum(1 for r in records if r.permission_evidence == "approved"),
-        "fetched": sum(1 for r in records if r.last_checked),
+        "fetched": sum(1 for r in records if r.last_success),
         "parsed": sum(1 for r in records if r.verification_status in {"parsed", "verified", "live_verified"}),
         "healthy": sum(1 for r in records if r.health == "healthy"),
         "enabled": sum(1 for r in records if r.enabled),

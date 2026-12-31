@@ -3,6 +3,8 @@
   "outputDirectory": "frontend/dist",
   "framework": "vite",
   "rewrites": [
+    { "source": "/us-2027", "destination": "/us-2027.html" },
+    { "source": "/us-2027/", "destination": "/us-2027.html" },
     {
       "source": "/(.*)",
       "destination": "/index.html"

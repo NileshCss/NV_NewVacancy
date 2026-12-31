@@ -41,7 +41,8 @@ def main() -> None:
         out = export_sources_xlsx(recs, args.out)
         print(json.dumps({"exported": str(out), "counts": summarize_registry_counts(recs)}, indent=2))
     elif args.cmd == "import":
-        res = import_sources_xlsx(args.file, dry_run=args.dry_run)
+        canonical = records_from_csv_files(ROOT / "data/newvacancy-sources.csv", ROOT / "data/us-sources.csv")
+        res = import_sources_xlsx(args.file, existing_records=canonical, dry_run=args.dry_run)
         print(json.dumps({"dry_run": res["dry_run"], "total": res["total"], "diff": {k: len(v) for k, v in res["diff"].items()}, "counts": res["counts"]}, indent=2))
     elif args.cmd == "coverage":
         res = import_sources_xlsx(args.file, dry_run=True)

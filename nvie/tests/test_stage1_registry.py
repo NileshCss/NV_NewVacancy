@@ -50,7 +50,8 @@ def test_formula_injection_sanitized_on_export() -> None:
 
 def test_excel_registry_single_sheet_roundtrip_and_dry_run_diff(tmp_path: Path) -> None:
     recs = records_from_csv_files(ROOT / "data" / "newvacancy-sources.csv", ROOT / "data" / "us-sources.csv")
-    assert len(recs) == 181  # 169 IN + 12 US
+    assert len(recs) == 167  # Excludes 12 missing URLs and 2 sample boards
+    assert all(r.endpoint or r.official_url for r in recs)
     assert all(r.enabled is False for r in recs)
 
     xlsx = tmp_path / "NVIE_Sources.xlsx"
@@ -60,8 +61,8 @@ def test_excel_registry_single_sheet_roundtrip_and_dry_run_diff(tmp_path: Path) 
     try:
         assert wb.sheetnames == [WORKSHEET_NAME]
         ws = wb[WORKSHEET_NAME]
-        assert ws.freeze_panes == "A2"
-        assert ws.auto_filter.ref == "A1:Y182"
+        assert ws.freeze_panes == "B2"
+        assert ws.auto_filter.ref == "A1:Y168"
         header = tuple(c.value for c in ws[1])
         assert header == REGISTRY_COLUMNS
     finally:
@@ -69,12 +70,12 @@ def test_excel_registry_single_sheet_roundtrip_and_dry_run_diff(tmp_path: Path) 
 
     # Idempotent re-import matches every record cleanly
     res = import_sources_xlsx(xlsx, existing_records=recs, dry_run=True)
-    assert res["total"] == 181
+    assert res["total"] == 167
     assert len(res["diff"]["added"]) == 0
     assert len(res["diff"]["updated"]) == 0
     assert len(res["diff"]["removed"]) == 0
-    assert len(res["diff"]["unchanged"]) == 181
-    assert res["counts"]["by_country"] == {"IN": 169, "US": 12}
+    assert len(res["diff"]["unchanged"]) == 167
+    assert res["counts"]["by_country"] == {"IN": 159, "US": 8}
     assert res["counts"]["enabled"] == 0
     assert res["counts"]["target_800_gap"] == 800
 
@@ -138,3 +139,35 @@ def test_stage1_models_create_and_rollback_in_isolated_sqlite() -> None:
     spec.loader.exec_module(mod)
     assert mod.down_revision == "0003_phase3_to_5_extensions"
     assert callable(mod.upgrade) and callable(mod.downgrade)
+
+    # Run actual DDL, including additions to a pre-existing source registry.
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE sources (id INTEGER PRIMARY KEY)")
+        conn.exec_driver_sql("INSERT INTO sources VALUES (7)")
+        with Operations.context(MigrationContext.configure(conn)):
+            for _ in range(2):
+                mod.upgrade()
+                assert set(inspect(conn).get_table_names()) == expected | {"sources"}
+                assert "owner" in {col["name"] for col in inspect(conn).get_columns("sources")}
+                mod.downgrade()
+                assert inspect(conn).get_table_names() == ["sources"]
+                assert conn.exec_driver_sql("SELECT * FROM sources").all() == [(7,)]
+
+
+def test_registry_rejects_formula_credentials_and_duplicate_destinations(tmp_path):
+    path = tmp_path / "test.xlsx"
+    record = RegistryRecord(source_id="A", country="IN", category="central_govt",
+                            name="Agency", official_url="https://example.org/jobs")
+    with pytest.raises(ValueError, match="credentials"):
+        normalize_registry_url("https://example.org/jobs?api_key=fixture")
+    assert normalize_registry_url("https://example.org/jobs?_filter=a") == "https://example.org/jobs?_filter=a"
+    with pytest.raises(ValueError, match="Duplicate source"):
+        export_sources_xlsx([record, record.model_copy(update={"source_id": "B"})], path)
+    export_sources_xlsx([record], path)
+    wb = load_workbook(path)
+    wb.active["Y2"] = "=1+1"
+    wb.save(path)
+    with pytest.raises(ValueError, match="formulas"):
+        import_sources_xlsx(path)
